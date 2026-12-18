@@ -1,0 +1,710 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return request.auth != null && (
+        (request.auth.token.email == 'didu0428@gmail.com' && request.auth.token.email_verified == true)
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    match /admins/{adminId} {
+      allow get: if request.auth != null && adminId.size() <= 128 && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      function isValidUserProfile(data, uid) {
+        return data.keys().hasAll(['uid', 'email', 'displayName', 'plan', 'isPremium', 'role', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly([
+            'uid', 'email', 'displayName', 'firstName', 'lastName', 'documentType',
+            'plan', 'isPremium', 'subscriptionTier', 'subscriptionStartedAt', 'subscriptionExpiresAt', 'subscriptionSuspendedAt', 'trialStartedAt',
+            'role', 'isAdmin', 'lastNitDigits', 'documentNumber', 'address', 'department', 'city', 'country',
+            'ciiuCodes', 'phone', 'whatsapp', 'notifyEmail', 'notifyWhatsapp', 'newsletterOptIn', 'newsletterFrequency',
+            'pushPermissionStatus', 'pushSubscribed', 'pushDeviceLabel', 'pushEndpoint', 'pushUpdatedAt',
+            'taxpayerType', 'manageNaturalPersonAsPj', 'subProfiles', 'regime', 'ivaPeriodicity', 'responsibilities',
+            'profileCompletionPct', 'dataPolicyAccepted', 'dataPolicyAcceptedAt',
+            'alegraConsentAccepted', 'alegraConsentAcceptedAt', 'alegraBillingTarget',
+            'alegraThirdPartyName', 'alegraThirdPartyDocument', 'alegraThirdPartyEmail',
+            'rutPdfName', 'rutPdfUrl', 'rutStoragePath', 'rutUpdatedAt', 'rutIssuedDate',
+            'lastPaymentId', 'lastWompiReference', 'giftReason', 'giftGrantedAt', 'giftDays',
+            'freeConsultationUsed', 'loginCount', 'toolOpenCount', 'pricingViewCount',
+            'lastActivityAt', 'lastToolOpened', 'accessStatus', 'accessNote',
+            'declaredTaxYears', 'declarationOutcomes', 'alertsSilenced', 'alertsSilencedAt', 'alertsSilencedYears',
+            'customAlerts', 'autoDebitEnabled', 'autoDebitLastUpdatedAt', 'trialAutoActivatedAt',
+            'createdAt', 'updatedAt'
+          ])
+          && data.uid == uid
+          && data.email is string && data.email.size() <= 254
+          && data.displayName is string && data.displayName.size() <= 120
+          && data.plan in ['free', 'premium']
+          && data.isPremium is bool
+          && data.role in ['user', 'admin', 'super_admin']
+          && (!('country' in data) || (data.country is string && data.country.size() <= 80))
+          && (!('pushPermissionStatus' in data) || data.pushPermissionStatus in ['granted', 'denied', 'default', 'unsupported'])
+          && (!('pushSubscribed' in data) || data.pushSubscribed is bool)
+          && (!('pushDeviceLabel' in data) || (data.pushDeviceLabel is string && data.pushDeviceLabel.size() <= 140))
+          && (!('pushEndpoint' in data) || (data.pushEndpoint is string && data.pushEndpoint.size() <= 600))
+          && (!('pushUpdatedAt' in data) || (data.pushUpdatedAt is string && data.pushUpdatedAt.size() <= 40))
+          && (!('ciiuCodes' in data) || (data.ciiuCodes is list && data.ciiuCodes.size() <= 6 && (data.ciiuCodes.size() == 0 || data.ciiuCodes[0] is string)))
+          && (!('subProfiles' in data) || (data.subProfiles is list && data.subProfiles.size() <= 5 && (data.subProfiles.size() == 0 || data.subProfiles[0] is string)))
+          && (!('customAlerts' in data) || (data.customAlerts is list && data.customAlerts.size() <= 20 && (data.customAlerts.size() == 0 || data.customAlerts[0] is map)))
+          && (!('responsibilities' in data) || (data.responsibilities is list && data.responsibilities.size() <= 4 && (data.responsibilities.size() == 0 || data.responsibilities[0] is string)))
+          && (!('declaredTaxYears' in data) || (data.declaredTaxYears is list && data.declaredTaxYears.size() <= 30 && (data.declaredTaxYears.size() == 0 || data.declaredTaxYears[0] is number)))
+          && (!('declarationOutcomes' in data) || (data.declarationOutcomes is map && data.declarationOutcomes.keys().size() <= 30))
+          && (!('alertsSilenced' in data) || data.alertsSilenced is bool)
+          && (!('alertsSilencedAt' in data) || (data.alertsSilencedAt is string && data.alertsSilencedAt.size() <= 40))
+          && (!('alertsSilencedYears' in data) || (data.alertsSilencedYears is list && data.alertsSilencedYears.size() <= 30 && (data.alertsSilencedYears.size() == 0 || data.alertsSilencedYears[0] is number)))
+          && (!('subscriptionSuspendedAt' in data) || (data.subscriptionSuspendedAt is string && data.subscriptionSuspendedAt.size() <= 40))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if request.auth != null && userId.size() <= 128 && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if request.auth != null
+        && isValidId(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.auth.uid == userId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (
+          isAdmin() ||
+          (request.resource.data.role == 'user'
+            && !('isAdmin' in request.resource.data)
+            && !('accessStatus' in request.resource.data)
+            && !('accessNote' in request.resource.data)
+            && (
+              (request.resource.data.plan == 'free'
+                && request.resource.data.isPremium == false)
+              || (request.resource.data.plan == 'premium'
+                && request.resource.data.isPremium == true
+                && request.resource.data.subscriptionTier == 'trial_7d'
+                && 'trialStartedAt' in request.resource.data
+                && request.resource.data.trialStartedAt is string
+                && request.resource.data.trialStartedAt.size() <= 40
+                && 'subscriptionExpiresAt' in request.resource.data
+                && request.resource.data.subscriptionExpiresAt is string
+                && request.resource.data.subscriptionExpiresAt.size() <= 40)
+            ))
+        );
+
+      allow update: if request.auth != null
+        && isValidId(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (
+          isAdmin() ||
+          (request.auth.uid == userId
+            && request.resource.data.plan == resource.data.plan
+            && request.resource.data.isPremium == resource.data.isPremium
+            && request.resource.data.role == resource.data.role
+            && (!('isAdmin' in request.resource.data) || ('isAdmin' in resource.data && request.resource.data.isAdmin == resource.data.isAdmin))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'displayName', 'firstName', 'lastName', 'documentType', 'lastNitDigits',
+              'documentNumber', 'address', 'department', 'city', 'country', 'ciiuCodes', 'phone', 'whatsapp',
+              'notifyEmail', 'notifyWhatsapp', 'newsletterOptIn', 'newsletterFrequency',
+              'pushPermissionStatus', 'pushSubscribed', 'pushDeviceLabel', 'pushEndpoint', 'pushUpdatedAt',
+              'taxpayerType', 'manageNaturalPersonAsPj', 'subProfiles', 'regime', 'ivaPeriodicity', 'responsibilities',
+              'profileCompletionPct', 'dataPolicyAccepted', 'dataPolicyAcceptedAt',
+              'alegraConsentAccepted', 'alegraConsentAcceptedAt', 'alegraBillingTarget',
+              'alegraThirdPartyName', 'alegraThirdPartyDocument', 'alegraThirdPartyEmail',
+              'rutPdfName', 'rutPdfUrl', 'rutStoragePath', 'rutUpdatedAt', 'rutIssuedDate',
+              'freeConsultationUsed', 'loginCount', 'toolOpenCount', 'pricingViewCount',
+              'lastActivityAt', 'lastToolOpened', 'declaredTaxYears', 'declarationOutcomes',
+              'alertsSilenced', 'alertsSilencedAt', 'alertsSilencedYears', 'customAlerts',
+              'autoDebitEnabled', 'autoDebitLastUpdatedAt', 'updatedAt'
+            ])) ||
+          (request.auth.uid == userId
+            && request.resource.data.role == resource.data.role
+            && (!('isAdmin' in request.resource.data) || ('isAdmin' in resource.data && request.resource.data.isAdmin == resource.data.isAdmin))
+            && resource.data.plan == 'free'
+            && !('trialStartedAt' in resource.data)
+            && request.resource.data.plan == 'premium'
+            && request.resource.data.isPremium == true
+            && request.resource.data.subscriptionTier == 'trial_7d'
+            && 'documentNumber' in request.resource.data && request.resource.data.documentNumber.size() >= 5
+            && 'whatsapp' in request.resource.data && request.resource.data.whatsapp.size() >= 10
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'displayName', 'firstName', 'lastName', 'documentType', 'lastNitDigits',
+              'documentNumber', 'address', 'department', 'city', 'country', 'ciiuCodes', 'phone', 'whatsapp',
+              'notifyEmail', 'notifyWhatsapp', 'newsletterOptIn', 'newsletterFrequency',
+              'pushPermissionStatus', 'pushSubscribed', 'pushDeviceLabel', 'pushEndpoint', 'pushUpdatedAt',
+              'taxpayerType', 'manageNaturalPersonAsPj', 'subProfiles', 'regime', 'ivaPeriodicity', 'responsibilities',
+              'profileCompletionPct', 'dataPolicyAccepted', 'dataPolicyAcceptedAt',
+              'alegraConsentAccepted', 'alegraConsentAcceptedAt', 'alegraBillingTarget',
+              'alegraThirdPartyName', 'alegraThirdPartyDocument', 'alegraThirdPartyEmail',
+              'rutIssuedDate', 'customAlerts',
+              'plan', 'isPremium', 'subscriptionTier', 'trialStartedAt', 'trialAutoActivatedAt',
+              'subscriptionStartedAt', 'subscriptionExpiresAt', 'updatedAt'
+            ])) ||
+          (request.auth.uid == userId
+            && request.resource.data.role == resource.data.role
+            && (!('isAdmin' in request.resource.data) || ('isAdmin' in resource.data && request.resource.data.isAdmin == resource.data.isAdmin))
+            && request.resource.data.plan == 'free'
+            && request.resource.data.isPremium == false
+            && request.resource.data.subscriptionTier == 'free'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'plan', 'isPremium', 'subscriptionTier', 'subscriptionExpiresAt', 'subscriptionSuspendedAt',
+              'autoDebitEnabled', 'autoDebitLastUpdatedAt', 'updatedAt'
+            ])) ||
+          (request.auth.uid == userId
+            && request.resource.data.role == resource.data.role
+            && (!('isAdmin' in request.resource.data) || ('isAdmin' in resource.data && request.resource.data.isAdmin == resource.data.isAdmin))
+            && request.resource.data.plan == 'premium'
+            && request.resource.data.isPremium == true
+            && request.resource.data.subscriptionTier in ['premium_monthly', 'premium_annual']
+            && 'lastPaymentId' in request.resource.data
+            && isValidId(request.resource.data.lastPaymentId)
+            && 'lastWompiReference' in request.resource.data
+            && request.resource.data.lastWompiReference.size() >= 3
+            && existsAfter(/databases/$(database)/documents/wompiPayments/$(request.resource.data.lastPaymentId))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'plan', 'isPremium', 'subscriptionTier', 'subscriptionStartedAt', 'subscriptionExpiresAt',
+              'autoDebitEnabled', 'autoDebitLastUpdatedAt',
+              'lastPaymentId', 'lastWompiReference', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if false;
+    }
+
+    match /users/{userId}/folders/{folderId} {
+      function isValidUserTaxFolder(data, uid) {
+        return data.keys().hasAll(['ownerId', 'year', 'title', 'statusLabel', 'notes', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['ownerId', 'year', 'title', 'statusLabel', 'notes', 'declarations', 'documents', 'checklistStates', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.ownerId == uid
+          && data.year is number && data.year >= 2020 && data.year <= 2050
+          && data.title is string && data.title.size() <= 120
+          && data.statusLabel is string && data.statusLabel.size() <= 80
+          && data.notes is string && data.notes.size() <= 500
+          && (!('declarations' in data) || (data.declarations is list && data.declarations.size() <= 60))
+          && (!('documents' in data) || (data.documents is list && data.documents.size() <= 80))
+          && (!('checklistStates' in data) || (data.checklistStates is map && data.checklistStates.keys().size() <= 40))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if request.auth != null && userId.size() <= 128 && folderId.size() <= 128 && exists(/databases/$(database)/documents/users/$(userId)) && (request.auth.uid == userId || isAdmin());
+      allow list: if request.auth != null && (request.auth.uid == userId || isAdmin());
+
+      allow create: if request.auth != null
+        && isValidId(userId)
+        && isValidId(folderId)
+        && (request.auth.uid == userId || isAdmin())
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && isValidUserTaxFolder(request.resource.data, userId)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if request.auth != null
+        && isValidId(userId)
+        && isValidId(folderId)
+        && (request.auth.uid == userId || isAdmin())
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && isValidUserTaxFolder(request.resource.data, userId)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (isAdmin() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statusLabel', 'declarations', 'documents', 'checklistStates', 'updatedAt']));
+
+      allow delete: if isAdmin() && folderId.size() <= 128 && exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    match /users/{userId}/notifications/{notificationId} {
+      function isValidInAppNotification(data, uid, notifId) {
+        return data.keys().hasAll(['id', 'userId', 'title', 'body', 'category', 'read', 'createdAtIso', 'createdAt'])
+          && data.keys().hasOnly(['id', 'userId', 'title', 'body', 'category', 'tagLabel', 'read', 'createdAtIso', 'dueDateISO', 'actionSection', 'createdAt'])
+          && data.id == notifId
+          && data.userId == uid
+          && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+          && data.body is string && data.body.size() <= 600
+          && data.category in ['official_deadline', 'overdue_deadline', 'custom_user', 'admin_broadcast', 'system']
+          && (!('tagLabel' in data) || (data.tagLabel is string && data.tagLabel.size() <= 60))
+          && data.read is bool
+          && data.createdAtIso is string && data.createdAtIso.size() <= 40
+          && (!('dueDateISO' in data) || (data.dueDateISO is string && data.dueDateISO.size() <= 32))
+          && (!('actionSection' in data) || (data.actionSection is string && data.actionSection.size() <= 60))
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if request.auth != null && userId.size() <= 128 && notificationId.size() <= 128 && exists(/databases/$(database)/documents/users/$(userId)) && (request.auth.uid == userId || isAdmin());
+      allow list: if request.auth != null && (request.auth.uid == userId || isAdmin());
+
+      allow create: if request.auth != null
+        && isValidId(userId)
+        && isValidId(notificationId)
+        && (request.auth.uid == userId || isAdmin())
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && isValidInAppNotification(request.resource.data, userId, notificationId)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if request.auth != null
+        && isValidId(userId)
+        && isValidId(notificationId)
+        && (request.auth.uid == userId || isAdmin())
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+
+      allow delete: if isAdmin() && notificationId.size() <= 128 && exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    match /mail_queue/{mailId} {
+      allow get: if request.auth != null && mailId.size() <= 128 && (resource.data.targetUid == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (resource.data.targetUid == request.auth.uid || isAdmin());
+
+      allow create: if request.auth != null
+        && isValidId(mailId)
+        && request.resource.data.keys().hasAll(['to', 'message', 'templateType', 'targetUid', 'status', 'createdBy', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['to', 'message', 'templateType', 'targetUid', 'status', 'createdBy', 'createdAt'])
+        && request.resource.data.to is string && request.resource.data.to.size() <= 254
+        && request.resource.data.message is map
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && (
+          isAdmin() ||
+          (request.resource.data.targetUid == request.auth.uid
+            && request.resource.data.status == 'queued'
+            && request.resource.data.templateType in ['welcome', 'deadline_alert', 'overdue_alert', 'premium_activated', 'farewell', 'renewal_reminder', 'benefits_suspended'])
+        );
+
+      allow update: if isAdmin()
+        && isValidId(mailId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['queued', 'sent'];
+
+      allow delete: if isAdmin() && mailId.size() <= 128;
+    }
+
+    match /whatsapp_notifications/{waId} {
+      allow get: if request.auth != null && waId.size() <= 128 && (resource.data.targetUid == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (resource.data.targetUid == request.auth.uid || isAdmin());
+
+      allow create: if request.auth != null
+        && isValidId(waId)
+        && request.resource.data.keys().hasAll(['targetUid', 'recipientName', 'whatsappNumber', 'templateType', 'messageText', 'waUrl', 'status', 'createdBy', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['targetUid', 'recipientName', 'whatsappNumber', 'templateType', 'messageText', 'waUrl', 'status', 'createdBy', 'createdAt'])
+        && request.resource.data.messageText is string && request.resource.data.messageText.size() <= 3000
+        && request.resource.data.waUrl is string && request.resource.data.waUrl.size() <= 4000
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && (
+          isAdmin() ||
+          (request.resource.data.targetUid == request.auth.uid
+            && request.resource.data.status == 'pending'
+            && request.resource.data.templateType in ['welcome', 'deadline_alert', 'overdue_alert', 'premium_activated', 'farewell', 'renewal_reminder', 'benefits_suspended'])
+        );
+
+      allow update: if isAdmin()
+        && isValidId(waId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['pending', 'sent'];
+
+      allow delete: if isAdmin() && waId.size() <= 128;
+    }
+
+    match /wompiPayments/{paymentId} {
+      allow get: if request.auth != null && paymentId.size() <= 128 && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if request.auth != null
+        && isValidId(paymentId)
+        && request.resource.data.keys().hasAll(['ownerId', 'userEmail', 'userName', 'reference', 'planTier', 'amountCop', 'source', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['ownerId', 'userEmail', 'userName', 'reference', 'transactionId', 'transactionStatus', 'purpose', 'verifiedByWompiApi', 'planTier', 'amountCop', 'source', 'status', 'createdAt'])
+        && request.resource.data.planTier in ['trial_7d', 'trial_15d', 'premium_monthly', 'premium_annual']
+        && request.resource.data.amountCop is number && request.resource.data.amountCop >= 0
+        && request.resource.data.source in ['wompi_return', 'admin_crm', 'admin_gift']
+        && request.resource.data.status == 'approved'
+        && request.resource.data.createdAt == request.time
+        && (isAdmin() || (request.resource.data.ownerId == request.auth.uid && request.resource.data.source == 'wompi_return'));
+
+      allow update, delete: if isAdmin() && paymentId.size() <= 128;
+    }
+
+    match /consultations/{consultationId} {
+      allow get: if request.auth != null && consultationId.size() <= 128 && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if request.auth != null
+        && isValidId(consultationId)
+        && request.resource.data.keys().hasAll(['ownerId', 'fullName', 'contactChannel', 'contactValue', 'topic', 'notes', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['ownerId', 'fullName', 'contactChannel', 'contactValue', 'topic', 'notes', 'status', 'createdAt'])
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(consultationId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['pending', 'reviewed'];
+
+      allow delete: if isAdmin() && isValidId(consultationId);
+    }
+
+    match /appointments/{appointmentId} {
+      function isValidAccountantAppointment(data) {
+        return data.keys().hasAll([
+            'ownerId', 'clientName', 'clientEmail', 'clientWhatsapp', 'dateISO', 'timeSlot',
+            'modality', 'topic', 'notes', 'feeCop', 'confirmationCode', 'status', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'ownerId', 'clientName', 'clientEmail', 'clientWhatsapp', 'contactChannel',
+            'dateISO', 'timeSlot', 'modality', 'topic', 'notes', 'feeCop', 'confirmationCode', 'status',
+            'wompiTransactionId', 'wompiReference', 'paymentVerified', 'paymentStatus', 'attendanceStatus',
+            'meetingLink', 'assignedAccountantId', 'assignedAccountantName', 'accountantCommissionCop',
+            'accountantPayoutStatus', 'confirmationEmailSent', 'serviceKind', 'createdAt', 'updatedAt'
+          ])
+          && data.clientName is string && data.clientName.size() <= 120
+          && data.modality in ['virtual_meet', 'presencial_cartagena']
+          && data.feeCop is number && data.feeCop >= 0
+          && data.status in ['confirmada', 'pendiente_pago', 'reprogramada', 'completada', 'cancelada']
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if request.auth != null && appointmentId.size() <= 128 && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if request.auth != null
+        && isValidId(appointmentId)
+        && isValidAccountantAppointment(request.resource.data)
+        && (isAdmin() || (request.resource.data.ownerId == request.auth.uid && request.resource.data.status in ['confirmada', 'pendiente_pago']))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if request.auth != null
+        && isValidId(appointmentId)
+        && isValidAccountantAppointment(request.resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (
+          isAdmin() ||
+          (request.auth.uid == resource.data.ownerId
+            && request.resource.data.status in ['confirmada', 'pendiente_pago', 'reprogramada']
+            && request.resource.data.paymentVerified == true
+            && 'wompiTransactionId' in request.resource.data
+            && request.resource.data.wompiTransactionId.size() >= 3
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'paymentStatus', 'wompiTransactionId', 'wompiReference', 'paymentVerified', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isAdmin() && isValidId(appointmentId);
+    }
+
+    match /appConfig/{configId} {
+      allow get: if request.auth != null && configId.size() <= 128;
+      allow list, create, update, delete: if false;
+    }
+
+    match /config/{configId} {
+      allow get: if request.auth != null && configId.size() <= 128;
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(configId)
+        && request.resource.data.keys().hasAll(['firmName', 'whatsappNumber', 'supportEmail', 'monthlyPriceCop', 'annualPriceCop', 'updatedBy', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin() && configId.size() <= 128;
+    }
+
+    match /tax_calendars/{yearId} {
+      allow get: if request.auth != null && yearId.size() <= 128 && (resource.data.isPublished == true || isAdmin());
+      allow list: if request.auth != null && (resource.data.isPublished == true || isAdmin());
+      allow create, update: if isAdmin()
+        && isValidId(yearId)
+        && request.resource.data.keys().hasAll(['year', 'title', 'isPublished', 'entries', 'updatedBy', 'createdAt', 'updatedAt'])
+        && request.resource.data.entries is list && request.resource.data.entries.size() <= 600
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin() && yearId.size() <= 128;
+    }
+
+    match /taxYears/{yearId} {
+      allow get: if request.auth != null && yearId.size() <= 128 && (resource.data.isActive == true || isAdmin());
+      allow list: if request.auth != null && (resource.data.isActive == true || isAdmin());
+      allow create, update: if isAdmin()
+        && isValidId(yearId)
+        && request.resource.data.keys().hasAll(['year', 'statusLabel', 'isActive', 'uvtValue', 'updatedBy', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin() && yearId.size() <= 128;
+    }
+
+    match /aiKnowledge/{entryId} {
+      allow get: if request.auth != null && entryId.size() <= 128 && (resource.data.isActive == true || isAdmin());
+      allow list: if request.auth != null && (resource.data.isActive == true || isAdmin());
+      allow create, update: if isAdmin()
+        && isValidId(entryId)
+        && request.resource.data.keys().hasAll(['title', 'category', 'legalReference', 'summary', 'isActive', 'authorUid', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.authorUid == request.auth.uid && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.authorUid == resource.data.authorUid && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin() && entryId.size() <= 128;
+    }
+
+    match /news/{newsId} {
+      allow get: if request.auth != null && newsId.size() <= 128 && (resource.data.isPublished == true || isAdmin());
+      allow list: if request.auth != null && (resource.data.isPublished == true || isAdmin());
+      allow create, update: if isAdmin()
+        && isValidId(newsId)
+        && request.resource.data.keys().hasAll(['category', 'title', 'summary', 'content', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'])
+        && request.resource.data.content is list && request.resource.data.content.size() <= 15
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.authorUid == request.auth.uid && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.authorUid == resource.data.authorUid && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin() && newsId.size() <= 128;
+    }
+
+    match /faqItems/{faqId} {
+      allow get: if request.auth != null && faqId.size() <= 128 && (resource.data.isPublished == true || isAdmin());
+      allow list: if request.auth != null && (resource.data.isPublished == true || isAdmin());
+      allow create, update: if isAdmin()
+        && isValidId(faqId)
+        && request.resource.data.keys().hasAll(['category', 'question', 'answer', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.authorUid == request.auth.uid && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.authorUid == resource.data.authorUid && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin() && faqId.size() <= 128;
+    }
+
+    match /promoVouchers/{voucherId} {
+      allow get: if request.auth != null && voucherId.size() <= 128 && (resource.data.isActive == true || isAdmin());
+      allow list: if request.auth != null && (resource.data.isActive == true || isAdmin());
+      allow create, update: if isAdmin()
+        && isValidId(voucherId)
+        && request.resource.data.keys().hasAll(['code', 'title', 'kind', 'valueNumber', 'appliesTo', 'isActive', 'ownerAdminUid', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.ownerAdminUid == request.auth.uid && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.ownerAdminUid == resource.data.ownerAdminUid && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin() && voucherId.size() <= 128;
+    }
+
+    match /webinarEvents/{webinarId} {
+      allow get: if request.auth != null && webinarId.size() <= 128 && (resource.data.isPublished == true || isAdmin());
+      allow list: if request.auth != null && (resource.data.isPublished == true || isAdmin());
+      allow create, update: if isAdmin()
+        && isValidId(webinarId)
+        && request.resource.data.keys().hasAll(['title', 'dateISO', 'timeLabel', 'isPublished', 'ownerAdminUid', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.ownerAdminUid == request.auth.uid && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.ownerAdminUid == resource.data.ownerAdminUid && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin() && webinarId.size() <= 128;
+    }
+
+    match /alegraInvoices/{invoiceId} {
+      allow get: if request.auth != null && invoiceId.size() <= 128 && (resource.data.clientUid == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (resource.data.clientUid == request.auth.uid || isAdmin());
+      allow create, update: if isAdmin()
+        && isValidId(invoiceId)
+        && request.resource.data.keys().hasAll(['alegraInvoiceId', 'clientName', 'concept', 'amountCop', 'status', 'ownerAdminUid', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.ownerAdminUid == request.auth.uid && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.ownerAdminUid == resource.data.ownerAdminUid && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin() && invoiceId.size() <= 128;
+    }
+
+    match /crmClients/{clientId} {
+      allow get, delete: if isAdmin() && clientId.size() <= 128;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(clientId)
+        && request.resource.data.keys().hasAll(['fullName', 'stage', 'priority', 'ownerAdminUid', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.ownerAdminUid == request.auth.uid && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.ownerAdminUid == resource.data.ownerAdminUid && request.resource.data.createdAt == resource.data.createdAt));
+    }
+
+    match /adminTasks/{taskId} {
+      allow get, delete: if isAdmin() && taskId.size() <= 128;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(taskId)
+        && request.resource.data.keys().hasAll(['title', 'category', 'priority', 'status', 'ownerAdminUid', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.ownerAdminUid == request.auth.uid && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.ownerAdminUid == resource.data.ownerAdminUid && request.resource.data.createdAt == resource.data.createdAt));
+    }
+
+    match /externalAccountants/{accountantId} {
+      allow get, delete: if isAdmin() && accountantId.size() <= 128;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(accountantId)
+        && request.resource.data.keys().hasAll(['fullName', 'isActive', 'ownerAdminUid', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.ownerAdminUid == request.auth.uid && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.ownerAdminUid == resource.data.ownerAdminUid && request.resource.data.createdAt == resource.data.createdAt));
+    }
+
+    match /adminEngineSettings/{settingId} {
+      allow get, delete: if isAdmin() && settingId.size() <= 128;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(settingId)
+        && request.resource.data.keys().hasAll(['appsScriptUrl', 'adminGeminiModel', 'whatsappDispatchMode', 'whatsappApiProvider', 'updatedBy', 'createdAt', 'updatedAt'])
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && ((request.method == 'create' && request.resource.data.createdAt == request.time) || (request.method == 'update' && request.resource.data.createdAt == resource.data.createdAt));
+    }
+
+    match /adminActivityLogs/{logId} {
+      allow get, delete: if isAdmin() && logId.size() <= 128;
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && request.resource.data.keys().hasAll(['actorUid', 'actorEmail', 'category', 'action', 'createdAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /diagnosticAudits/{auditId} {
+      allow get, delete: if isAdmin() && auditId.size() <= 128;
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(auditId)
+        && request.resource.data.keys().hasAll(['actorUid', 'actorEmail', 'overallStatus', 'stepsCount', 'steps', 'createdAt'])
+        && request.resource.data.steps is list && request.resource.data.steps.size() <= 12
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /notificationAuditLogs/{logId} {
+      allow get, delete: if isAdmin() && logId.size() <= 128;
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && request.resource.data.keys().hasAll(['channel', 'dispatchType', 'status', 'eventType', 'recipientTarget', 'actorUid', 'createdAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /pqrsTickets/{ticketId} {
+      function isValidPqrsTicket(data) {
+        return data.keys().hasAll([
+            'id', 'radicado', 'kind', 'pqrsType', 'uid', 'fullName', 'documentNumber',
+            'email', 'whatsapp', 'phone', 'channel', 'subject', 'message', 'status',
+            'createdAtIso', 'updatedAtIso', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'id', 'radicado', 'kind', 'pqrsType', 'uid', 'fullName', 'documentNumber',
+            'email', 'whatsapp', 'phone', 'channel', 'subject', 'message', 'status',
+            'adminReply', 'createdAtIso', 'updatedAtIso', 'createdAt', 'updatedAt'
+          ])
+          && data.id is string && data.id.size() <= 128
+          && data.radicado is string && data.radicado.size() <= 40
+          && data.kind == 'pqrs'
+          && data.pqrsType in ['peticion', 'queja', 'reclamo', 'sugerencia', 'soporte']
+          && data.uid is string && data.uid.size() <= 128
+          && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+          && data.documentNumber is string && data.documentNumber.size() <= 20
+          && data.email is string && data.email.size() <= 254
+          && data.whatsapp is string && data.whatsapp.size() <= 30
+          && data.phone is string && data.phone.size() <= 30
+          && data.channel in ['whatsapp', 'email', 'llamada', 'plataforma']
+          && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 160
+          && data.message is string && data.message.size() >= 2 && data.message.size() <= 2000
+          && data.status in ['nuevo', 'en_gestion', 'resuelto']
+          && (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 2000))
+          && data.createdAtIso is string && data.createdAtIso.size() <= 40
+          && data.updatedAtIso is string && data.updatedAtIso.size() <= 40
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if request.auth != null && ticketId.size() <= 128 && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+
+      allow create: if request.auth != null
+        && isValidId(ticketId)
+        && isValidPqrsTicket(request.resource.data)
+        && request.resource.data.id == ticketId
+        && (request.resource.data.uid == request.auth.uid || isAdmin())
+        && request.resource.data.status == 'nuevo'
+        && !('adminReply' in request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(ticketId)
+        && isValidPqrsTicket(request.resource.data)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.radicado == resource.data.radicado
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAtIso', 'updatedAt']);
+
+      allow delete: if isAdmin() && ticketId.size() <= 128;
+    }
+
+    match /refundTickets/{refundId} {
+      function isValidRefundTicket(data) {
+        return data.keys().hasAll([
+            'ticketCode', 'appointmentId', 'paymentId', 'clientUid', 'clientName', 'clientEmail',
+            'amountCop', 'reason', 'status', 'validationNotes', 'processedBy', 'ownerAdminUid',
+            'createdAtIso', 'updatedAtIso', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'ticketCode', 'appointmentId', 'paymentId', 'clientUid', 'clientName', 'clientEmail',
+            'amountCop', 'reason', 'status', 'validationNotes', 'processedBy', 'ownerAdminUid',
+            'createdAtIso', 'updatedAtIso', 'createdAt', 'updatedAt'
+          ])
+          && data.ticketCode is string && data.ticketCode.size() >= 3 && data.ticketCode.size() <= 40
+          && data.appointmentId is string && data.appointmentId.size() <= 120
+          && data.paymentId is string && data.paymentId.size() <= 120
+          && data.clientUid is string && data.clientUid.size() <= 128
+          && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120
+          && data.clientEmail is string && data.clientEmail.size() <= 254
+          && data.amountCop is number && data.amountCop >= 0
+          && data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 800
+          && data.status in ['solicitada', 'en_validacion', 'aprobada', 'reembolsada', 'rechazada']
+          && data.validationNotes is string && data.validationNotes.size() <= 800
+          && data.processedBy is string && data.processedBy.size() <= 128
+          && data.ownerAdminUid is string && data.ownerAdminUid.size() <= 128
+          && data.createdAtIso is string && data.createdAtIso.size() <= 40
+          && data.updatedAtIso is string && data.updatedAtIso.size() <= 40
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if request.auth != null && refundId.size() <= 128 && (resource.data.clientUid == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(refundId)
+        && isValidRefundTicket(request.resource.data)
+        && request.resource.data.ownerAdminUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(refundId)
+        && isValidRefundTicket(request.resource.data)
+        && request.resource.data.ticketCode == resource.data.ticketCode
+        && request.resource.data.ownerAdminUid == resource.data.ownerAdminUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'validationNotes', 'processedBy', 'updatedAtIso', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

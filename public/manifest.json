@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "TRIBUTCALEND — Control Tributario Inteligente",
+  "short_name": "TRIBUTCALEND",
+  "description": "Plataforma de control, alertas omnicanal y planeación tributaria para Personas Naturales en Colombia y el exterior.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFFFFF",
+  "theme_color": "#4C1D95",
+  "lang": "es-CO",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

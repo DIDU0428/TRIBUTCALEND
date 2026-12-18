@@ -1,0 +1,182 @@
+ACTÚA COMO UN ARQUITECTO DE SOFTWARE PRINCIPAL, DISEÑADOR DE PRODUCTO FINTECH DE ÉLITE (NIVEL APPLE / STRIPE / LINEAR) Y EXPERTO TRIBUTARIO COLOMBIANO (ESPECIALISTA EN PERSONAS NATURALES NO OBLIGADAS A LLEVAR CONTABILIDAD).
+
+Construye, corrige todos los errores de vista y cálculo, y entrega la VERSIÓN FINAL, COMERCIAL, EVOLUCIONADA Y 100% LISTA PARA INAUGURAR de **TRIBUTCALEND** — Plataforma Inteligente Autónoma de Gestión, Planeación y Elaboración de Declaración de Renta para Personas Naturales en Colombia.
+
+=================================================================
+1. IDENTIDAD AUTÓNOMA, DISEÑO MÓVIL PERFECTO Y MENÚ SIMPLIFICADO
+=================================================================
+- **Marca 100% Independiente:** TRIBUTCALEND opera como producto autónomo propiedad exclusiva de TRIBUTCALEND y su Fundador & CEO **Aldair Didu Mercado Navarro** (respaldado operativamente por **DIDUCONTADOR** en la elaboración de declaraciones).
+- **Estética Visual Comercial y Responsividad Total (Cero Errores en Móviles):**
+  - **Fondo Blanco Puro (`#FFFFFF`)** en TODA la plataforma, herramientas independientes y paneles.
+  - Paleta: Púrpura real (`#4F1D96` / `#6D28D9`), verde esmeralda líquido (`#10B981`) y texto gris pizarra oscuro (`#0F172A`), con efectos glassmorphism suaves, micro-interacciones fluidas y **100% responsivo (Mobile-First)**.
+  - **Corrección Crítica de Menú en Dispositivos Móviles:** En celulares y tablets debe mostrarse un botón hamburguesa fijo, altamente visible y táctil en la barra superior que despliega un cajón lateral fluido (`Drawer`) con cierre automático al seleccionar una opción, sin desbordamientos ni elementos ocultos.
+- **Menú Lateral Derecho Limpio y Simplificado (Nombres cortos y profesionales, sin la palabra "Dashboard"):**
+  1. `Inicio`
+  2. `Vencimientos` (Solo Premium)
+  3. `Mis Declaraciones` (Solo Premium)
+  4. `Checklist Documentos` (Guía completa de soportes — Todos los planes con vista enriquecida para Premium)
+  5. `Herramientas` (Solo Premium y Prueba 7 días)
+  6. `Asistente DIDU` (Solo Premium — experiencia tipo Grok + WhatsApp Business)
+  7. `Noticias` (Públicas + Exclusivas)
+  8. `Conocimiento` (Enciclopedia Tributaria Completa)
+  9. `Planes` (Suscripciones, Declaración con Contador y Cita Única)
+  10. `Ayuda` (Centro de Ayuda y FAQ multicolumna)
+  11. `Nosotros` (Quiénes Somos y Perfil del Fundador)
+
+=================================================================
+2. PÁGINA DE PRERREGISTRO (LANDING PÚBLICA DE ALTA CONVERSIÓN)
+=================================================================
+Antes de iniciar sesión o registrarse, la plataforma muestra una Landing Page comercial de alto impacto con:
+- Hero principal con propuesta de valor clara, acceso directo a **"Iniciar Sesión"**, **"Crear Cuenta"** y enlace discreto en el footer/esquina para **"Acceso Administrativo"**.
+- **Módulo Dinámico de Topes Tributarios Vigentes en el Inicio (Público y Privado):** Tarjeta interactiva con efectos visuales avanzados que lee automáticamente el **Calendario Vigente seleccionado por el Administrador** y el valor de la UVT correspondiente para calcular y mostrar en tiempo real los 5 topes legales en UVT y en Pesos Colombianos (`$ COP`) del año gravable que se declara (ej.: si está activo el Calendario 2027 para declarar **AG 2026**, calcula automáticamente Patrimonio Bruto > 4.500 UVT y Ingresos/Consumos/Tarjetas/Consignaciones > 1.400 UVT con la UVT 2026 de `$52.374` = `$235.683.000` y `$73.324.000`; si se activa Calendario 2028 para **AG 2027**, calcula con UVT `$55.673`).
+- Vitrina de **Planes y Precios** (destacando primero el **Plan Mensual como "Más Popular"**, el **Plan de Declaración de Renta 100% Elaborada por Contador ($220.000 COP)** y la **Cita Única con Contador**).
+- Vista previa de **Noticias Tributarias** públicas.
+
+=================================================================
+3. SEGURIDAD, ONBOARDING BLOQUEANTE, RECUPERACIÓN Y CUENTA MAESTRA
+=================================================================
+- **Inicio de Sesión Avanzado:** Incluye casilla **"Recordar usuario y contraseña"** (persistencia segura) y flujo completo de **"¿Olvidaste tu contraseña?"** con envío de código/enlace de recuperación al correo electrónico registrado.
+- **Onboarding Bloqueante Obligatorio (100% de Datos + Autorización Facturación Electrónica Alegra + Lector RUT):**
+  - Al registrarse, se despliega un modal bloqueante: ningún usuario nuevo accede a la app sin completar el **100% de sus datos** (exclusivo Personas Naturales):
+    - Nombres y Apellidos completos
+    - Tipo y Número de Documento / NIT + **2 últimos dígitos del NIT** (sin dígito de verificación)
+    - Correo electrónico y Teléfono WhatsApp
+    - Ciudad y Dirección de residencia (obligatorios para facturación electrónica)
+    - **Casilla de Autorización Legal:** *"Autorizo el tratamiento de mis datos personales para la emisión y envío de Facturación Electrónica a través del sistema contable Alegra"* (obligatoria).
+  - **Lector Automático de RUT (PDF/Imagen):** Extrae y autocompleta sin errores nombres, apellidos, documento, NIT, los 2 últimos dígitos del NIT, ciudad, dirección y responsabilidades.
+- **Cuenta Maestra Suprema (`didu0428@gmail.com`):**
+  - Tiene **Acceso Premium Total sin costo** y permisos de **Superadministrador**.
+  - Al iniciar sesión con `didu0428@gmail.com`, entra en vista normal y muestra un selector superior elegante para alternar entre **"Vista Cliente Premium"** y **"Modo Administrador"**. Para todos los demás usuarios, el Modo Administrador es 100% invisible.
+
+=================================================================
+4. ESTRUCTURA DE PLANES Y SERVICIO ESTRELLA DE DECLARACIÓN DE RENTA
+=================================================================
+1. **Plan Gratis (`FREE`):**
+   - Acceso a Noticias públicas, Centro de Conocimiento básico, Checklist Documental básico y página de Planes.
+   - NO ve vencimientos ni días restantes, NO accede a Herramientas ni al Asistente DIDU.
+2. **Plan Prueba Gratuita (`TRIAL_7D` — 7 Días):**
+   - Activable por promoción o regalo del Administrador. Muestra contador regresivo en el Inicio, acceso a Herramientas y soporte por WhatsApp.
+3. **Plan Premium (`PREMIUM` — Mensual "Más Popular" y Anual):**
+   - **Nota Importante:** Ya **NO incluye cita gratuita** con contador (el Asistente DIDU suple las consultas diarias; si el cliente desea cita personalizada 1 a 1 con contador, puede adquirirla desde la sección `Planes`).
+   - Incluye: **Órbita Visual de Vencimientos en Tiempo Real** (vinculada al calendario activo), **Alertas Automáticas escalonadas desde 6 meses antes**, **Bóveda "Mis Declaraciones"** (para subir, organizar, consultar y descargar sus declaraciones PDF/XML por año gravable cuando quiera), acceso total a las **Herramientas Evolucionadas** y acceso exclusivo al **Asistente Tributario IA DIDU**.
+4. **Plan Elaboración Completa de Declaración de Renta (`$220.000 COP` — Pago Único):**
+   - Destacado en `Planes` con insignia de garantía:
+     - **Precio:** `$220.000 COP` (link de pago Wompi configurable dinámicamente desde el Módulo Administrador).
+     - **Respaldo:** Elaborada por **Contador Público Certificado** con el respaldo de **DIDUCONTADOR** y herramientas tributarias avanzadas.
+     - **Promesa de Servicio:** Entrega en **24 horas** una vez el contribuyente aporte la totalidad de los documentos soportes.
+     - **Garantía y Alcance:** Aplicación rigurosa de la última reforma tributaria vigente, validación integral de cálculos, entrega previa de resumen/borrador para aprobación del cliente, soporte continuo por **WhatsApp o Correo Electrónico** y emisión de **Factura Electrónica vía API de Alegra**.
+
+=================================================================
+5. CHECKLIST MAESTRO DE DOCUMENTOS SOPORTE (GUÍA PERFECTA PARA EL CLIENTE)
+=================================================================
+Crea una sección dedicada (`Checklist Documentos`) interactiva (con barra de progreso de documentos reunidos, filtros por categoría y botón de descarga/envío al contador) que detalle **absolutamente todos los documentos** que una persona natural necesita reunir para su declaración de renta, especificando para cada uno: **Nombre exacto del documento, Categoría, ¿Para qué sirve?, Características que debe cumplir (ej. corte a 31 de diciembre, fecha cierta, firma), y ¿Dónde y cómo conseguirlo paso a paso?**:
+1. **Identificación y Perfil Fiscal:**
+   - **RUT Actualizado** (Portal MUISCA DIAN — verificar responsabilidades y 2 últimos dígitos del NIT).
+   - **Cédula de Ciudadanía / Extranjería / Pasaporte** (y Certificado de Movimiento Migratorio de Migración Colombia si viaja al exterior para validar regla de 183 días).
+   - **Declaración de Renta del año anterior** (si declaró, para verificar patrimonio líquido anterior, anticipos y saldos a favor).
+   - **Reporte de Información Exógena DIAN** (descargable en Portal Transaccional DIAN > Consultar Información Exógena).
+2. **Soportes de Patrimonio (Activos a 31 de diciembre):**
+   - **Bienes Inmuebles (Casas, apartamentos, lotes, fincas, locales):** Escritura pública de adquisición (costo histórico + mejoras/valorizaciones) + **Recibo/Certificado de Impuesto Predial** del año gravable (para comparar avalúo catastral vs. costo fiscal reajustado Decreto 0449/2026).
+   - **Vehículos (Carros, motos, embarcaciones):** Factura de compra o contrato de compraventa + Tarjeta de propiedad / Impuesto vehicular (se declara por **costo de adquisición**, nunca por avalúo comercial).
+   - **Cuentas Bancarias y Depósitos:** Extractos bancarios o **Certificado Tributario Anual a 31 de diciembre** de todas las cuentas de ahorro, corrientes, cuentas de bajo monto (Nequi, Daviplata) y tarjetas de crédito (emitidos por los bancos antes del 31 de marzo).
+   - **Inversiones y Ahorros Programados:** Certificados a 31 de diciembre de **CDT, Bonos, Fiducia (derechos fiduciarios), Fondos de Inversión Colectiva (FIC), Acciones/Aportes en sociedades** (certificado de costo fiscal emitido por la sociedad o comisionista) y **Cuentas AFC / AVC**.
+   - **Cesantías y Pensiones Voluntarias:** Certificado del Fondo de Cesantías (Porvenir, Protección, Colfondos, Skandia, FNA, Caja Honor, FOMAG) discriminando saldos consignados **hasta el 31-dic-2016** vs. **a partir del 01-ene-2017** (obligatorio declarar los post-2017 como patrimonio) y extracto a 31-dic de Fondos de Pensiones Voluntarias (FPV).
+   - **Criptomonedas y Activos en el Exterior:** Reporte de exchanges/wallets con costo de adquisición y extractos de cuentas/bienes en el exterior convertidos con la TRM histórica de adquisición (Art. 288 ET).
+   - **Seguros con Ahorro y Cuentas por Cobrar:** Certificado de valor de rescisión/cesión de seguros de vida con ahorro o seguros educativos a 31-dic + Letras, pagarés o contratos autenticados de préstamos realizados a terceros.
+   - **Bienes de Negocio Personal (No obligados a contabilidad):** Facturas de compra de maquinaria/equipos e inventario físico valorado a costo a 31 de diciembre.
+3. **Soportes de Deudas / Pasivos (A 31 de diciembre):**
+   - **Créditos con Entidades Financieras:** Certificados tributarios anuales de créditos hipotecarios, leasing habitacional (discriminando si fue adquirido antes o después del 01-ene-2017), créditos de libre inversión, vehículo, ICETEX y saldos de tarjetas de crédito a 31-dic.
+   - **Deudas con Particulares o Proveedores:** Pagarés, letras de cambio o contratos de mutuo con **documento de fecha cierta** (autenticados ante Notario, Juez o autoridad administrativa antes del 31 de diciembre, Art. 283 y 770 ET).
+4. **Soportes de Ingresos y Retenciones en la Fuente:**
+   - **Empleados:** **Certificado de Ingresos y Retenciones (Formulario 220)** expedido por cada empleador, detallando salarios, prestaciones, viáticos, cesantías pagadas/consignadas y retenciones practicadas.
+   - **Independientes / Honorarios / Servicios:** Certificados de retención en la fuente emitidos por cada cliente/pagador, relación de facturas electrónicas o cuentas de cobro emitidas en el año y planillas PILA pagadas.
+   - **Pensionados:** Certificado anual de mesadas pensionales emitido por Colpensiones, fondo privado o pagaduría del exterior.
+   - **Rentistas de Capital:** Certificados de rendimientos financieros bancarios (discriminando componente inflacionario no gravado), contratos y recibos de arrendamiento, certificados de dividendos y participaciones (subcédula gravada vs. no gravada).
+   - **Comerciantes / Ganancias Ocasionales:** Resumen de ventas brutas, escritura de venta de inmuebles poseídos por más de 2 años, certificados de herencias/donaciones, loterías o indemnizaciones.
+5. **Soportes de Deducciones y Rentas Exentas (Para reducir el impuesto legalmente):**
+   - **Intereses de Vivienda o Leasing Habitacional:** Certificado anual de la entidad financiera indicando intereses corrientes/moratorios pagados en el año (tope 1.200 UVT).
+   - **Medicina Prepagada y Pólizas de Salud:** Certificado anual de pagos emitido por la entidad de medicina prepagada o aseguradora vigilada (tope 16 UVT/mes — 192 UVT/año).
+   - **Dependientes Económicos:** Registro civil de nacimiento (hijos <18 años), certificado de estudios universitarios/técnicos vigentes (hijos 18 a 25 años — Ley 2388/2025), dictamen de Medicina Legal (dependencia física/psicológica) o certificación de contador/ingresos <260 UVT para cónyuge, padres o hermanos.
+   - **GMF (4x1.000):** Certificado anual de GMF expedido por cada banco (deducible el 50%).
+   - **Intereses ICETEX:** Certificado anual de intereses pagados en créditos educativos ICETEX (tope 100 UVT).
+   - **Aportes Voluntarios a Pensión Obligatoria (RAIS), FPV y Cuentas AFC:** Certificados tributarios de los fondos que acrediten los aportes realizados durante el año.
+   - **Donaciones:** Certificado oficial emitido por la entidad sin ánimo de lucro del Régimen Tributario Especial (RTE) o entidad pública (Art. 256-257 ET).
+
+=================================================================
+6. HERRAMIENTAS TRIBUTARIAS INDEPENDIENTES Y EVOLUCIONADAS (5 HERRAMIENTAS DE ÉLITE)
+=================================================================
+- **Herramientas Eliminadas:** Se eliminan por completo el *Simulador F210*, *Valuador de Patrimonio Fiscal* y *Estrategia Pre-31 de Diciembre*.
+- **Independencia Visual Total y Descargo Profesional Obligatorio:**
+  - En el menú `Herramientas` se muestran tarjetas modernas con iconos vectoriales 3D/glass, efectos hover de luz y descripción clara.
+  - **Al abrir una herramienta, se oculta el listado de las demás** (vista 100% enfocada en pantalla completa limpia con botón `← Volver a Herramientas` y `Reiniciar Cálculo`).
+  - **Encabezado Obligatorio en cada Herramienta:** Incluye una introducción clara de *¿Para qué sirve esta herramienta y cómo te ayuda?* junto con un aviso profesional destacado: *"Nota Profesional: Esta herramienta es una guía tributaria inteligente diseñada con rigor normativo para orientarte en tus decisiones, pero **no reemplaza la revisión de un Contador Público Certificado**. Es posible optimizar aún más tu declaración mediante una asesoría personalizada con nuestro equipo."*
+- **Flujo Secuencial Guiado (Una pregunta a la vez + Barra de Progreso + Cero Digitación Compleja + Formateo COP + Efecto Piñata Final):**
+  - Las 5 Herramientas Potenciadas son:
+    1. **Detector Inteligente de Obligación de Declarar (¿Debo Declarar Renta?):** Evalúa paso a paso Patrimonio Bruto (>4.500 UVT), Ingresos Totales, Tarjetas de Crédito, Compras/Consumos y Consignaciones/Movimientos (>1.400 UVT) usando dinámicamente la UVT del año gravable activo. Entrega veredicto con efecto piñata, explicación legal detallada (*¿Por qué SÍ o por qué NO?*), fecha exacta de vencimiento según los 2 últimos dígitos del NIT del usuario y botón para contratar el **Plan Declaración Completa ($220.000 COP)**.
+    2. **Radar de Residencia Fiscal (Colombianos en el Exterior y Extranjeros — Art. 10 ET):** Evalúa permanencia >183 días en 365 días, vínculo familiar en Colombia, origen de ingresos (>=50%), bienes (>=50%) y excepciones del parágrafo 2 del Art. 10 ET con casos prácticos. Entrega dictamen extenso sobre residencia fiscal, formulario aplicable (**Formulario 210** renta mundial vs. **Formulario 110** fuente nacional) y pasos siguientes.
+    3. **Optimizador de Dependientes y Alivios Familiares (Ley 2277/2022 + Ley 2388/2025):** Guía paso a paso por tipo de dependiente (hijos <18, hijos estudiantes 18–25 años, hijos con discapacidad, cónyuge, padres/hermanos) y cantidad (`1` a `5`), calculando en pesos el beneficio del 10% (hasta 384 UVT) + hasta 4 dependientes adicionales de 72 UVT c/u fuera del límite del 40%, además de medicina prepagada (192 UVT), intereses vivienda (1.200 UVT), ICETEX (100 UVT) y 50% GMF.
+    4. **Diagnóstico Integral por Perfil del Contribuyente:** Analiza en profundidad el perfil del usuario (*Asalariado, Independiente por Honorarios/Servicios, Comerciante no obligado a contabilidad, Rentista de Capital, Pensionado, Miembro de las Fuerzas Armadas/Policía o Profesor Universitario*) determinando régimen de cesantías (Ley 50, FOMAG, Caja Honor), conveniencia entre costos/gastos procedentes vs. 25% renta exenta, cálculo de IBC seguridad social (40%) y mapa de beneficios legales aplicables.
+    5. **Semáforo de Riesgos y Calculadora de Sanciones DIAN:** Calcula con precisión las consecuencias de declarar fuera de plazo (Art. 641 ET: 5% por mes o fracción), sanción por no declarar (Art. 643 ET: 20%), **Sanción Mínima vigente (10 UVT: `$523.740` en 2026 / `$556.730` proyectada 2027)**, reducciones del Art. 640 ET (al 50% o 75%) e intereses moratorios, mostrando un semáforo visual de riesgo y plan de acción inmediato.
+
+=================================================================
+7. ASISTENTE TRIBUTARIO IA "DIDU" (ESTILO GROK + WHATSAPP BUSINESS — SOLO PREMIUM)
+=================================================================
+- **Acceso Exclusivo:** Disponible únicamente para usuarios con plan `PREMIUM` (y el Superadmin).
+- **Estética Visual Nivel Grok (SpaceX) + Interacción WhatsApp Business:**
+  - Icono de bot futurista y llamativo con núcleo de energía púrpura-esmeralda pulsante, partículas sutiles y ondas de voz/pensamiento animadas al responder.
+  - Al ingresar, **DIDU inicia automáticamente la conversación** con un saludo cálido, amable, empático y formal estilo WhatsApp Business, presentando botones rápidos de perfil para que el usuario digite lo menos posible:
+    - *"¡Hola [Nombre]! Soy **DIDU**, tu Asistente Tributario Inteligente de TRIBUTCALEND. Estoy aquí para resolver cualquier inquietud sobre tu Declaración de Renta y diseñar estrategias legales a tu medida. Para darte respuestas exactas, cuéntame: **¿Cuál es tu perfil o perfiles tributarios actuales?**"*
+    - **Selector Táctil Multi-Perfil (el usuario puede elegir uno o combinar varios):** `Asalariado`, `Independiente / Prestador de Servicios`, `Pensionado`, `Rentista de Capital`, `Comerciante`, `Fuerzas Armadas / Policía`, `Profesor Universitario`, `Colombiano en el Exterior`, `Extranjero en Colombia`.
+- **Motor Cognitivo Conectado a Gemini API y Base de Conocimiento Multi-Año:**
+  - Conectado a **Google Gemini API** (configurable con la API Key del administrador) alimentado dinámicamente con la **Base de Conocimiento Multi-Año** de TRIBUTCALEND (incluyendo la *Guía Renta AG 2025*, Estatuto Tributario, Reforma Ley 2277/2022, Ley 2388/2025 y decretos vigentes).
+  - **Inteligencia Temporal Automática:** Detecta el calendario gravable activo (ej. en 2027 aplica la normativa que cobija el **Año Gravable 2026** con UVT `$52.374`, y realiza comparativos históricos con años anteriores si el usuario pregunta o si el admin carga nueva normativa).
+  - **Formato de Respuestas:** Respuestas formales, estructuradas, con **viñetas ordenadas, negrillas estratégicas, fundamentos legales claros** y recomendaciones accionables.
+  - **Navegación Inteligente:** Conoce cada sección de TRIBUTCALEND y guía al usuario paso a paso sobre a dónde dirigirse dentro de la app (`Checklist Documentos`, `Herramientas`, `Mis Declaraciones`, etc.) o lo invita a contratar el **Plan Declaración de Renta ($220.000 COP)** o agendar cita en `Planes` si requiere revisión humana 1 a 1.
+- **Control Automático de Inactividad (2 Minutos) y Despedida Formal:**
+  - Si pasan **90 segundos** sin interacción, DIDU envía un mensaje amable verificando si sigue en línea; al cumplirse **2 minutos (120 segundos) de inactividad**, DIDU avisa cordial y formalmente que finalizará la sesión por seguridad, se despide agradeciendo la confianza y muestra un botón **"Iniciar Nueva Consulta con DIDU"**.
+
+=================================================================
+8. NOTICIAS IA, CENTRO DE CONOCIMIENTO ENCICLOPÉDICO Y AYUDA MULTICOLUMNA
+=================================================================
+- **Noticias Tributarias de Alto Impacto (Generación con Gemini IA + Modo Manual):**
+  - Desde el Panel Administrador, permite generar artículos extensos, rigurosos y bien estructurados usando **Gemini IA** (a partir de un tema o decreto) o redactarlos **manualmente**, adjuntando imagen o enlace de video.
+- **Centro de Conocimiento Tributario Avanzado (Biblioteca Completa + CRUD Admin IA/Manual):**
+  - Enciclopedia tributaria exhaustiva estructurada por capítulos interactivos con buscador instantáneo, ejemplos prácticos, tablas de UVT históricas (`2024: $47.065`, `2025: $49.799`, `2026: $52.374`, `2027 Proy.: $55.673`), tablas de retención y tarifas Art. 241 ET, sistema cedular (General, Pensiones, Dividendos), ganancias ocasionales y soportes multimedia (imágenes y videos).
+  - **Control Total desde el Administrador:** Permite **Crear, Editar y Eliminar** artículos, conceptos y guías tanto **con asistencia de Gemini IA** como **de forma manual**, alimentando automáticamente el cerebro del Asistente DIDU.
+- **Centro de Ayuda y FAQ Revolucionario (Diseño Multicolumna Avanzado):**
+  - Rejilla responsiva de **3 columnas** (en escritorio, 2 en tablet, 1 en móvil) con tarjetas interactivas con efectos de elevación, categorías visuales, buscador en tiempo real y respuestas detalladas paso a paso.
+
+=================================================================
+9. MÓDULO DE CITAS ESTILO CALENDLY, PAGO WOMPI Y CONTADORES EXTERNOS
+=================================================================
+- **Flujo del Cliente (Desde `Planes`):**
+  - El cliente selecciona fecha y hora disponibles, indica su necesidad y canal (`WhatsApp`, `Correo` o `Llamada`).
+  - Puede agendar su cita y pagar mediante el enlace oficial de Wompi (**`https://checkout.wompi.co/l/a2i8N3`**) antes o después de la cita (el pago no bloquea la reserva inicial, pero queda marcado como `Pendiente de Pago` hasta que se verifique).
+- **Control Total de Citas y Contadores Externos (En el Panel Administrador):**
+  - **Calendario Maestro de Actividades:** Vista de agenda con todas las citas programadas y filtro por estado (`Pendiente`, `Confirmada`, `Atendida`, `No Atendida`, `Cancelada`) y estado de pago (`Pagada Verificada` / `Pendiente de Pago`).
+  - **Envío Automático de Link de Reunión:** Botón de 1 clic para enviar por correo (vía Google Apps Script / Gmail) y WhatsApp el **enlace de la reunión (Google Meet / Zoom)** al cliente una vez agendada la cita.
+  - **Gestión de Contadores Externos:** Módulo para registrar contadores aliados externos, asignarles citas o declaraciones ($220.000 COP), llevar control de honorarios a pagar por cada servicio atendido y liquidar sus pagos.
+
+=================================================================
+10. SUPERADMINISTRADOR TOTAL: CALENDARIOS, AUTOMATIZACIÓN GOOGLE/WHATSAPP, ALEGRA Y FINANZAS REALES
+=================================================================
+Exclusivo para `didu0428@gmail.com`, organizado en pestañas limpias e intuitivas:
+1. **Gestor de Calendarios Tributarios y UVT Vigente:**
+   - Permite seleccionar cuál es el **Calendario Vigente** (ej. `Calendario 2026 - AG 2025`, `Calendario 2027 - AG 2026` — inicialmente cargado con las fechas oficiales del 12 de agosto al 26 de octubre y editable en 1 clic cuando salga la resolución oficial).
+   - Al cambiar el Calendario Vigente, se actualizan automáticamente en toda la app los vencimientos de los clientes según los 2 últimos dígitos de su NIT y los **Topes Tributarios de la página de Inicio** según la UVT del año gravable correspondiente (`2026: $52.374`, `2027 Proy.: $55.673`).
+   - Permite **Crear, Editar, Eliminar o Cargar por Plantilla (CSV/JSON)** calendarios de cualquier año.
+2. **Automatización Real con Google Apps Script (Correos, Boletines, Alertas y WhatsApp):**
+   - Configuración fácil de la URL del Web App de Google Apps Script y API de WhatsApp (con modo manual y botón de **Envío de Prueba Real**).
+   - **Alertas Escalonadas Automáticas de Vencimiento:** Se activan **6 meses antes** del vencimiento de cada cliente y se intensifican automáticamente (mensual -> quincenal -> semanal -> 72h antes -> día del vencimiento).
+   - **Boletines Automáticos Quincenales (2 al mes):** Generados con Gemini IA o redactados manualmente y enviados a todos los suscriptores o segmentos específicos (`Gratis`, `Prueba 7D`, `Premium`, `Clientes Declaración`).
+   - **Recordatorios Automáticos de WhatsApp:** Programación periódica automática para recordar vencimientos, citas y promociones.
+3. **Motor de Crecimiento, Regalos, Bonos y Eventos (Webinars):**
+   - **Obsequios y Bonos:** Crear y enviar **Bonos de Descuento** para la Declaración de Renta ($220.000), **Bonos de Bienvenida**, **Días de Prueba/Premium gratis** y **Documentos/Guías PDF adjuntas** de forma individual o masiva.
+   - **Gestor de Eventos y Webinars:** Crear webinars tributarios en vivo con fecha, hora, enlace de registro/transmisión e invitación automática por correo y WhatsApp.
+4. **Integración Contable y Facturación Electrónica con API de Alegra:**
+   - Panel de configuración de credenciales **API Alegra** (`Usuario/Email` + `Token API`) para emitir **Facturas Electrónicas de Venta**, **Notas Crédito** y descargar/enviar automáticamente el PDF y XML de la factura al correo del cliente cuando adquiere un Plan, Cita o Declaración de Renta ($220.000 COP) y autorizó el uso de sus datos.
+5. **Finanzas Reales Verificadas (Wompi / Bancos) y Diagnóstico del Sistema:**
+   - **Tablero Financiero Real:** Solo contabiliza como ingresos reales las transacciones marcadas como **`Pago Exitoso / Verificado en Wompi / Bancos`** (separa claramente *Pagos Verificados en Bancos* vs. *Reservas Pendientes de Pago*), mostrando ingresos netos, cuentas por pagar a contadores externos y utilidad real.
+   - **Centro de Autodiagnóstico y Reparación en Vivo:** Monitor de salud de módulos (Cálculo UVT, Webhook/Script Google, API Gemini, API Alegra, Lector RUT) con botones de **Reparación / Resincronización en 1 Clic** para corregir cualquier falla operativa al instante sin tocar código.
+
+ENTREGA TODO EL CÓDIGO COMPLETO, FUNCIONAL, RESPONSIVO (MÓVIL, TABLET Y ESCRITORIO), SIN ERRORES DE COMPILACIÓN NI PLACEHOLDERS, LISTO PARA PRODUCCIÓN.

@@ -1,0 +1,2516 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated TRIBUTCALEND user profile with plan tier, fiscal completeness, notification preferences, permanent RUT metadata, and Wompi payment references.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User full name or business name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "firstName": {
+          "type": "string",
+          "description": "User given first names.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "lastName": {
+          "type": "string",
+          "description": "User surnames.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "documentType": {
+          "type": "string",
+          "enum": ["CC", "CE", "NIT", "PPT", "PASAPORTE"],
+          "description": "Natural person identification document type (Colombia or abroad)."
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "premium"],
+          "description": "Subscription tier; initialized to free on signup."
+        },
+        "isPremium": {
+          "type": "boolean",
+          "description": "Boolean premium flag; initialized to false on signup."
+        },
+        "subscriptionTier": {
+          "type": "string",
+          "enum": ["free", "trial_7d", "trial_15d", "premium_monthly", "premium_annual"],
+          "description": "Granular subscription plan."
+        },
+        "subscriptionStartedAt": {
+          "type": "string",
+          "description": "ISO date of active subscription start.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "subscriptionExpiresAt": {
+          "type": "string",
+          "description": "ISO date of subscription expiration.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "subscriptionSuspendedAt": {
+          "type": "string",
+          "description": "ISO date when expired Premium benefits were automatically suspended while preserving user data.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "trialStartedAt": {
+          "type": "string",
+          "description": "ISO date when 7-day courtesy trial period began.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin", "super_admin"],
+          "description": "Access role; locked to user on client creation unless Super Admin."
+        },
+        "isAdmin": {
+          "type": "boolean",
+          "description": "Boolean admin privilege flag synchronized for Super Admin."
+        },
+        "lastNitDigits": {
+          "type": "string",
+          "description": "Last two digits of NIT or cedula.",
+          "minLength": 0,
+          "maxLength": 2,
+          "pattern": "^[0-9]{0,2}$"
+        },
+        "documentNumber": {
+          "type": "string",
+          "description": "Cedula or NIT number.",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "address": {
+          "type": "string",
+          "description": "Fiscal residence address from RUT.",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "department": {
+          "type": "string",
+          "description": "Colombian department of fiscal domicile.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "description": "Colombian municipality or city of fiscal domicile.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "country": {
+          "type": "string",
+          "description": "Country of fiscal residence (Colombia or abroad).",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "pushPermissionStatus": {
+          "type": "string",
+          "enum": ["granted", "denied", "default", "unsupported"],
+          "description": "Browser/device Web Push notification permission status."
+        },
+        "pushSubscribed": {
+          "type": "boolean",
+          "description": "Whether the user has an active Web Push subscription registered on server."
+        },
+        "pushDeviceLabel": {
+          "type": "string",
+          "description": "Human-readable label of the subscribed device/browser.",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "pushEndpoint": {
+          "type": "string",
+          "description": "Web Push endpoint registered for device delivery.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "pushUpdatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of the latest push permission or token sync.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "ciiuCodes": {
+          "type": "array",
+          "description": "Economic activity CIIU codes registered on RUT (max 6)."
+        },
+        "phone": {
+          "type": "string",
+          "description": "User phone number.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "User WhatsApp number with +57 code.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "notifyEmail": {
+          "type": "boolean",
+          "description": "Whether user opted in to deadline reminders and monthly newsletter by email."
+        },
+        "notifyWhatsapp": {
+          "type": "boolean",
+          "description": "Whether user opted in to alerts and monthly newsletter by WhatsApp."
+        },
+        "newsletterOptIn": {
+          "type": "boolean",
+          "description": "Whether user opted in to biweekly/monthly tax newsletter."
+        },
+        "newsletterFrequency": {
+          "type": "string",
+          "enum": ["quincenal", "mensual", "semanal"],
+          "description": "Newsletter delivery cadence."
+        },
+        "taxpayerType": {
+          "type": "string",
+          "enum": ["persona_natural"],
+          "description": "Taxpayer classification (exclusively Persona Natural)."
+        },
+        "subProfiles": {
+          "type": "array",
+          "description": "Optional multi-client sub-profiles for families (max 5)."
+        },
+        "regime": {
+          "type": "string",
+          "enum": ["ordinario"],
+          "description": "Tax regime (Régimen Ordinario)."
+        },
+        "ivaPeriodicity": {
+          "type": "string",
+          "enum": ["bimestral", "cuatrimestral"],
+          "description": "IVA filing periodicity."
+        },
+        "responsibilities": {
+          "type": "array",
+          "description": "Active DIAN tax responsibilities (max 4)."
+        },
+        "profileCompletionPct": {
+          "type": "number",
+          "description": "Percentage of required profile fields completed (0-100)."
+        },
+        "dataPolicyAccepted": {
+          "type": "boolean",
+          "description": "Whether user accepted the Ley 1581 data treatment policy."
+        },
+        "dataPolicyAcceptedAt": {
+          "type": "string",
+          "description": "ISO timestamp of data policy consent.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "alegraConsentAccepted": {
+          "type": "boolean",
+          "description": "Whether user authorized personal data use for Electronic Invoicing via Alegra."
+        },
+        "alegraConsentAcceptedAt": {
+          "type": "string",
+          "description": "ISO timestamp of Alegra Electronic Invoicing consent.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "alegraBillingTarget": {
+          "type": "string",
+          "enum": ["self", "third_party"],
+          "description": "Electronic invoicing recipient preference (self or third party)."
+        },
+        "alegraThirdPartyName": {
+          "type": "string",
+          "description": "Third-party name or legal entity for Alegra invoice.",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "alegraThirdPartyDocument": {
+          "type": "string",
+          "description": "Third-party CC or NIT for Alegra invoice.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "alegraThirdPartyEmail": {
+          "type": "string",
+          "description": "Third-party email for Alegra invoice delivery.",
+          "minLength": 0,
+          "maxLength": 254
+        },
+        "rutPdfName": {
+          "type": "string",
+          "description": "File name of permanent updated RUT PDF.",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "rutPdfUrl": {
+          "type": "string",
+          "description": "Firebase Storage download URL of updated RUT PDF.",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "rutStoragePath": {
+          "type": "string",
+          "description": "Firebase Storage object path of updated RUT PDF.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "rutUpdatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of latest RUT PDF upload.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "rutIssuedDate": {
+          "type": "string",
+          "description": "DIAN RUT expedition or generation date.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "lastPaymentId": {
+          "type": "string",
+          "description": "Latest Wompi payment confirmation document ID.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "lastWompiReference": {
+          "type": "string",
+          "description": "Latest Wompi approval or reference code.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "giftReason": {
+          "type": "string",
+          "description": "Reason for courtesy Premium gift granted by Super Admin.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "giftGrantedAt": {
+          "type": "string",
+          "description": "ISO timestamp of latest courtesy gift.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "giftDays": {
+          "type": "number",
+          "description": "Courtesy gift duration in days."
+        },
+        "freeConsultationUsed": {
+          "type": "boolean",
+          "description": "Whether the included complimentary Premium 1-on-1 consultation has been used."
+        },
+        "loginCount": {
+          "type": "number",
+          "description": "Total user session sign-ins tracked for engagement radar."
+        },
+        "toolOpenCount": {
+          "type": "number",
+          "description": "Total smart tax tool opens tracked for engagement radar."
+        },
+        "pricingViewCount": {
+          "type": "number",
+          "description": "Total visits to Subscription & Pricing view."
+        },
+        "lastActivityAt": {
+          "type": "string",
+          "description": "ISO timestamp of latest platform activity.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "lastToolOpened": {
+          "type": "string",
+          "description": "Identifier of latest tool opened by user.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "accessStatus": {
+          "type": "string",
+          "enum": ["active", "suspended"],
+          "description": "Account access status controlled exclusively by the administrator."
+        },
+        "accessNote": {
+          "type": "string",
+          "description": "Optional administrator note explaining access restriction or suspension.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "declaredTaxYears": {
+          "type": "array",
+          "description": "Tax years marked as filed by the user (max 30)."
+        },
+        "declarationOutcomes": {
+          "type": "object",
+          "description": "Per-year declaration filing outcome records (a_tiempo, sin_sancion, con_sancion, filedDateISO, formNumber)."
+        },
+        "alertsSilenced": {
+          "type": "boolean",
+          "description": "Whether the user manually silenced automatic deadline alerts."
+        },
+        "alertsSilencedAt": {
+          "type": "string",
+          "description": "ISO timestamp when alerts were last silenced.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "alertsSilencedYears": {
+          "type": "array",
+          "description": "Specific tax years for which automatic alerts were silenced (max 30)."
+        },
+        "customAlerts": {
+          "type": "array",
+          "description": "User-created custom personal reminder alerts synced to Firestore (max 20)."
+        },
+        "autoDebitEnabled": {
+          "type": "boolean",
+          "description": "Whether recurring Wompi auto-debit is enabled."
+        },
+        "autoDebitLastUpdatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last auto-debit update.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "trialAutoActivatedAt": {
+          "type": "string",
+          "description": "ISO timestamp when courtesy trial was automatically activated.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "plan", "isPremium", "role", "createdAt", "updatedAt"]
+    },
+    "UserTaxFolder": {
+      "title": "UserTaxFolder",
+      "description": "Annual tax folder per user and tax year storing declarations, PDF receipt links, support documents, and admin notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Registered user UID owning this folder.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "year": {
+          "type": "number",
+          "description": "Tax year number (e.g., 2025, 2026, 2027)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Folder display title.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "statusLabel": {
+          "type": "string",
+          "description": "Folder status description.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional administrator notes for the user.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "declarations": {
+          "type": "array",
+          "description": "Bounded list of annual DIAN declarations with PDF receipt URLs (max 60)."
+        },
+        "documents": {
+          "type": "array",
+          "description": "Bounded list of annual tax support documents backed by Firebase Storage (max 80)."
+        },
+        "checklistStates": {
+          "type": "object",
+          "description": "Master 32-document checklist readiness states keyed by document ID (max 40)."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of owner or admin that initialized this folder.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": ["ownerId", "year", "title", "statusLabel", "notes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TaxCalendar": {
+      "title": "TaxCalendar",
+      "description": "Official DIAN due date tables by tax year and NIT/cedula digits managed exclusively by the administrator.",
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "number",
+          "description": "Tax year (e.g., 2026, 2027, 2028)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Calendar table title.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "sourceNote": {
+          "type": "string",
+          "description": "Decree or DIAN calendar reference note.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the calendar table is active for deadline calculations."
+        },
+        "entries": {
+          "type": "array",
+          "description": "Bounded array of DIAN schedule entries (max 600)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID that saved this calendar.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": ["year", "title", "sourceNote", "isPublished", "entries", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "MailQueueItem": {
+      "title": "MailQueueItem",
+      "description": "Email queue document compatible with the official Firebase Trigger Email from Firestore extension.",
+      "type": "object",
+      "properties": {
+        "to": {
+          "type": "string",
+          "format": "email",
+          "description": "Recipient email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "message": {
+          "type": "object",
+          "description": "Email payload containing subject, text, and html fields."
+        },
+        "templateType": {
+          "type": "string",
+          "enum": ["welcome", "premium_activated", "deadline_alert", "overdue_alert", "appointment_confirmed", "monthly_newsletter", "farewell", "renewal_reminder", "benefits_suspended"],
+          "description": "Notification template category."
+        },
+        "targetUid": {
+          "type": "string",
+          "description": "Target user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["queued", "sent"],
+          "description": "Queue status."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID that queued the email.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when email was queued."
+        }
+      },
+      "required": ["to", "message", "templateType", "targetUid", "status", "createdBy", "createdAt"]
+    },
+    "WhatsappNotificationItem": {
+      "title": "WhatsappNotificationItem",
+      "description": "WhatsApp notification queue record for welcome, Wompi Premium receipt, deadline alerts, and monthly newsletters.",
+      "type": "object",
+      "properties": {
+        "targetUid": {
+          "type": "string",
+          "description": "Target user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Recipient display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "Validated WhatsApp number with country code.",
+          "minLength": 7,
+          "maxLength": 30
+        },
+        "templateType": {
+          "type": "string",
+          "enum": ["welcome", "premium_activated", "deadline_alert", "overdue_alert", "appointment_confirmed", "monthly_newsletter", "farewell", "renewal_reminder", "benefits_suspended"],
+          "description": "Notification template category."
+        },
+        "messageText": {
+          "type": "string",
+          "description": "Plain text message body.",
+          "minLength": 2,
+          "maxLength": 3000
+        },
+        "waUrl": {
+          "type": "string",
+          "description": "Prefilled wa.me URL.",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "sent"],
+          "description": "Dispatch status."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID that created the notification.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": ["targetUid", "recipientName", "whatsappNumber", "templateType", "messageText", "waUrl", "status", "createdBy", "createdAt"]
+    },
+    "WompiPaymentConfirmation": {
+      "title": "WompiPaymentConfirmation",
+      "description": "Wompi Colombia payment reference record created atomically when activating Premium.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of paying user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "User email.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "userName": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "reference": {
+          "type": "string",
+          "description": "Wompi approval or reference number.",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "Wompi transaction ID verified against Wompi API.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "transactionStatus": {
+          "type": "string",
+          "description": "Verified Wompi transaction status string.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "purpose": {
+          "type": "string",
+          "enum": ["subscription", "appointment", "renta_prep"],
+          "description": "Whether payment covers a subscription plan, accountant appointment, or complete Income Tax Return preparation."
+        },
+        "verifiedByWompiApi": {
+          "type": "boolean",
+          "description": "Whether status APPROVED was verified with Wompi API."
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["trial_7d", "trial_15d", "premium_monthly", "premium_annual"],
+          "description": "Activated Premium billing cycle or trial."
+        },
+        "amountCop": {
+          "type": "number",
+          "description": "Payment amount in COP."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["wompi_return", "admin_crm", "admin_gift"],
+          "description": "Activation channel."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["approved"],
+          "description": "Confirmation status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of payment confirmation."
+        }
+      },
+      "required": ["ownerId", "userEmail", "userName", "reference", "planTier", "amountCop", "source", "status", "createdAt"]
+    },
+    "ConsultationRequest": {
+      "title": "ConsultationRequest",
+      "description": "Advisory request submitted by an authenticated user to TRIBUTCALEND.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who submitted the consultation request.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Requester full name.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "contactChannel": {
+          "type": "string",
+          "enum": ["whatsapp", "email", "llamada"],
+          "description": "Preferred communication channel."
+        },
+        "contactValue": {
+          "type": "string",
+          "description": "Phone number or email for follow-up.",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "topic": {
+          "type": "string",
+          "description": "Selected tax advisory topic.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "description": "User context or questions for the accountant.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "reviewed"],
+          "description": "Initial status locked to pending."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when consultation was submitted."
+        }
+      },
+      "required": ["ownerId", "fullName", "contactChannel", "contactValue", "topic", "notes", "status", "createdAt"]
+    },
+    "GlobalTaxYearConfig": {
+      "title": "GlobalTaxYearConfig",
+      "description": "Global tax year folder metadata and legal COP thresholds configured by the administrator for all users.",
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "number",
+          "description": "Tax year number (e.g., 2026, 2027)."
+        },
+        "statusLabel": {
+          "type": "string",
+          "description": "Display status label for the year folder.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this tax year folder is visible to users."
+        },
+        "uvtValue": {
+          "type": "number",
+          "description": "Reference UVT value in COP for the year."
+        },
+        "salaryMinCop": {
+          "type": "number",
+          "description": "Colombian SMMLV (minimum monthly wage) reference in COP for the year."
+        },
+        "uvtNote": {
+          "type": "string",
+          "description": "Explanatory resolution or legal reference note.",
+          "minLength": 3,
+          "maxLength": 220
+        },
+        "normsSummary": {
+          "type": "string",
+          "description": "Applicable tax laws, decrees, and DIAN resolutions for the year.",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "patrimonioCop": {
+          "type": "number",
+          "description": "Gross equity threshold in COP (4500 UVT)."
+        },
+        "ingresosCop": {
+          "type": "number",
+          "description": "Total gross income threshold in COP (1400 UVT)."
+        },
+        "tarjetaCop": {
+          "type": "number",
+          "description": "Credit card spending threshold in COP (1400 UVT)."
+        },
+        "comprasCop": {
+          "type": "number",
+          "description": "Total purchases and consumption threshold in COP (1400 UVT)."
+        },
+        "consignacionesCop": {
+          "type": "number",
+          "description": "Accumulated bank deposits/investments threshold in COP (1400 UVT)."
+        },
+        "defaultDeclarationTitle": {
+          "type": "string",
+          "description": "Default declaration template title created for this year.",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "defaultFormCode": {
+          "type": "string",
+          "description": "Default DIAN form code for this year.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID that last modified this year configuration.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when year folder was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when year folder was last updated."
+        }
+      },
+      "required": [
+        "year",
+        "statusLabel",
+        "isActive",
+        "uvtValue",
+        "uvtNote",
+        "patrimonioCop",
+        "ingresosCop",
+        "tarjetaCop",
+        "comprasCop",
+        "consignacionesCop",
+        "defaultDeclarationTitle",
+        "defaultFormCode",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AiKnowledgeEntry": {
+      "title": "AiKnowledgeEntry",
+      "description": "Administrator-curated tax strategy, benefit, or DIAN disposition used to train the AI tax advisor.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Title of the tax rule, benefit, or strategy.",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["beneficios", "estrategias", "disposiciones", "patrimonio", "deducciones"],
+          "description": "Tax intelligence category."
+        },
+        "legalReference": {
+          "type": "string",
+          "description": "Estatuto Tributario article, law, or DIAN decree.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "description": "Detailed guidance and tax reduction instructions.",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional explanatory graphic or infographic URL.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "Optional explanatory video URL.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video", "none"],
+          "description": "Attached media format."
+        },
+        "sectionType": {
+          "type": "string",
+          "enum": ["library", "concept"],
+          "description": "Target Knowledge Center section."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this entry is active for AI training and display."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Admin UID that created this entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest edit."
+        }
+      },
+      "required": ["title", "category", "legalReference", "summary", "isActive", "authorUid", "createdAt", "updatedAt"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Tax news and guides published and managed exclusively by the administrator.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "News article category.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "description": "Article headline.",
+          "minLength": 4,
+          "maxLength": 160
+        },
+        "dateLabel": {
+          "type": "string",
+          "description": "Editorial publication date label.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "readTime": {
+          "type": "string",
+          "description": "Estimated reading time label.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short summary shown in news cards.",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "pocketImpact": {
+          "type": "string",
+          "description": "Explanation of how the tax news affects a natural person's finances.",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "content": {
+          "type": "array",
+          "description": "Bounded array of article paragraphs (max 15)."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"],
+          "description": "Primary visual media type."
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "description": "Cover image URL for the news card and article header.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "Video clip URL for multimedia tax news.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "mediaPrompt": {
+          "type": "string",
+          "description": "Creative editorial prompt used to craft or pair visual media.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the article is visible to users."
+        },
+        "isPremiumOnly": {
+          "type": "boolean",
+          "description": "Whether the article is pinned as Exclusive Premium."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Admin UID that published this article.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of publication."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest edit."
+        }
+      },
+      "required": ["category", "title", "dateLabel", "readTime", "summary", "content", "isPublished", "authorUid", "createdAt", "updatedAt"]
+    },
+    "CrmClient": {
+      "title": "CrmClient",
+      "description": "Integrated accounting CRM lead/client record managed exclusively by the administrator.",
+      "type": "object",
+      "properties": {
+        "linkedUid": {
+          "type": "string",
+          "description": "Optional registered Firebase user UID linked to this CRM client.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Client full name or legal entity name.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "description": "Client email address.",
+          "minLength": 0,
+          "maxLength": 254
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "Client WhatsApp or phone number.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "documentNumber": {
+          "type": "string",
+          "description": "Cedula or NIT number.",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["nuevo_lead", "contactado", "diagnostico", "cliente_activo", "presentada"],
+          "description": "Current CRM pipeline stage."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["alta", "media", "normal"],
+          "description": "Follow-up priority."
+        },
+        "serviceType": {
+          "type": "string",
+          "description": "Requested accounting or tax service.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "estimatedFeeCop": {
+          "type": "number",
+          "description": "Estimated service fee in COP."
+        },
+        "nextFollowUpDate": {
+          "type": "string",
+          "description": "Next scheduled follow-up date (YYYY-MM-DD).",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "notes": {
+          "type": "string",
+          "description": "Accountant internal CRM log notes.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "ownerAdminUid": {
+          "type": "string",
+          "description": "Admin UID managing this CRM record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of CRM creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest CRM update."
+        }
+      },
+      "required": [
+        "linkedUid",
+        "fullName",
+        "email",
+        "whatsapp",
+        "documentNumber",
+        "stage",
+        "priority",
+        "serviceType",
+        "estimatedFeeCop",
+        "nextFollowUpDate",
+        "notes",
+        "ownerAdminUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppGlobalConfig": {
+      "title": "AppGlobalConfig",
+      "description": "Global platform configuration edited exclusively by the administrator.",
+      "type": "object",
+      "properties": {
+        "firmName": {
+          "type": "string",
+          "description": "Official accounting firm or advisor brand name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "advisorLeadName": {
+          "type": "string",
+          "description": "Lead public accountant name.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "Official WhatsApp digits with country code (e.g. 573000000000).",
+          "minLength": 7,
+          "maxLength": 20
+        },
+        "supportEmail": {
+          "type": "string",
+          "description": "Official support email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "officeCity": {
+          "type": "string",
+          "description": "City and country label.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "Official firm website URL.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "businessHours": {
+          "type": "string",
+          "description": "Office hours displayed to clients.",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "monthlyPriceCop": {
+          "type": "number",
+          "description": "Monthly Premium plan price in COP."
+        },
+        "annualPriceCop": {
+          "type": "number",
+          "description": "Annual Premium plan price in COP."
+        },
+        "monthlyWompiUrl": {
+          "type": "string",
+          "description": "Official Wompi checkout URL for Monthly Premium.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "annualWompiUrl": {
+          "type": "string",
+          "description": "Official Wompi checkout URL for Annual Premium.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "singleAppointmentPriceCop": {
+          "type": "number",
+          "description": "Single Certified Accountant appointment price in COP."
+        },
+        "rentaPrepPriceCop": {
+          "type": "number",
+          "description": "Complete Income Tax Return Preparation plan price in COP ($220.000 COP default)."
+        },
+        "singleAppointmentWompiUrl": {
+          "type": "string",
+          "description": "Official Wompi checkout URL for single appointment.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "rentaPrepWompiUrl": {
+          "type": "string",
+          "description": "Official Wompi checkout URL for Complete Income Tax Return Preparation plan.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "activeTaxYear": {
+          "type": "number",
+          "description": "Active official calendar year promoted across Public Landing and Dashboard."
+        },
+        "freeConsultationIncludedInPremium": {
+          "type": "boolean",
+          "description": "Whether Premium users include one complimentary 1-on-1 consultation."
+        },
+        "promoVideoUrl": {
+          "type": "string",
+          "description": "Promotional video URL shown on public landing.",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "appointmentDays": {
+          "type": "array",
+          "description": "Available weekdays for accountant appointments (max 7)."
+        },
+        "appointmentSlots": {
+          "type": "array",
+          "description": "Available time slots for accountant appointments (max 24)."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Display sender name for automated notifications.",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "senderEmail": {
+          "type": "string",
+          "description": "Sender email address for automated notifications.",
+          "minLength": 0,
+          "maxLength": 254
+        },
+        "smtpHost": {
+          "type": "string",
+          "description": "Optional SMTP host reference configured by admin.",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "smtpPort": {
+          "type": "number",
+          "description": "Optional SMTP port configured by admin."
+        },
+        "coupons": {
+          "type": "array",
+          "description": "Promotional discount coupons managed by admin (max 30)."
+        },
+        "adsUtmConfig": {
+          "type": "object",
+          "description": "UTM builder and tracking IDs for Google Ads and Meta Pixel."
+        },
+        "aiBillingMode": {
+          "type": "string",
+          "enum": ["free_tier", "pay_per_use"],
+          "description": "Gemini AI quota operating mode."
+        },
+        "aiDailyLimit": {
+          "type": "number",
+          "description": "Daily request allowance threshold for Gemini AI monitoring."
+        },
+        "diduEngineMode": {
+          "type": "string",
+          "enum": ["native_contadia", "external_api_with_fallback"],
+          "description": "Active cognitive engine mode for DIDU assistant."
+        },
+        "adminGeminiModel": {
+          "type": "string",
+          "enum": ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-4-hydrogen", "gemini-3.1-flash-lite"],
+          "description": "Preferred Gemini model for Super Admin editorial tools."
+        },
+        "whatsappDispatchMode": {
+          "type": "string",
+          "enum": ["api_auto", "direct_wame"],
+          "description": "WhatsApp dispatch mode (Automatic API vs 1-click wa.me)."
+        },
+        "whatsappApiProvider": {
+          "type": "string",
+          "enum": ["meta_cloud", "twilio", "callmebot"],
+          "description": "Automatic WhatsApp Business API provider."
+        },
+        "bannerEnabled": {
+          "type": "boolean",
+          "description": "Whether the global top announcement banner is active for users."
+        },
+        "bannerText": {
+          "type": "string",
+          "description": "Global announcement banner text.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "maintenanceMode": {
+          "type": "boolean",
+          "description": "When true, blocks non-admin access to the platform with a maintenance notice."
+        },
+        "maintenanceMessage": {
+          "type": "string",
+          "description": "Message shown to users when maintenance mode is active.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "allowNewRegistrations": {
+          "type": "boolean",
+          "description": "Whether new client registrations are enabled."
+        },
+        "disabledModules": {
+          "type": "array",
+          "description": "List of client menu section IDs temporarily disabled by the administrator (max 10)."
+        },
+        "emailTemplates": {
+          "type": "object",
+          "description": "Custom automated email notification templates configured by Super Admin."
+        },
+        "whatsappTemplates": {
+          "type": "object",
+          "description": "Custom automated WhatsApp notification templates configured by Super Admin."
+        },
+        "automationRules": {
+          "type": "object",
+          "description": "Scheduled notification intervals and automatic rule triggers."
+        },
+        "founderPhotoUrl": {
+          "type": "string",
+          "description": "Founder portrait image URL displayed on Quiénes Somos.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "founderBio": {
+          "type": "string",
+          "description": "Founder executive biography displayed on Quiénes Somos.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "googleAppsScriptUrl": {
+          "type": "string",
+          "description": "Google Apps Script Web App webhook URL for external Gmail/Sheets automation.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "googleAppsScriptDeploymentId": {
+          "type": "string",
+          "description": "Google Apps Script Deployment ID.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "googleAppsScriptLibraryUrl": {
+          "type": "string",
+          "description": "Google Apps Script Library URL.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "gmailSenderAddress": {
+          "type": "string",
+          "description": "Configured Gmail sender account for automated confirmations.",
+          "minLength": 0,
+          "maxLength": 254
+        },
+        "whatsappScheduleHours": {
+          "type": "array",
+          "description": "Automatic reminder intervals in hours prior to deadline (max 12)."
+        },
+        "whatsappAutomationEnabled": {
+          "type": "boolean",
+          "description": "Whether automated WhatsApp reminder scheduling is enabled."
+        },
+        "defaultMeetingUrl": {
+          "type": "string",
+          "description": "Default Google Meet or Zoom URL attached to virtual consultations.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "autoConfirmEmailEnabled": {
+          "type": "boolean",
+          "description": "Whether instant email confirmation is dispatched upon appointment booking."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "Official platform logo URL.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "description": "Landing hero visual media URL.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "heroHeadline": {
+          "type": "string",
+          "description": "Landing hero headline.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "heroSubheadline": {
+          "type": "string",
+          "description": "Landing hero subheadline.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "whyBornTitle": {
+          "type": "string",
+          "description": "Why TRIBUTCALEND was born section title.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "whyBornBody": {
+          "type": "string",
+          "description": "Why TRIBUTCALEND was born section story body.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "whyBornMediaUrl": {
+          "type": "string",
+          "description": "Why TRIBUTCALEND was born media URL.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "floatingChatbotEnabled": {
+          "type": "boolean",
+          "description": "Whether the floating DIDU chatbot widget is enabled globally."
+        },
+        "paymentLinksVisibility": {
+          "type": "object",
+          "description": "Visibility toggles for Wompi payment links and card debit button."
+        },
+        "customPaymentLinks": {
+          "type": "array",
+          "description": "Custom Wompi/checkout payment links configured by Super Admin (max 12)."
+        },
+        "guideDownloadUrl": {
+          "type": "string",
+          "description": "Downloadable user guide PDF URL.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "declarationSeasonStartISO": {
+          "type": "string",
+          "description": "Start date (YYYY-MM-DD) of the official DIAN natural-person declaration season.",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "declarationSeasonEndISO": {
+          "type": "string",
+          "description": "End date (YYYY-MM-DD) of the official DIAN natural-person declaration season.",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "wabaPhoneNumberId": {
+          "type": "string",
+          "description": "Meta WhatsApp Business Cloud API Phone Number ID (non-secret identifier).",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "wabaBusinessAccountId": {
+          "type": "string",
+          "description": "Meta WhatsApp Business Account ID (WABA ID).",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "wabaWebhookVerifyToken": {
+          "type": "string",
+          "description": "Public webhook verification token label for Meta WABA webhook handshake.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "wabaApprovedTemplates": {
+          "type": "array",
+          "description": "List of approved Meta WhatsApp Business template names (max 30)."
+        },
+        "whatsappManualMode": {
+          "type": "boolean",
+          "description": "When true (default), WhatsApp alerts route to the Assisted Manual WhatsApp Queue (wa.me); when false, uses Meta WABA Cloud API."
+        },
+        "emailProvider": {
+          "type": "string",
+          "enum": ["smtp", "resend", "webhook"],
+          "description": "Active server email delivery provider."
+        },
+        "thresholdPatrimonioUvt": {
+          "type": "number",
+          "description": "Editable gross equity filing threshold in UVT (default 4500)."
+        },
+        "thresholdIngresosUvt": {
+          "type": "number",
+          "description": "Editable gross income filing threshold in UVT (default 1400)."
+        },
+        "thresholdTarjetasUvt": {
+          "type": "number",
+          "description": "Editable credit card spending filing threshold in UVT (default 1400)."
+        },
+        "thresholdComprasUvt": {
+          "type": "number",
+          "description": "Editable purchases and consumption filing threshold in UVT (default 1400)."
+        },
+        "thresholdConsignacionesUvt": {
+          "type": "number",
+          "description": "Editable accumulated bank deposits filing threshold in UVT (default 1400)."
+        },
+        "minSanctionUvt": {
+          "type": "number",
+          "description": "Editable legal minimum sanction in UVT (default 10, Art. 639 E.T.)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID that last saved global config.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "firmName",
+        "advisorLeadName",
+        "whatsappNumber",
+        "supportEmail",
+        "officeCity",
+        "websiteUrl",
+        "businessHours",
+        "monthlyPriceCop",
+        "annualPriceCop",
+        "bannerEnabled",
+        "bannerText",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminTask": {
+      "title": "AdminTask",
+      "description": "Internal accounting, tax filing, billing, or support task managed exclusively by the administrator.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Task title.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "description": "Task details and instructions.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "category": {
+          "type": "string",
+          "enum": ["declaracion", "cobro", "soporte", "actualizacion", "seguimiento"],
+          "description": "Task domain category."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["alta", "media", "normal"],
+          "description": "Task priority."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendiente", "en_progreso", "completada"],
+          "description": "Current task status."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "Target due date (YYYY-MM-DD).",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "linkedUid": {
+          "type": "string",
+          "description": "Optional registered user UID linked to this task.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "linkedClientName": {
+          "type": "string",
+          "description": "Optional client or lead display name.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "assigneeName": {
+          "type": "string",
+          "description": "Responsible team member name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "ownerAdminUid": {
+          "type": "string",
+          "description": "Admin UID that created the task.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "priority",
+        "status",
+        "dueDate",
+        "linkedUid",
+        "linkedClientName",
+        "assigneeName",
+        "ownerAdminUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminActivityLog": {
+      "title": "AdminActivityLog",
+      "description": "Immutable audit log of administrator actions across access control, CRM, tasks, calendars, and content.",
+      "type": "object",
+      "properties": {
+        "actorUid": {
+          "type": "string",
+          "description": "Admin UID that executed the action.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Admin email.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "category": {
+          "type": "string",
+          "enum": ["acceso", "clientes", "usuario", "suscripcion", "carpeta", "crm", "tareas", "calendario", "noticias", "configuracion", "declaraciones", "diagnostico"],
+          "description": "Activity category."
+        },
+        "action": {
+          "type": "string",
+          "description": "Short action label.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "targetLabel": {
+          "type": "string",
+          "description": "Affected resource or client label.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "details": {
+          "type": "string",
+          "description": "Concise operational summary.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when event occurred."
+        }
+      },
+      "required": ["actorUid", "actorEmail", "category", "action", "targetLabel", "details", "createdAt"]
+    },
+    "AccountantAppointment": {
+      "title": "AccountantAppointment",
+      "description": "Scheduled 1-on-1 Public Accountant advisory appointment ($75.000 COP) with confirmation code.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user booking the appointment.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "clientEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "clientWhatsapp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "contactChannel": {
+          "type": "string",
+          "enum": ["whatsapp", "email", "llamada"]
+        },
+        "dateISO": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "timeSlot": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "modality": {
+          "type": "string",
+          "enum": ["virtual_meet", "presencial_cartagena"]
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "feeCop": {
+          "type": "number"
+        },
+        "confirmationCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmada", "pendiente_pago", "reprogramada", "completada", "cancelada"]
+        },
+        "wompiTransactionId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "wompiReference": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "paymentVerified": {
+          "type": "boolean"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pagada", "pendiente_pago"]
+        },
+        "attendanceStatus": {
+          "type": "string",
+          "enum": ["pendiente", "atendida", "no_atendida", "reprogramada", "cancelada"]
+        },
+        "meetingLink": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "assignedAccountantId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "assignedAccountantName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "accountantCommissionCop": {
+          "type": "number"
+        },
+        "accountantPayoutStatus": {
+          "type": "string",
+          "enum": ["por_pagar", "pagada"]
+        },
+        "confirmationEmailSent": {
+          "type": "boolean"
+        },
+        "serviceKind": {
+          "type": "string",
+          "enum": ["appointment", "renta_prep"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "clientName", "clientEmail", "dateISO", "timeSlot", "modality", "topic", "feeCop", "confirmationCode", "status", "createdAt", "updatedAt"]
+    },
+    "ExternalAccountant": {
+      "title": "ExternalAccountant",
+      "description": "Allied external public accountant assigned by the administrator to 1-on-1 client appointments.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 254
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "specialty": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "commissionPct": {
+          "type": "number"
+        },
+        "commissionFixedCop": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "ownerAdminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fullName", "email", "whatsapp", "specialty", "commissionPct", "commissionFixedCop", "isActive", "notes", "ownerAdminUid", "createdAt", "updatedAt"]
+    },
+    "FaqItem": {
+      "title": "FaqItem",
+      "description": "Help Center FAQ entry managed by the administrator with optional image/video media.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "question": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["category", "question", "answer", "isPublished", "authorUid", "createdAt", "updatedAt"]
+    },
+    "DiagnosticAudit": {
+      "title": "DiagnosticAudit",
+      "description": "Persisted 9-step Superadmin technical diagnostic and repair execution record.",
+      "type": "object",
+      "properties": {
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "overallStatus": {
+          "type": "string",
+          "enum": ["healthy", "repaired", "attention"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 500
+        },
+        "stepsCount": {
+          "type": "number"
+        },
+        "steps": {
+          "type": "array",
+          "description": "Exactly up to 12 diagnostic step results."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["actorUid", "actorEmail", "overallStatus", "summary", "stepsCount", "steps", "createdAt"]
+    },
+    "AdminEngineSettings": {
+      "title": "AdminEngineSettings",
+      "description": "Super-admin-only engine integration parameters (Apps Script webhook + secret token, exclusive Gemini model, and WhatsApp Business API settings).",
+      "type": "object",
+      "properties": {
+        "appsScriptUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "appsScriptSecretToken": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 250
+        },
+        "operatingMode": {
+          "type": "string",
+          "enum": ["test", "production"],
+          "description": "Notification engine mode (test safety redirect vs real production)."
+        },
+        "adminGeminiModel": {
+          "type": "string",
+          "enum": ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-4-hydrogen", "gemini-3.1-flash-lite"]
+        },
+        "whatsappDispatchMode": {
+          "type": "string",
+          "enum": ["api_auto", "direct_wame"]
+        },
+        "whatsappApiProvider": {
+          "type": "string",
+          "enum": ["meta_cloud", "twilio", "callmebot"]
+        },
+        "whatsappApiToken": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "whatsappPhoneNumberId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "whatsappAccountSid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "whatsappFromNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "whatsappClientTemplate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "escalatingAlertRules": {
+          "type": "array",
+          "description": "Escalating pre-deadline notification rules (max 12)."
+        },
+        "alegraEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 254
+        },
+        "alegraApiToken": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "alegraSandbox": {
+          "type": "boolean"
+        },
+        "alegraItemId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "alegraDefaultTaxId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["appsScriptUrl", "adminGeminiModel", "whatsappDispatchMode", "whatsappApiProvider", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "NotificationAuditLog": {
+      "title": "NotificationAuditLog",
+      "description": "Live dispatch and delivery audit trail for Super Admin Email and WhatsApp communications.",
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": ["email", "whatsapp"]
+        },
+        "dispatchType": {
+          "type": "string",
+          "enum": ["automatic", "manual", "test"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["entregado", "programado", "error"]
+        },
+        "eventType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "recipientTarget": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 254
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "bodyPreview": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "htmlBody": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20000
+        },
+        "whatsappMessage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "waUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "providerDetail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAtIso": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["channel", "dispatchType", "status", "eventType", "recipientName", "recipientTarget", "subject", "bodyPreview", "providerDetail", "actorUid", "createdAtIso", "createdAt"]
+    },
+    "PromoVoucher": {
+      "title": "PromoVoucher",
+      "description": "Promotional discount coupons, gift days, and free consultation vouchers managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "kind": { "type": "string", "enum": ["discount_pct", "discount_cop", "free_days", "free_consult"] },
+        "valueNumber": { "type": "number" },
+        "appliesTo": { "type": "string", "enum": ["all", "monthly", "annual", "appointment", "renta_prep"] },
+        "targetEmail": { "type": "string", "minLength": 0, "maxLength": 254 },
+        "isActive": { "type": "boolean" },
+        "expiresAt": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "ownerAdminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "title", "kind", "valueNumber", "appliesTo", "isActive", "ownerAdminUid", "createdAt", "updatedAt"]
+    },
+    "WebinarEvent": {
+      "title": "WebinarEvent",
+      "description": "Educational webinar schedules, Google Meet links, and downloadable PDF guides curated by Super Admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "dateISO": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "timeLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "meetUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "pdfGuideUrl": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "targetSegment": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "isPublished": { "type": "boolean" },
+        "ownerAdminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "dateISO", "timeLabel", "isPublished", "ownerAdminUid", "createdAt", "updatedAt"]
+    },
+    "AlegraInvoice": {
+      "title": "AlegraInvoice",
+      "description": "DIAN Electronic Sales Invoices and Credit Notes generated through Alegra API integration.",
+      "type": "object",
+      "properties": {
+        "alegraInvoiceId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "invoiceNumber": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "cufe": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "clientUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "clientEmail": { "type": "string", "minLength": 0, "maxLength": 254 },
+        "clientDocument": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "concept": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "amountCop": { "type": "number" },
+        "status": { "type": "string", "enum": ["emitida", "anulada_nota_credito", "borrador"] },
+        "pdfUrl": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "xmlUrl": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "creditNoteId": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "ownerAdminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["alegraInvoiceId", "clientName", "concept", "amountCop", "status", "ownerAdminUid", "createdAt", "updatedAt"]
+    },
+    "PqrsTicket": {
+      "title": "PqrsTicket",
+      "description": "PQRSD (Peticiones, Quejas, Reclamos, Sugerencias y Denuncias) tickets submitted by TRIBUTCALEND users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "radicado": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "kind": { "type": "string", "enum": ["pqrs"] },
+        "pqrsType": { "type": "string", "enum": ["peticion", "queja", "reclamo", "sugerencia", "soporte"] },
+        "uid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "documentNumber": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 254 },
+        "whatsapp": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "channel": { "type": "string", "enum": ["whatsapp", "email", "llamada", "plataforma"] },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["nuevo", "en_gestion", "resuelto"] },
+        "adminReply": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "createdAtIso": { "type": "string", "minLength": 8, "maxLength": 40 },
+        "updatedAtIso": { "type": "string", "minLength": 8, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "radicado", "kind", "pqrsType", "uid", "fullName", "documentNumber", "email", "whatsapp", "phone", "channel", "subject", "message", "status", "createdAtIso", "updatedAtIso", "createdAt", "updatedAt"]
+    },
+    "RefundTicket": {
+      "title": "RefundTicket",
+      "description": "Immutable refund and financial adjustment audit tickets for paid appointments and Wompi payments.",
+      "type": "object",
+      "properties": {
+        "ticketCode": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "appointmentId": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "paymentId": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "clientUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "clientEmail": { "type": "string", "minLength": 0, "maxLength": 254 },
+        "amountCop": { "type": "number" },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 800 },
+        "status": { "type": "string", "enum": ["solicitada", "en_validacion", "aprobada", "reembolsada", "rechazada"] },
+        "validationNotes": { "type": "string", "minLength": 0, "maxLength": 800 },
+        "processedBy": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "ownerAdminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAtIso": { "type": "string", "minLength": 8, "maxLength": 40 },
+        "updatedAtIso": { "type": "string", "minLength": 8, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketCode", "appointmentId", "paymentId", "clientUid", "clientName", "clientEmail", "amountCop", "reason", "status", "validationNotes", "processedBy", "ownerAdminUid", "createdAtIso", "updatedAtIso", "createdAt", "updatedAt"]
+    },
+    "InAppNotification": {
+      "title": "InAppNotification",
+      "description": "Real-time in-app bell notification delivered to a specific user via Firestore subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Notification document ID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owning user UID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Notification headline.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "body": {
+          "type": "string",
+          "description": "Notification body.",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "category": {
+          "type": "string",
+          "enum": ["official_deadline", "overdue_deadline", "custom_user", "admin_broadcast", "system"],
+          "description": "Notification category."
+        },
+        "tagLabel": {
+          "type": "string",
+          "description": "Official tag such as [ALERTA TRIBUTARIA], [BOLETÍN], or [NOTICIA].",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Whether the user has read the notification."
+        },
+        "createdAtIso": {
+          "type": "string",
+          "description": "ISO creation timestamp string.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "dueDateISO": {
+          "type": "string",
+          "description": "Optional associated DIAN due date.",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "actionSection": {
+          "type": "string",
+          "description": "Optional dashboard section ID to navigate to.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp."
+        }
+      },
+      "required": ["id", "userId", "title", "body", "category", "read", "createdAtIso", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user account profiles keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": {
+        "$ref": "#/entities/UserTaxFolder"
+      },
+      "description": "Annual tax folders per user storing DIAN declarations, PDF receipts, and support documents."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": {
+        "$ref": "#/entities/InAppNotification"
+      },
+      "description": "Real-time in-app bell notifications per user."
+    },
+    "/tax_calendars/{yearId}": {
+      "schema": {
+        "$ref": "#/entities/TaxCalendar"
+      },
+      "description": "Official DIAN due date tables by tax year and last NIT/cedula digits managed by the administrator."
+    },
+    "/mail_queue/{mailId}": {
+      "schema": {
+        "$ref": "#/entities/MailQueueItem"
+      },
+      "description": "Email queue compatible with Firebase Trigger Email from Firestore extension."
+    },
+    "/whatsapp_notifications/{waId}": {
+      "schema": {
+        "$ref": "#/entities/WhatsappNotificationItem"
+      },
+      "description": "WhatsApp notifications log and dispatch links."
+    },
+    "/wompiPayments/{paymentId}": {
+      "schema": {
+        "$ref": "#/entities/WompiPaymentConfirmation"
+      },
+      "description": "Wompi Colombia payment reference confirmations used atomically for Premium activation."
+    },
+    "/consultations/{consultationId}": {
+      "schema": {
+        "$ref": "#/entities/ConsultationRequest"
+      },
+      "description": "Accounting advisory requests submitted by authenticated users for TRIBUTCALEND."
+    },
+    "/taxYears/{yearId}": {
+      "schema": {
+        "$ref": "#/entities/GlobalTaxYearConfig"
+      },
+      "description": "Global tax year folders and annual COP thresholds managed by admin."
+    },
+    "/aiKnowledge/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/AiKnowledgeEntry"
+      },
+      "description": "Tax intelligence knowledge base curated by admin for Gemini AI."
+    },
+    "/news/{newsId}": {
+      "schema": {
+        "$ref": "#/entities/NewsArticle"
+      },
+      "description": "Official and curated tax news published by the administrator."
+    },
+    "/crmClients/{clientId}": {
+      "schema": {
+        "$ref": "#/entities/CrmClient"
+      },
+      "description": "Integrated CRM pipeline records managed exclusively by the administrator."
+    },
+    "/appConfig/{configId}": {
+      "schema": {
+        "$ref": "#/entities/AppGlobalConfig"
+      },
+      "description": "Global platform configuration (contact details, hours, announcement banner, and total access controls) managed by admin and read by signed-in users."
+    },
+    "/config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/AppGlobalConfig"
+      },
+      "description": "Primary global configuration collection (config/global) storing UVT/Wompi settings, TRIBUTCALEND metadata, and notification email templates."
+    },
+    "/adminTasks/{taskId}": {
+      "schema": {
+        "$ref": "#/entities/AdminTask"
+      },
+      "description": "Administrator task management records for tax filings, client follow-ups, billing, and platform updates."
+    },
+    "/adminActivityLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/AdminActivityLog"
+      },
+      "description": "Immutable administrator activity audit logs."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": {
+        "$ref": "#/entities/AccountantAppointment"
+      },
+      "description": "Scheduled 1-on-1 Public Accountant advisory appointments ($75.000 COP)."
+    },
+    "/externalAccountants/{accountantId}": {
+      "schema": {
+        "$ref": "#/entities/ExternalAccountant"
+      },
+      "description": "Allied external public accountants and commission payout terms managed by administrator."
+    },
+    "/faqItems/{faqId}": {
+      "schema": {
+        "$ref": "#/entities/FaqItem"
+      },
+      "description": "Help Center FAQ entries with optional media guides managed by administrator."
+    },
+    "/diagnosticAudits/{auditId}": {
+      "schema": {
+        "$ref": "#/entities/DiagnosticAudit"
+      },
+      "description": "9-step Superadmin technical diagnostic and repair execution logs."
+    },
+    "/adminEngineSettings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/AdminEngineSettings"
+      },
+      "description": "Super-admin-only production engine tokens and API provider settings."
+    },
+    "/notificationAuditLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/NotificationAuditLog"
+      },
+      "description": "Super-admin-only live dispatch audit history for Email and WhatsApp."
+    },
+    "/promoVouchers/{voucherId}": {
+      "schema": {
+        "$ref": "#/entities/PromoVoucher"
+      },
+      "description": "Super-admin-managed promotional discount vouchers and courtesy rewards."
+    },
+    "/webinarEvents/{webinarId}": {
+      "schema": {
+        "$ref": "#/entities/WebinarEvent"
+      },
+      "description": "Educational webinar events and downloadable guides curated by Super Admin."
+    },
+    "/alegraInvoices/{invoiceId}": {
+      "schema": {
+        "$ref": "#/entities/AlegraInvoice"
+      },
+      "description": "Electronic Invoices and Credit Notes issued via Alegra API and stamped before DIAN."
+    },
+    "/pqrsTickets/{ticketId}": {
+      "schema": {
+        "$ref": "#/entities/PqrsTicket"
+      },
+      "description": "PQRSD petitions, complaints, claims, suggestions, and support tickets."
+    },
+    "/refundTickets/{refundId}": {
+      "schema": {
+        "$ref": "#/entities/RefundTicket"
+      },
+      "description": "Refund validation and disbursement audit tickets for paid appointments and Wompi transactions."
+    }
+  }
+}
