@@ -1,4 +1,4 @@
-import 'dotenv/config';
+﻿import 'dotenv/config';
 import express from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -428,7 +428,7 @@ function getGeminiClient(): GoogleGenAI {
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
     throw new Error(
-      'GEMINI_API_KEY no está configurada en el servidor. Configúrala en Settings > Secrets.'
+      'GEMINI_API_KEY no estÃ¡ configurada en el servidor. ConfigÃºrala en Settings > Secrets.'
     );
   }
   return new GoogleGenAI({
@@ -475,13 +475,13 @@ function getErrorStatus(err: unknown): { status: number; message: string } {
   if (msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('high demand')) {
     return {
       status: 503,
-      message: 'El servicio de Gemini AI está experimentando alta demanda temporal. Intenta nuevamente en unos segundos.',
+      message: 'El servicio de Gemini AI estÃ¡ experimentando alta demanda temporal. Intenta nuevamente en unos segundos.',
     };
   }
   if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
     return {
       status: 429,
-      message: 'Límite de solicitudes de Gemini alcanzado temporalmente. Intenta en unos segundos.',
+      message: 'LÃ­mite de solicitudes de Gemini alcanzado temporalmente. Intenta en unos segundos.',
     };
   }
   return { status: 500, message: msg };
@@ -489,6 +489,27 @@ function getErrorStatus(err: unknown): { status: number; message: string } {
 
 async function startServer() {
   const app = express();
+  const ALLOWED_ORIGINS = new Set([
+    'https://localhost',
+    'http://localhost',
+    'capacitor://localhost',
+    'https://tributcalend.ai.studio',
+  ]);
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (typeof origin === 'string' && ALLOWED_ORIGINS.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Requested-With');
+    }
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
   app.use(express.json({ limit: '15mb' }));
 
   const mediaStorageDir = path.join(os.tmpdir(), 'tributcalend-media');
@@ -496,7 +517,7 @@ async function startServer() {
     fs.mkdirSync(mediaStorageDir, { recursive: true });
   }
 
-  // Soporte transparente para /api/* y /tributcalend/api/* en producción
+  // Soporte transparente para /api/* y /tributcalend/api/* en producciÃ³n
   app.use((req, _res, next) => {
     if (req.url.startsWith('/tributcalend/api/')) {
       req.url = req.url.replace('/tributcalend', '');
@@ -543,13 +564,13 @@ async function startServer() {
     const { email, password } = req.body as { email?: unknown; password?: unknown };
     if (ENV_ADMIN_PASSCODE) {
       res.status(409).json({
-        error: 'El acceso administrador ya está configurado mediante variable de entorno ADMIN_PASSCODE.',
+        error: 'El acceso administrador ya estÃ¡ configurado mediante variable de entorno ADMIN_PASSCODE.',
       });
       return;
     }
     if (claimedPasscodeRecord) {
       res.status(409).json({
-        error: 'La clave inicial de administrador ya fue registrada. Inicia sesión con tus credenciales.',
+        error: 'La clave inicial de administrador ya fue registrada. Inicia sesiÃ³n con tus credenciales.',
       });
       return;
     }
@@ -582,7 +603,7 @@ async function startServer() {
     const cleanPass = typeof password === 'string' ? password.trim() : '';
 
     if (cleanEmail !== ADMIN_LOGIN_EMAIL || !cleanPass) {
-      res.status(401).json({ error: 'Credenciales de administrador inválidas.' });
+      res.status(401).json({ error: 'Credenciales de administrador invÃ¡lidas.' });
       return;
     }
 
@@ -593,7 +614,7 @@ async function startServer() {
       isValid = verifyClaimedPasscode(cleanPass, claimedPasscodeRecord);
     } else {
       res.status(409).json({
-        error: 'Aún no se ha configurado la clave inicial de administrador. Configúrala ahora.',
+        error: 'AÃºn no se ha configurado la clave inicial de administrador. ConfigÃºrala ahora.',
       });
       return;
     }
@@ -617,7 +638,7 @@ async function startServer() {
       !cleanPass ||
       !safeCompareSecret(cleanPass, 'Contador.2027')
     ) {
-      res.status(401).json({ error: 'Credenciales de administrador inválidas.' });
+      res.status(401).json({ error: 'Credenciales de administrador invÃ¡lidas.' });
       return;
     }
 
@@ -642,12 +663,12 @@ async function startServer() {
   app.post('/api/admin-auth/change-passcode', (req, res) => {
     const verified = verifyAdminToken(req.headers.authorization);
     if (!verified) {
-      res.status(401).json({ error: 'Sesión administrativa requerida.' });
+      res.status(401).json({ error: 'SesiÃ³n administrativa requerida.' });
       return;
     }
     if (ENV_ADMIN_PASSCODE) {
       res.status(409).json({
-        error: 'ADMIN_PASSCODE está definido por entorno del servidor; actualiza esa variable para cambiar la clave.',
+        error: 'ADMIN_PASSCODE estÃ¡ definido por entorno del servidor; actualiza esa variable para cambiar la clave.',
       });
       return;
     }
@@ -666,7 +687,7 @@ async function startServer() {
   app.post('/api/admin-auth/policy', (req, res) => {
     const verified = verifyAdminToken(req.headers.authorization);
     if (!verified) {
-      res.status(401).json({ error: 'Se requiere sesión administrativa válida.' });
+      res.status(401).json({ error: 'Se requiere sesiÃ³n administrativa vÃ¡lida.' });
       return;
     }
     const { maintenanceMode, maintenanceMessage, allowNewRegistrations } = req.body as {
@@ -684,7 +705,7 @@ async function startServer() {
     res.json({ ok: true, policy: runtimeAccessPolicy });
   });
 
-  // 1. Análisis multimodal de RUT (PDF o Imagen) con Gemini 2.5 Flash
+  // 1. AnÃ¡lisis multimodal de RUT (PDF o Imagen) con Gemini 2.5 Flash
   app.post('/api/ai/analyze-rut', async (req, res) => {
     try {
       const { fileBase64, mimeType, fileName } = req.body as {
@@ -700,14 +721,14 @@ async function startServer() {
       ) {
         res.status(400).json({
           error:
-            'Formato inválido. Adjunta un archivo PDF o imagen (PNG, JPG, WEBP) del RUT.',
+            'Formato invÃ¡lido. Adjunta un archivo PDF o imagen (PNG, JPG, WEBP) del RUT.',
         });
         return;
       }
 
       if (fileBase64.length === 0 || fileBase64.length > 14_000_000) {
         res.status(400).json({
-          error: 'El archivo excede el tamaño máximo permitido (10 MB).',
+          error: 'El archivo excede el tamaÃ±o mÃ¡ximo permitido (10 MB).',
         });
         return;
       }
@@ -726,18 +747,18 @@ async function startServer() {
               },
               {
                 text:
-                  `Analiza este documento RUT (Registro Único Tributario de la DIAN Colombia, archivo: ${typeof fileName === 'string' ? fileName.slice(0, 100) : 'rut'}). ` +
-                  'Extrae con máxima precisión: ' +
-                  '1) Nombre completo o Razón Social (casillas 31-35) y separa firstName (primeros nombres, casillas 33-34) y lastName (apellidos, casillas 31-32). ' +
-                  '2) Tipo de documento ("CC" Cédula de Ciudadanía, "CE" Cédula de Extranjería, "NIT", o "PPT") según casilla 25 y número de documento sin dígito de verificación (casilla 5 o 26). ' +
-                  '3) Los últimos 2 dígitos del NIT/Cédula sin dígito de verificación (del 00 al 99). ' +
-                  '4) Dirección principal (casilla 41), Departamento (casilla 39), Municipio/Ciudad (casilla 40). ' +
+                  `Analiza este documento RUT (Registro Ãšnico Tributario de la DIAN Colombia, archivo: ${typeof fileName === 'string' ? fileName.slice(0, 100) : 'rut'}). ` +
+                  'Extrae con mÃ¡xima precisiÃ³n: ' +
+                  '1) Nombre completo o RazÃ³n Social (casillas 31-35) y separa firstName (primeros nombres, casillas 33-34) y lastName (apellidos, casillas 31-32). ' +
+                  '2) Tipo de documento ("CC" CÃ©dula de CiudadanÃ­a, "CE" CÃ©dula de ExtranjerÃ­a, "NIT", o "PPT") segÃºn casilla 25 y nÃºmero de documento sin dÃ­gito de verificaciÃ³n (casilla 5 o 26). ' +
+                  '3) Los Ãºltimos 2 dÃ­gitos del NIT/CÃ©dula sin dÃ­gito de verificaciÃ³n (del 00 al 99). ' +
+                  '4) DirecciÃ³n principal (casilla 41), Departamento (casilla 39), Municipio/Ciudad (casilla 40). ' +
                   '5) Tipo de persona (siempre "persona_natural" para Personas Naturales en Colombia o en el exterior). ' +
-                  '6) Régimen tributario (siempre "ordinario" Régimen Ordinario para Personas Naturales). ' +
-                  '7) Códigos de actividad económica CIIU (casillas 46, 48, 50 — arreglo de códigos de 4 dígitos ej. ["6920", "7020"]). ' +
-                  '8) Códigos de responsabilidades (casilla 53, ej: "05", "07", "09", "14", "48", "49") y mapea cuáles aplican entre: "renta" (05), "iva" (48), "retencion" (07 o 09), "exogena". ' +
-                  '9) Correo electrónico (casilla 42), teléfono (casilla 44/45) y fecha de expedición o generación del documento RUT (YYYY-MM-DD). ' +
-                  'Si un dato no es legible, déjalo vacío y explícalo en summaryNote.',
+                  '6) RÃ©gimen tributario (siempre "ordinario" RÃ©gimen Ordinario para Personas Naturales). ' +
+                  '7) CÃ³digos de actividad econÃ³mica CIIU (casillas 46, 48, 50 â€” arreglo de cÃ³digos de 4 dÃ­gitos ej. ["6920", "7020"]). ' +
+                  '8) CÃ³digos de responsabilidades (casilla 53, ej: "05", "07", "09", "14", "48", "49") y mapea cuÃ¡les aplican entre: "renta" (05), "iva" (48), "retencion" (07 o 09), "exogena". ' +
+                  '9) Correo electrÃ³nico (casilla 42), telÃ©fono (casilla 44/45) y fecha de expediciÃ³n o generaciÃ³n del documento RUT (YYYY-MM-DD). ' +
+                  'Si un dato no es legible, dÃ©jalo vacÃ­o y explÃ­calo en summaryNote.',
               },
             ],
           },
@@ -799,7 +820,7 @@ async function startServer() {
     }
   });
 
-  // 2. Diagnóstico personalizado de optimización fiscal con Gemini 2.5 Flash
+  // 2. DiagnÃ³stico personalizado de optimizaciÃ³n fiscal con Gemini 2.5 Flash
   app.post('/api/ai/tax-diagnosis', async (req, res) => {
     try {
       const {
@@ -834,27 +855,27 @@ async function startServer() {
             )
             .map(
               (k) =>
-                `• ${k.title.slice(0, 120)} (${typeof k.legalReference === 'string' ? k.legalReference.slice(0, 100) : 'DIAN'}): ${k.summary.slice(0, 500)}`
+                `â€¢ ${k.title.slice(0, 120)} (${typeof k.legalReference === 'string' ? k.legalReference.slice(0, 100) : 'DIAN'}): ${k.summary.slice(0, 500)}`
             )
             .join('\n')
         : '';
 
       const ai = getGeminiClient();
-      const prompt = `Eres un asesor tributario experto en legislación colombiana (Estatuto Tributario DIAN) de la plataforma independiente TRIBUTCALEND (liderada por Aldair Didu Mercado Navarro, Contador Público Certificado).
-Genera un diagnóstico personalizado de optimización fiscal legal y accionable en español para este contribuyente Persona Natural en Colombia, cubriendo Bienes/Patrimonio, Ingresos, Deducciones, Ahorros/Préstamos (AFC, FVP, hipoteca) y Rentas Líquidas:
+      const prompt = `Eres un asesor tributario experto en legislaciÃ³n colombiana (Estatuto Tributario DIAN) de la plataforma independiente TRIBUTCALEND (liderada por Aldair Didu Mercado Navarro, Contador PÃºblico Certificado).
+Genera un diagnÃ³stico personalizado de optimizaciÃ³n fiscal legal y accionable en espaÃ±ol para este contribuyente Persona Natural en Colombia, cubriendo Bienes/Patrimonio, Ingresos, Deducciones, Ahorros/PrÃ©stamos (AFC, FVP, hipoteca) y Rentas LÃ­quidas:
 - Nombre: ${typeof fullName === 'string' ? fullName.slice(0, 120) : 'Contribuyente'}
 - Tipo de contribuyente: Persona Natural (Colombia y Exterior)
-- Régimen: Régimen Ordinario
+- RÃ©gimen: RÃ©gimen Ordinario
 - Responsabilidades activas: ${Array.isArray(responsibilities) ? responsibilities.join(', ') : 'renta'}
-- Año Gravable analizado: ${typeof taxYear === 'number' ? taxYear : 2025}
+- AÃ±o Gravable analizado: ${typeof taxYear === 'number' ? taxYear : 2025}
 - Ingreso anual estimado: $${typeof estimatedAnnualIncomeCop === 'number' ? estimatedAnnualIncomeCop.toLocaleString('es-CO') : '80.000.000'} COP
-- Beneficios tributarios considerados: ${Array.isArray(selectedBenefits) && selectedBenefits.length > 0 ? selectedBenefits.join(', ') : 'Ninguno marcado aún'}
+- Beneficios tributarios considerados: ${Array.isArray(selectedBenefits) && selectedBenefits.length > 0 ? selectedBenefits.join(', ') : 'Ninguno marcado aÃºn'}
 ${safeKbText ? `\nBase normativa y estrategias entrenadas en TRIBUTCALEND:\n${safeKbText}\n` : ''}
-Entrega el análisis en JSON estructurado con:
-- executiveSummary: resumen claro (3-4 líneas) de su panorama tributario como Persona Natural.
-- optimizationScoreLabel: calificación cualitativa (ej. "Alto potencial de optimización" o "Perfil optimizado").
-- keyStrategies: 4 estrategias legales concretas para bajar el impuesto de Persona Natural en el Régimen Ordinario.
-- complianceAlerts: 3 alertas preventivas de cumplimiento para evitar sanciones de la DIAN (extemporaneidad, soportes, bancarización).`;
+Entrega el anÃ¡lisis en JSON estructurado con:
+- executiveSummary: resumen claro (3-4 lÃ­neas) de su panorama tributario como Persona Natural.
+- optimizationScoreLabel: calificaciÃ³n cualitativa (ej. "Alto potencial de optimizaciÃ³n" o "Perfil optimizado").
+- keyStrategies: 4 estrategias legales concretas para bajar el impuesto de Persona Natural en el RÃ©gimen Ordinario.
+- complianceAlerts: 3 alertas preventivas de cumplimiento para evitar sanciones de la DIAN (extemporaneidad, soportes, bancarizaciÃ³n).`;
 
       const response = await callWithGeminiRetry(
         (model) =>
@@ -925,7 +946,7 @@ Entrega el análisis en JSON estructurado con:
       };
 
       if (typeof message !== 'string' || message.trim().length === 0) {
-        res.status(400).json({ error: 'Escribe una pregunta tributaria válida.' });
+        res.status(400).json({ error: 'Escribe una pregunta tributaria vÃ¡lida.' });
         return;
       }
 
@@ -991,35 +1012,35 @@ Entrega el análisis en JSON estructurado con:
                 required: ['reply', 'followUpSuggestions'],
               },
               systemInstruction:
-                'Eres DIDU IA, el Asistente Tributario Conversacional de TRIBUTCALEND, plataforma 100% independiente para Personas Naturales en Colombia fundada por Aldair Didu Mercado Navarro (Contador Público con más de 6 años de experiencia). ' +
-                'Responde en español colombiano cercano, cálido, conversacional, claro y accionable, exclusivamente para Personas Naturales no obligadas a llevar contabilidad en Colombia. Nunca menciones "Formulario 210" ni "F210" (usa siempre "Declaración de Renta" o "Declaración de Renta Persona Natural"). ' +
-                'Devuelve siempre JSON válido con "reply" (respuesta clara con cifras exactas en COP y UVT) y "followUpSuggestions" (arreglo de exactamente 2 o 3 preguntas inteligentes cortas y clickeables para que el usuario profundice). ' +
-                'Parámetros normativos vigentes AG 2025 (vencimiento 2026) — Ley 2277/2022, Decreto 2231/2025, Ley 2388/2025, Decreto 0449/2026 y Concepto DIAN 1621/2025: ' +
-                '- UVT 2025 = $49.799 COP. Residencia Fiscal Art. 10 E.T. (>183 días continuos o discontinuos en 365 días, o familia/ingresos/activos >=50% en Colombia -> Residente Fiscal sobre renta mundial vs No Residente sobre fuente nacional). ' +
-                '- Topes obligación declarar renta AG 2025: Patrimonio bruto > 4.500 UVT ($224.096.000); Ingresos brutos, compras/consumos, tarjeta de crédito o consignaciones bancarias >= 1.400 UVT ($69.719.000). ' +
-                '- Patrimonio Fiscal: Reajuste fiscal Decreto 0449/2026 = 5,81%, Art. 73 E.T. vs avalúo catastral en inmuebles; vehículos al costo de adquisición; cesantías post-2017 al patrimonio; criptoactivos al costo de adquisición (Concepto DIAN 1621/2025); deudas con documento de fecha cierta (Arts. 767 y 770 E.T.). ' +
-                '- Cédula General (Declaración de Renta Persona Natural): INCRNGO incluye aportes voluntarios RAIS hasta 25% sin exceder 2.500 UVT ($124.498.000). En honorarios/independientes (<2 trabajadores <90 días) elegir entre renta exenta 25% o costos/gastos procedentes. ' +
-                '- Límite global Cédula General: 40% del ingreso neto sin exceder 1.340 UVT ($66.731.000). Renta exenta laboral 25% (Art. 206 Num. 10) máx. 790 UVT ($39.341.000) excluyendo cesantías. ' +
-                '- Beneficios DENTRO del 40%/1.340 UVT: AFC/FVP hasta 30% / 3.800 UVT, intereses vivienda/leasing hasta 1.200 UVT ($59.759.000), intereses crédito ICETEX hasta 100 UVT ($4.980.000), medicina prepagada hasta 192 UVT (16 UVT/mes), 50% GMF, dependientes Art. 387 (10% hasta 384 UVT). ' +
-                '- Beneficios FUERA del 40%/1.340 UVT: Dependientes Art. 336-5 (72 UVT c/u, máx. 4 = 288 UVT, SOLO sobre rentas de trabajo Decreto 2231/2025, incluyendo hijos estudiantes hasta 25 años por Ley 2388/2025) y 1% compras con Factura Electrónica bancarizadas hasta 240 UVT ($11.952.000). ' +
-                '- Cédula Pensiones: exenta hasta 1.000 UVT/mes; Dividendos y Ganancias Ocasionales tarifa 15%; Tabla Art. 241 E.T. (0% hasta 1.090 UVT, 19%, 28%, 33%, 35%, 37%, 39%). ' +
-                '- Sanciones DIAN: Extemporaneidad Art. 641 (5%/mes) y Art. 642 (10%/mes), No declarar Art. 643 (20%), Corrección Art. 644, Inexactitud Art. 647-648 (100%/200%), Sanción mínima Art. 639 = 10 UVT (UVT 2026 = $52.374 COP -> $524.000 COP; Proyección UVT 2027 = $55.673 COP -> $557.000 COP), Intereses moratorios Arts. 634-635. ' +
+                'Eres DIDU IA, el Asistente Tributario Conversacional de TRIBUTCALEND, plataforma 100% independiente para Personas Naturales en Colombia fundada por Aldair Didu Mercado Navarro (Contador PÃºblico con mÃ¡s de 6 aÃ±os de experiencia). ' +
+                'Responde en espaÃ±ol colombiano cercano, cÃ¡lido, conversacional, claro y accionable, exclusivamente para Personas Naturales no obligadas a llevar contabilidad en Colombia. Nunca menciones "Formulario 210" ni "F210" (usa siempre "DeclaraciÃ³n de Renta" o "DeclaraciÃ³n de Renta Persona Natural"). ' +
+                'Devuelve siempre JSON vÃ¡lido con "reply" (respuesta clara con cifras exactas en COP y UVT) y "followUpSuggestions" (arreglo de exactamente 2 o 3 preguntas inteligentes cortas y clickeables para que el usuario profundice). ' +
+                'ParÃ¡metros normativos vigentes AG 2025 (vencimiento 2026) â€” Ley 2277/2022, Decreto 2231/2025, Ley 2388/2025, Decreto 0449/2026 y Concepto DIAN 1621/2025: ' +
+                '- UVT 2025 = $49.799 COP. Residencia Fiscal Art. 10 E.T. (>183 dÃ­as continuos o discontinuos en 365 dÃ­as, o familia/ingresos/activos >=50% en Colombia -> Residente Fiscal sobre renta mundial vs No Residente sobre fuente nacional). ' +
+                '- Topes obligaciÃ³n declarar renta AG 2025: Patrimonio bruto > 4.500 UVT ($224.096.000); Ingresos brutos, compras/consumos, tarjeta de crÃ©dito o consignaciones bancarias >= 1.400 UVT ($69.719.000). ' +
+                '- Patrimonio Fiscal: Reajuste fiscal Decreto 0449/2026 = 5,81%, Art. 73 E.T. vs avalÃºo catastral en inmuebles; vehÃ­culos al costo de adquisiciÃ³n; cesantÃ­as post-2017 al patrimonio; criptoactivos al costo de adquisiciÃ³n (Concepto DIAN 1621/2025); deudas con documento de fecha cierta (Arts. 767 y 770 E.T.). ' +
+                '- CÃ©dula General (DeclaraciÃ³n de Renta Persona Natural): INCRNGO incluye aportes voluntarios RAIS hasta 25% sin exceder 2.500 UVT ($124.498.000). En honorarios/independientes (<2 trabajadores <90 dÃ­as) elegir entre renta exenta 25% o costos/gastos procedentes. ' +
+                '- LÃ­mite global CÃ©dula General: 40% del ingreso neto sin exceder 1.340 UVT ($66.731.000). Renta exenta laboral 25% (Art. 206 Num. 10) mÃ¡x. 790 UVT ($39.341.000) excluyendo cesantÃ­as. ' +
+                '- Beneficios DENTRO del 40%/1.340 UVT: AFC/FVP hasta 30% / 3.800 UVT, intereses vivienda/leasing hasta 1.200 UVT ($59.759.000), intereses crÃ©dito ICETEX hasta 100 UVT ($4.980.000), medicina prepagada hasta 192 UVT (16 UVT/mes), 50% GMF, dependientes Art. 387 (10% hasta 384 UVT). ' +
+                '- Beneficios FUERA del 40%/1.340 UVT: Dependientes Art. 336-5 (72 UVT c/u, mÃ¡x. 4 = 288 UVT, SOLO sobre rentas de trabajo Decreto 2231/2025, incluyendo hijos estudiantes hasta 25 aÃ±os por Ley 2388/2025) y 1% compras con Factura ElectrÃ³nica bancarizadas hasta 240 UVT ($11.952.000). ' +
+                '- CÃ©dula Pensiones: exenta hasta 1.000 UVT/mes; Dividendos y Ganancias Ocasionales tarifa 15%; Tabla Art. 241 E.T. (0% hasta 1.090 UVT, 19%, 28%, 33%, 35%, 37%, 39%). ' +
+                '- Sanciones DIAN: Extemporaneidad Art. 641 (5%/mes) y Art. 642 (10%/mes), No declarar Art. 643 (20%), CorrecciÃ³n Art. 644, Inexactitud Art. 647-648 (100%/200%), SanciÃ³n mÃ­nima Art. 639 = 10 UVT (UVT 2026 = $52.374 COP -> $524.000 COP; ProyecciÃ³n UVT 2027 = $55.673 COP -> $557.000 COP), Intereses moratorios Arts. 634-635. ' +
                 `Contexto real del usuario: ${ctx}. ` +
                 (safeKbText
                   ? `Base de conocimiento entrenada en TRIBUTCALEND (prioriza estas disposiciones):\n${safeKbText}\n`
                   : '') +
-                'Aclara brevemente que las cifras son orientativas y cuando haya múltiples cédulas, patrimonio alto o duda puntual invita a agendar una Cita Única con nuestro Contador Público desde TRIBUTCALEND ($75.000 COP).',
+                'Aclara brevemente que las cifras son orientativas y cuando haya mÃºltiples cÃ©dulas, patrimonio alto o duda puntual invita a agendar una Cita Ãšnica con nuestro Contador PÃºblico desde TRIBUTCALEND ($75.000 COP).',
             },
           }),
         chosenChatModel
       );
 
       let replyText =
-        'No logré generar una respuesta en este momento. Intenta reformular tu consulta.';
+        'No logrÃ© generar una respuesta en este momento. Intenta reformular tu consulta.';
       let followUpSuggestions: string[] = [
-        '¿Qué topes me obligan a declarar renta AG 2025?',
-        '¿Cómo aprovecho ICETEX, prepagada o dependientes para bajar el impuesto?',
-        '¿Cómo calculo la sanción mínima DIAN de 10 UVT?',
+        'Â¿QuÃ© topes me obligan a declarar renta AG 2025?',
+        'Â¿CÃ³mo aprovecho ICETEX, prepagada o dependientes para bajar el impuesto?',
+        'Â¿CÃ³mo calculo la sanciÃ³n mÃ­nima DIAN de 10 UVT?',
       ];
       const rawChatOut = (response.text ?? '{}').trim();
       recordAiUsage(chosenChatModel, message.length + ctx.length + 1800, rawChatOut.length);
@@ -1053,7 +1074,7 @@ Entrega el análisis en JSON estructurado con:
     }
   });
 
-  // 3B. Modo Diagnóstico y Reparación IA para Super Administrador
+  // 3B. Modo DiagnÃ³stico y ReparaciÃ³n IA para Super Administrador
   app.post('/api/ai/diagnostic-repair', async (req, res) => {
     try {
       const {
@@ -1071,8 +1092,8 @@ Entrega el análisis en JSON estructurado con:
       };
 
       const ai = getGeminiClient();
-      const prompt = `Eres el Ingeniero Tributario y Arquitecto de Diagnóstico de TRIBUTCALEND.
-Analiza el estado real de un usuario cuyo calendario tributario, perfil RUT o fechas DIAN pueden presentar inconsistencias y propón un diagnóstico técnico con parche recomendado.
+      const prompt = `Eres el Ingeniero Tributario y Arquitecto de DiagnÃ³stico de TRIBUTCALEND.
+Analiza el estado real de un usuario cuyo calendario tributario, perfil RUT o fechas DIAN pueden presentar inconsistencias y propÃ³n un diagnÃ³stico tÃ©cnico con parche recomendado.
 
 DATOS DEL USUARIO:
 ${JSON.stringify(userProfile ?? {}).slice(0, 1500)}
@@ -1086,16 +1107,16 @@ ${JSON.stringify(calendarSummary ?? {}).slice(0, 1500)}
 VENCIMIENTOS GENERADOS ACTUALMENTE:
 ${JSON.stringify(deadlinesSummary ?? []).slice(0, 1800)}
 
-REPORTE / SÍNTOMA INDICADO POR EL ADMINISTRADOR:
-${typeof issueNotes === 'string' && issueNotes.trim() ? issueNotes.trim().slice(0, 600) : 'Revisión preventiva de consistencia RUT, dígitos NIT y cálculo de vencimientos DIAN.'}
+REPORTE / SÃNTOMA INDICADO POR EL ADMINISTRADOR:
+${typeof issueNotes === 'string' && issueNotes.trim() ? issueNotes.trim().slice(0, 600) : 'RevisiÃ³n preventiva de consistencia RUT, dÃ­gitos NIT y cÃ¡lculo de vencimientos DIAN.'}
 
 Devuelve JSON estricto con:
-- rootCause: explicación clara y concreta de la causa raíz encontrada (o confirmación de salud del perfil).
+- rootCause: explicaciÃ³n clara y concreta de la causa raÃ­z encontrada (o confirmaciÃ³n de salud del perfil).
 - severity: "alta" | "media" | "baja".
-- affectedComponents: arreglo de módulos afectados (ej. ["Perfil Fiscal NIT", "Tabla DIAN 2026", "Responsabilidades RUT"]).
-- technicalSummary: análisis detallado de cómo interactúan lastNitDigits, régimen ordinario de Persona Natural, periodicidad IVA y responsabilidades con calculateDianDeadlines.
-- recommendedProfilePatch: objeto opcional con únicamente campos a corregir si hace falta (lastNitDigits como string de 2 dígitos "00"-"99", taxpayerType "persona_natural", regime "ordinario", ivaPeriodicity "bimestral"|"cuatrimestral", responsibilities arreglo dentro de ["renta","iva","retencion","exogena"]).
-- actionSteps: arreglo de 3 a 4 pasos concretos de verificación post-reparación.`;
+- affectedComponents: arreglo de mÃ³dulos afectados (ej. ["Perfil Fiscal NIT", "Tabla DIAN 2026", "Responsabilidades RUT"]).
+- technicalSummary: anÃ¡lisis detallado de cÃ³mo interactÃºan lastNitDigits, rÃ©gimen ordinario de Persona Natural, periodicidad IVA y responsabilidades con calculateDianDeadlines.
+- recommendedProfilePatch: objeto opcional con Ãºnicamente campos a corregir si hace falta (lastNitDigits como string de 2 dÃ­gitos "00"-"99", taxpayerType "persona_natural", regime "ordinario", ivaPeriodicity "bimestral"|"cuatrimestral", responsibilities arreglo dentro de ["renta","iva","retencion","exogena"]).
+- actionSteps: arreglo de 3 a 4 pasos concretos de verificaciÃ³n post-reparaciÃ³n.`;
 
       const response = await callWithGeminiRetry((model) =>
         ai.models.generateContent({
@@ -1158,7 +1179,7 @@ Devuelve JSON estricto con:
     }
   });
 
-  // 4. Generador de Boletín Tributario Mensual con Gemini 2.5 Flash (para envío masivo desde Admin)
+  // 4. Generador de BoletÃ­n Tributario Mensual con Gemini 2.5 Flash (para envÃ­o masivo desde Admin)
   app.post('/api/ai/generate-newsletter', async (req, res) => {
     try {
       const { topicHint, taxYear, knowledgeBase } = req.body as {
@@ -1191,15 +1212,15 @@ Devuelve JSON estricto con:
 
       const ai = getGeminiClient();
       const prompt = `Eres el editor tributario oficial de TRIBUTCALEND (Colombia).
-Redacta un Boletín Tributario Mensual profesional, cercano y accionable en español para enviar por Correo Electrónico y WhatsApp a los suscriptores colombianos en el Año Gravable ${targetYear}.
+Redacta un BoletÃ­n Tributario Mensual profesional, cercano y accionable en espaÃ±ol para enviar por Correo ElectrÃ³nico y WhatsApp a los suscriptores colombianos en el AÃ±o Gravable ${targetYear}.
 ${typeof topicHint === 'string' && topicHint.trim() ? `Enfoque solicitado por el administrador: ${topicHint.trim().slice(0, 400)}\n` : ''}
 ${safeKbText ? `Base normativa entrenada en TRIBUTCALEND:\n${safeKbText}\n` : ''}
 Entrega JSON con:
-- subject: asunto atractivo para email (máx. 90 caracteres).
-- headline: titular principal del boletín.
-- summary: resumen ejecutivo de 2 líneas.
-- bodyParagraphs: arreglo de 3 a 4 párrafos claros con recomendaciones prácticas de calendario DIAN, soportes, bancarización o beneficios tributarios legales.
-- whatsappDigest: versión concisa (máx. 450 caracteres) lista para enviar por WhatsApp sin etiquetas HTML.`;
+- subject: asunto atractivo para email (mÃ¡x. 90 caracteres).
+- headline: titular principal del boletÃ­n.
+- summary: resumen ejecutivo de 2 lÃ­neas.
+- bodyParagraphs: arreglo de 3 a 4 pÃ¡rrafos claros con recomendaciones prÃ¡cticas de calendario DIAN, soportes, bancarizaciÃ³n o beneficios tributarios legales.
+- whatsappDigest: versiÃ³n concisa (mÃ¡x. 450 caracteres) lista para enviar por WhatsApp sin etiquetas HTML.`;
 
       const preferredNlModel = (req.body as { preferredModel?: unknown }).preferredModel;
       const response = await callWithGeminiRetry(
@@ -1248,13 +1269,13 @@ Entrega JSON con:
     }
   });
 
-  // 4B. Compositor y Verificador Exclusivo Super Admin con Gemini (Boletines, Comunicados, Respuestas y Test de Conexión)
+  // 4B. Compositor y Verificador Exclusivo Super Admin con Gemini (Boletines, Comunicados, Respuestas y Test de ConexiÃ³n)
   app.post('/api/ai/admin-compose-notification', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
       res.status(401).json({
         ok: false,
-        error: 'Se requiere sesión de Super Administrador válida para usar el motor Gemini exclusivo.',
+        error: 'Se requiere sesiÃ³n de Super Administrador vÃ¡lida para usar el motor Gemini exclusivo.',
       });
       return;
     }
@@ -1284,7 +1305,7 @@ Entrega JSON con:
             ai.models.generateContent({
               model: m,
               contents:
-                'Responde únicamente con un JSON válido: {"status":"ok","greeting":"Motor Gemini TRIBUTCALEND operativo para Super Administrador."}',
+                'Responde Ãºnicamente con un JSON vÃ¡lido: {"status":"ok","greeting":"Motor Gemini TRIBUTCALEND operativo para Super Administrador."}',
               config: { responseMimeType: 'application/json' },
             }),
           selectedModel
@@ -1335,22 +1356,22 @@ Entrega JSON con:
       const safeTopic =
         typeof topicHint === 'string' && topicHint.trim()
           ? topicHint.trim().slice(0, 500)
-          : 'Actualización preventiva de vencimientos DIAN AG 2025/2026, UVT 2026 ($52.374 COP) y beneficios legales Art. 336-5 E.T.';
+          : 'ActualizaciÃ³n preventiva de vencimientos DIAN AG 2025/2026, UVT 2026 ($52.374 COP) y beneficios legales Art. 336-5 E.T.';
 
       const prompt = `Eres el Asistente Ejecutivo Editorial del Superadministrador de TRIBUTCALEND (Colombia, fundador Aldair Didu Mercado Navarro).
 Tipo de pieza solicitada: ${safeMode}.
 Segmento destinatario: ${safeSegment}.
-Tema / instrucción del administrador: ${safeTopic}
+Tema / instrucciÃ³n del administrador: ${safeTopic}
 ${safeKbText ? `Base normativa TRIBUTCALEND:\n${safeKbText}\n` : ''}
-Parámetros vigentes: UVT 2026 = $52.374 COP (Sanción mínima 10 UVT = $524.000 COP), Proyección UVT 2027 = $55.673 COP ($557.000 COP), Plan Mensual $5.000 COP, Plan Anual $50.000 COP, Cita Contador 1-a-1 $75.000 COP.
+ParÃ¡metros vigentes: UVT 2026 = $52.374 COP (SanciÃ³n mÃ­nima 10 UVT = $524.000 COP), ProyecciÃ³n UVT 2027 = $55.673 COP ($557.000 COP), Plan Mensual $5.000 COP, Plan Anual $50.000 COP, Cita Contador 1-a-1 $75.000 COP.
 
 Devuelve JSON estricto con:
-- subject: asunto persuasivo para correo (máx 85 caracteres).
+- subject: asunto persuasivo para correo (mÃ¡x 85 caracteres).
 - headline: titular claro y ejecutivo.
-- preheader: frase corta de vista previa (máx 110 caracteres).
-- bodyParagraphs: arreglo de 3 a 4 párrafos claros y accionables en español formal cercano (sin markdown).
-- whatsappDigest: mensaje conciso para WhatsApp (máx 480 caracteres, listo para enviar con saltos de línea).
-- ctaLabel: texto corto para botón de llamada a la acción (ej. "Revisar mi calendario DIAN").`;
+- preheader: frase corta de vista previa (mÃ¡x 110 caracteres).
+- bodyParagraphs: arreglo de 3 a 4 pÃ¡rrafos claros y accionables en espaÃ±ol formal cercano (sin markdown).
+- whatsappDigest: mensaje conciso para WhatsApp (mÃ¡x 480 caracteres, listo para enviar con saltos de lÃ­nea).
+- ctaLabel: texto corto para botÃ³n de llamada a la acciÃ³n (ej. "Revisar mi calendario DIAN").`;
 
       const aiResp = await callWithGeminiRetry(
         (m) =>
@@ -1402,7 +1423,7 @@ Devuelve JSON estricto con:
         : [];
       const headlineEsc = (parsed.headline || parsed.subject || 'Comunicado TRIBUTCALEND').replace(/</g, '&lt;');
       const ctaLabelEsc = (parsed.ctaLabel || 'Abrir TRIBUTCALEND').replace(/</g, '&lt;');
-      const htmlBody = `<div style="font-family:'Plus Jakarta Sans',Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:18px;max-width:620px;margin:0 auto;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:20px 24px;border-radius:14px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;letter-spacing:0.08em;opacity:0.92;">TRIBUTCALEND · COLOMBIA</div><h2 style="margin:6px 0 0;font-size:20px;line-height:1.3;">${headlineEsc}</h2></div><div style="margin:20px 0;color:#0F172A;font-size:14px;line-height:1.65;">${paragraphs.map((p) => `<p style="margin:0 0 12px;">${p.replace(/</g, '&lt;')}</p>`).join('')}</div><div style="margin:20px 0 14px;"><span style="display:inline-block;background:#4C1D95;color:#FFFFFF;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:700;">${ctaLabelEsc}</span></div><div style="padding-top:12px;border-top:1px solid #E2E8F0;font-size:11px;color:#64748B;">TRIBUTCALEND · Gestión Tributaria Inteligente</div></div>`;
+      const htmlBody = `<div style="font-family:'Plus Jakarta Sans',Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:18px;max-width:620px;margin:0 auto;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:20px 24px;border-radius:14px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;letter-spacing:0.08em;opacity:0.92;">TRIBUTCALEND Â· COLOMBIA</div><h2 style="margin:6px 0 0;font-size:20px;line-height:1.3;">${headlineEsc}</h2></div><div style="margin:20px 0;color:#0F172A;font-size:14px;line-height:1.65;">${paragraphs.map((p) => `<p style="margin:0 0 12px;">${p.replace(/</g, '&lt;')}</p>`).join('')}</div><div style="margin:20px 0 14px;"><span style="display:inline-block;background:#4C1D95;color:#FFFFFF;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:700;">${ctaLabelEsc}</span></div><div style="padding-top:12px;border-top:1px solid #E2E8F0;font-size:11px;color:#64748B;">TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente</div></div>`;
 
       res.json({
         ok: true,
@@ -1428,7 +1449,7 @@ Devuelve JSON estricto con:
     if (!auth) {
       res.status(401).json({
         ok: false,
-        error: 'Se requiere sesión de Super Administrador para generar conocimiento con Gemini.',
+        error: 'Se requiere sesiÃ³n de Super Administrador para generar conocimiento con Gemini.',
       });
       return;
     }
@@ -1445,7 +1466,7 @@ Devuelve JSON estricto con:
       const cleanTopic =
         typeof topic === 'string' && topic.trim()
           ? topic.trim().slice(0, 300)
-          : 'Deducción del 1% por Factura Electrónica y Dependientes Art. 336-5 ET';
+          : 'DeducciÃ³n del 1% por Factura ElectrÃ³nica y Dependientes Art. 336-5 ET';
       const cleanCat =
         typeof category === 'string' &&
         ['beneficios', 'estrategias', 'disposiciones', 'patrimonio', 'deducciones'].includes(category)
@@ -1457,14 +1478,14 @@ Devuelve JSON estricto con:
       const ai = getGeminiClient();
 
       const prompt = `Eres el Director Normativo de TRIBUTCALEND Colombia (enfocado en Personas Naturales no obligadas a llevar contabilidad).
-Redacta una ficha técnica precisa y educativa para nuestra Enciclopedia Tributaria (Centro de Conocimiento) y Asistente DIDU sobre: "${cleanTopic}". No menciones "Formulario 210" ni "F210" (usa "Declaración de Renta Persona Natural").
-Categoría: ${cleanCat}. Año Gravable de referencia: ${targetYear} (UVT 2025: $49.799, UVT 2026: $52.374, Proy. UVT 2027: $55.673).
+Redacta una ficha tÃ©cnica precisa y educativa para nuestra Enciclopedia Tributaria (Centro de Conocimiento) y Asistente DIDU sobre: "${cleanTopic}". No menciones "Formulario 210" ni "F210" (usa "DeclaraciÃ³n de Renta Persona Natural").
+CategorÃ­a: ${cleanCat}. AÃ±o Gravable de referencia: ${targetYear} (UVT 2025: $49.799, UVT 2026: $52.374, Proy. UVT 2027: $55.673).
 Devuelve JSON estricto con:
-- title: título claro y profesional (máx 110 caracteres)
-- legalReference: artículos del Estatuto Tributario, leyes o decretos aplicables (máx 100 caracteres)
-- summary: explicación rigurosa, con cifras en UVT/COP, ejemplos prácticos y requisitos documentales (entre 350 y 1500 caracteres)
-- faqQuestion: pregunta frecuente clara relacionada con este tema (máx 180 caracteres)
-- faqAnswer: respuesta directa paso a paso para el Centro de Ayuda (máx 900 caracteres)`;
+- title: tÃ­tulo claro y profesional (mÃ¡x 110 caracteres)
+- legalReference: artÃ­culos del Estatuto Tributario, leyes o decretos aplicables (mÃ¡x 100 caracteres)
+- summary: explicaciÃ³n rigurosa, con cifras en UVT/COP, ejemplos prÃ¡cticos y requisitos documentales (entre 350 y 1500 caracteres)
+- faqQuestion: pregunta frecuente clara relacionada con este tema (mÃ¡x 180 caracteres)
+- faqAnswer: respuesta directa paso a paso para el Centro de Ayuda (mÃ¡x 900 caracteres)`;
 
       const aiResp = await callWithGeminiRetry(
         (m) =>
@@ -1539,18 +1560,18 @@ Devuelve JSON estricto con:
 
       const ai = getGeminiClient();
       const prompt = `Eres el editor tributario oficial de TRIBUTCALEND (Colombia).
-Genera 2 artículos periodísticos breves, rigurosos y prácticos sobre actualidad fiscal colombiana para Personas Naturales (DIAN, UVT, Renta, Ley 2388/2025, Decreto 0449/2026, Facturación Electrónica y deducciones legales) para el Año Gravable ${targetYear}.
+Genera 2 artÃ­culos periodÃ­sticos breves, rigurosos y prÃ¡cticos sobre actualidad fiscal colombiana para Personas Naturales (DIAN, UVT, Renta, Ley 2388/2025, Decreto 0449/2026, FacturaciÃ³n ElectrÃ³nica y deducciones legales) para el AÃ±o Gravable ${targetYear}.
 ${typeof focusTopic === 'string' && focusTopic.trim() ? `Tema prioritario solicitado: ${focusTopic.trim().slice(0, 300)}\n` : ''}
 ${safeKbText ? `Referencias de conocimiento TRIBUTCALEND:\n${safeKbText}\n` : ''}
 Devuelve JSON con un arreglo "articles" de 2 objetos con:
-- category: categoría corta (ej. "Actualidad DIAN", "Planeación fiscal", "Deducciones y Topes")
-- title: titular atractivo (máx. 110 caracteres)
-- dateLabel: ej. "Edición mensual ${targetYear}"
+- category: categorÃ­a corta (ej. "Actualidad DIAN", "PlaneaciÃ³n fiscal", "Deducciones y Topes")
+- title: titular atractivo (mÃ¡x. 110 caracteres)
+- dateLabel: ej. "EdiciÃ³n mensual ${targetYear}"
 - readTime: ej. "3 min lectura"
-- summary: resumen claro (máx. 240 caracteres)
-- pocketImpact: explicación directa para "¿Cómo afecta esta noticia a tu bolsillo?" (máx. 320 caracteres)
-- content: arreglo de 3 párrafos detallados y accionables para contribuyentes en Colombia
-- mediaPrompt: descripción visual fintech para portada editorial de la noticia
+- summary: resumen claro (mÃ¡x. 240 caracteres)
+- pocketImpact: explicaciÃ³n directa para "Â¿CÃ³mo afecta esta noticia a tu bolsillo?" (mÃ¡x. 320 caracteres)
+- content: arreglo de 3 pÃ¡rrafos detallados y accionables para contribuyentes en Colombia
+- mediaPrompt: descripciÃ³n visual fintech para portada editorial de la noticia
 - isPremiumOnly: booleano (uno true y otro false)`;
 
       const response = await callWithGeminiRetry(
@@ -1616,7 +1637,7 @@ Devuelve JSON con un arreglo "articles" de 2 objetos con:
     }
   });
 
-  // 5B. Estudio Creativo: Redacción de artículo individual con "Cómo afecta tu bolsillo" + prompt visual
+  // 5B. Estudio Creativo: RedacciÃ³n de artÃ­culo individual con "CÃ³mo afecta tu bolsillo" + prompt visual
   app.post('/api/ai/generate-news-article', async (req, res) => {
     try {
       const { topic, category, isPremiumOnly, knowledgeBase, preferredModel } = req.body as {
@@ -1630,7 +1651,7 @@ Devuelve JSON con un arreglo "articles" de 2 objetos con:
       const safeTopic =
         typeof topic === 'string' && topic.trim()
           ? topic.trim().slice(0, 320)
-          : 'Declaración de Renta Persona Natural AG 2025 y beneficios legales DIAN';
+          : 'DeclaraciÃ³n de Renta Persona Natural AG 2025 y beneficios legales DIAN';
 
       const safeKbText = Array.isArray(knowledgeBase)
         ? knowledgeBase
@@ -1648,10 +1669,10 @@ Devuelve JSON con un arreglo "articles" de 2 objetos con:
 
       const ai = getGeminiClient();
       const singlePrompt = `Eres el editor tributario oficial de TRIBUTCALEND.
-Redacta 1 artículo tributario profundo, actualizado y fácil de entender sobre: "${safeTopic}".
-Categoría sugerida: ${typeof category === 'string' && category.trim() ? category.trim() : 'Actualidad DIAN'}.
+Redacta 1 artÃ­culo tributario profundo, actualizado y fÃ¡cil de entender sobre: "${safeTopic}".
+CategorÃ­a sugerida: ${typeof category === 'string' && category.trim() ? category.trim() : 'Actualidad DIAN'}.
 ${safeKbText ? `Base normativa:\n${safeKbText}\n` : ''}
-Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado pocketImpact que responda exactamente "¿Cómo afecta esta noticia a tu bolsillo?", 3 a 4 párrafos detallados y un mediaPrompt visual para la portada.`;
+Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado pocketImpact que responda exactamente "Â¿CÃ³mo afecta esta noticia a tu bolsillo?", 3 a 4 pÃ¡rrafos detallados y un mediaPrompt visual para la portada.`;
       const response = await callWithGeminiRetry(
         (model) =>
           ai.models.generateContent({
@@ -1706,7 +1727,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     }
   });
 
-  // 5C. Carga local segura de portadas/videos multimedia cuando Firebase Storage no esté disponible
+  // 5C. Carga local segura de portadas/videos multimedia cuando Firebase Storage no estÃ© disponible
   app.post('/api/media/upload', (req, res) => {
     try {
       const { fileBase64, mimeType, fileName } = req.body as {
@@ -1733,7 +1754,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       }
       if (fileBase64.length === 0 || fileBase64.length > 14_000_000) {
         res.status(400).json({
-          error: 'El archivo multimedia excede el límite de 10 MB.',
+          error: 'El archivo multimedia excede el lÃ­mite de 10 MB.',
         });
         return;
       }
@@ -1766,7 +1787,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
   app.get('/api/media/:id', (req, res) => {
     const rawId = req.params.id || '';
     if (!/^[a-f0-9-]{36}\.(png|jpg|webp|mp4|webm)$/i.test(rawId)) {
-      res.status(400).json({ error: 'ID multimedia inválido.' });
+      res.status(400).json({ error: 'ID multimedia invÃ¡lido.' });
       return;
     }
     const filePath = path.join(mediaStorageDir, rawId);
@@ -1779,12 +1800,12 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       const meta = JSON.parse(metaRaw) as { mimeType?: string };
       if (meta.mimeType) res.type(meta.mimeType);
     } catch {
-      // Fallback por extensión automática de express.sendFile
+      // Fallback por extensiÃ³n automÃ¡tica de express.sendFile
     }
     res.sendFile(filePath);
   });
 
-  // 6. Verificación real de transacción Wompi Colombia vía API oficial (production + sandbox allowlist)
+  // 6. VerificaciÃ³n real de transacciÃ³n Wompi Colombia vÃ­a API oficial (production + sandbox allowlist)
   app.post('/api/wompi/verify-transaction', async (req, res) => {
     try {
       const { transactionId, expectedAmountCop } = req.body as {
@@ -1797,7 +1818,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         res.status(400).json({
           verified: false,
           status: 'INVALID_ID',
-          error: 'El ID de transacción Wompi no tiene un formato válido.',
+          error: 'El ID de transacciÃ³n Wompi no tiene un formato vÃ¡lido.',
         });
         return;
       }
@@ -1854,7 +1875,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
           status: 'NOT_FOUND',
           transactionId: cleanId,
           message:
-            'No encontramos esa transacción en Wompi todavía. Si acabas de pagar, usa el botón de confirmación por WhatsApp con tu comprobante.',
+            'No encontramos esa transacciÃ³n en Wompi todavÃ­a. Si acabas de pagar, usa el botÃ³n de confirmaciÃ³n por WhatsApp con tu comprobante.',
         });
         return;
       }
@@ -1887,12 +1908,12 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         error:
           err instanceof Error
             ? err.message
-            : 'No se pudo consultar la transacción en Wompi.',
+            : 'No se pudo consultar la transacciÃ³n en Wompi.',
       });
     }
   });
 
-  // 7. Verificación segura de enlaces oficiales Wompi (allowlist estricta checkout.wompi.co)
+  // 7. VerificaciÃ³n segura de enlaces oficiales Wompi (allowlist estricta checkout.wompi.co)
   app.post('/api/health/wompi-links', async (req, res) => {
     const body = req.body as { urls?: unknown };
     const defaultUrls = [
@@ -1912,7 +1933,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
           validatedUrls.push(parsed.toString());
         }
       } catch {
-        // omitir URL inválida
+        // omitir URL invÃ¡lida
       }
     }
 
@@ -1952,7 +1973,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     });
   });
 
-  // 8. Envío real de correos vía SMTP / Resend API / Webhook con reintentos automáticos (3 intentos)
+  // 8. EnvÃ­o real de correos vÃ­a SMTP / Resend API / Webhook con reintentos automÃ¡ticos (3 intentos)
   // Credenciales sensibles se mantienen estrictamente en memoria del servidor / process.env (nunca en Firestore ni disco plano)
   const runtimeEmailConfig: {
     provider: 'smtp' | 'resend' | 'webhook';
@@ -1985,7 +2006,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
   }
 
   function buildBrandedTributcalendEmailHtml(params: {
-    tagLabel?: '[ALERTA TRIBUTARIA]' | '[BOLETÍN]' | '[NOTICIA]' | string;
+    tagLabel?: '[ALERTA TRIBUTARIA]' | '[BOLETÃN]' | '[NOTICIA]' | string;
     subject: string;
     messageText: string;
     daysRemaining?: number;
@@ -2008,17 +2029,17 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       typeof params.daysRemaining === 'number' && Number.isFinite(params.daysRemaining)
         ? `<div style="display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;background:${params.daysRemaining <= 0 ? '#DC2626' : params.daysRemaining <= 15 ? '#D97706' : '#10B981'};color:#FFFFFF;font-size:12px;font-weight:800;">${
             params.daysRemaining < 0
-              ? `DECLARACIÓN VENCIDA (${Math.abs(params.daysRemaining)} día(s))`
+              ? `DECLARACIÃ“N VENCIDA (${Math.abs(params.daysRemaining)} dÃ­a(s))`
               : params.daysRemaining === 0
-                ? '¡HOY ES TU DÍA LÍMITE DIAN!'
-                : `Faltan ${params.daysRemaining} día(s) para tu vencimiento DIAN`
+                ? 'Â¡HOY ES TU DÃA LÃMITE DIAN!'
+                : `Faltan ${params.daysRemaining} dÃ­a(s) para tu vencimiento DIAN`
           }</div>`
         : '';
 
     return `<div style="font-family:'Segoe UI',Arial,sans-serif;background:#F8FAFC;padding:24px;">
       <div style="max-width:600px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:20px;overflow:hidden;box-shadow:0 16px 40px -18px rgba(46,16,101,0.28);">
         <div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:24px 26px;color:#FFFFFF;">
-          <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.16);font-size:11px;font-weight:800;letter-spacing:0.06em;">${tag} · TRIBUTCALEND</div>
+          <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.16);font-size:11px;font-weight:800;letter-spacing:0.06em;">${tag} Â· TRIBUTCALEND</div>
           <h2 style="margin:12px 0 0;font-size:20px;line-height:1.3;font-weight:800;color:#FFFFFF;">${safeSubject}</h2>
           ${daysPill}
         </div>
@@ -2026,12 +2047,12 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
           ${safeBody}
           <div style="margin-top:26px;text-align:center;">
             <a href="${escapeHtmlEmail(targetUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 30px;border-radius:999px;background:linear-gradient(180deg,#7C3AED 0%,#4C1D95 100%);color:#FFFFFF;text-decoration:none;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(76,29,149,0.38);border-top:1px solid rgba(255,255,255,0.45);">
-              Abrir TRIBUTCALEND en 1 clic →
+              Abrir TRIBUTCALEND en 1 clic â†’
             </a>
           </div>
         </div>
         <div style="padding:16px 26px;background:#F8FAFC;border-top:1px solid #E2E8F0;font-size:11px;color:#64748B;">
-          TRIBUTCALEND · Control y Planeación Tributaria para Personas Naturales en Colombia y en el Exterior.
+          TRIBUTCALEND Â· Control y PlaneaciÃ³n Tributaria para Personas Naturales en Colombia y en el Exterior.
         </div>
       </div>
     </div>`;
@@ -2067,7 +2088,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       return {
         configured: false as const,
         reason:
-          'Faltan credenciales SMTP (SMTP_USER y SMTP_PASS / Contraseña de Aplicación) o API Key de Resend en el panel de correo del Administrador.',
+          'Faltan credenciales SMTP (SMTP_USER y SMTP_PASS / ContraseÃ±a de AplicaciÃ³n) o API Key de Resend en el panel de correo del Administrador.',
         from: `${fromName} <${fromEmail}>`,
       };
     }
@@ -2247,14 +2268,14 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       attempts: maxAttempts,
       serverResponse:
         errors.slice(-3).join(' | ') ||
-        'Sin credenciales válidas de SMTP, Resend API ni Apps Script configuradas en el servidor.',
+        'Sin credenciales vÃ¡lidas de SMTP, Resend API ni Apps Script configuradas en el servidor.',
     };
   }
 
   app.get('/api/email/status', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     const hasSmtp = Boolean(
@@ -2280,7 +2301,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
   app.post('/api/email/config', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     const body = req.body as {
@@ -2337,7 +2358,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
   app.post('/api/email/validate', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     const body = req.body as {
@@ -2363,8 +2384,8 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
 
     const result = await sendEmailWithRetries({
       to,
-      subject: '[ALERTA TRIBUTARIA] Validación de Conexión de Correo · TRIBUTCALEND',
-      text: `¡Conexión verificada exitosamente!\n\nTu servidor de correo de TRIBUTCALEND está activo y entregando alertas reales.\nProveedor seleccionado: ${String(body.provider || runtimeEmailConfig.provider).toUpperCase()}\nFecha/Hora: ${new Date().toLocaleString('es-CO')}`,
+      subject: '[ALERTA TRIBUTARIA] ValidaciÃ³n de ConexiÃ³n de Correo Â· TRIBUTCALEND',
+      text: `Â¡ConexiÃ³n verificada exitosamente!\n\nTu servidor de correo de TRIBUTCALEND estÃ¡ activo y entregando alertas reales.\nProveedor seleccionado: ${String(body.provider || runtimeEmailConfig.provider).toUpperCase()}\nFecha/Hora: ${new Date().toLocaleString('es-CO')}`,
       tagLabel: '[ALERTA TRIBUTARIA]',
       appsScriptUrl: typeof body.webhookUrl === 'string' ? body.webhookUrl : undefined,
       resendApiKeyOverride: typeof body.resendApiKey === 'string' ? body.resendApiKey : undefined,
@@ -2384,8 +2405,8 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       alertCategory: 'admin_test',
       recipientEmail: to,
       recipientName: 'Administrador TRIBUTCALEND',
-      subject: '[ALERTA TRIBUTARIA] Validación de Conexión de Correo',
-      messageText: 'Validación técnica de conexión de correo real.',
+      subject: '[ALERTA TRIBUTARIA] ValidaciÃ³n de ConexiÃ³n de Correo',
+      messageText: 'ValidaciÃ³n tÃ©cnica de conexiÃ³n de correo real.',
       tagLabel: '[ALERTA TRIBUTARIA]',
       status: result.ok ? 'entregada' : 'error_credencial',
       lifecycleState: result.ok ? 'ENTREGADO' : 'ERROR',
@@ -2409,7 +2430,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     if (!auth) {
       res.status(401).json({
         sent: false,
-        error: 'Se requiere sesión de Super Administrador válida para probar envíos SMTP.',
+        error: 'Se requiere sesiÃ³n de Super Administrador vÃ¡lida para probar envÃ­os SMTP.',
       });
       return;
     }
@@ -2428,7 +2449,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
 
     const to = typeof body?.to === 'string' ? body.to.trim() : '';
     if (!to || !to.includes('@')) {
-      res.status(400).json({ sent: false, error: 'Ingresa un correo destino válido.' });
+      res.status(400).json({ sent: false, error: 'Ingresa un correo destino vÃ¡lido.' });
       return;
     }
 
@@ -2453,11 +2474,11 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     const subject =
       typeof body.subject === 'string' && body.subject.trim()
         ? body.subject.trim().slice(0, 180)
-        : 'Prueba real SMTP · TRIBUTCALEND Colombia';
+        : 'Prueba real SMTP Â· TRIBUTCALEND Colombia';
     const text =
       typeof body.bodyText === 'string' && body.bodyText.trim()
         ? body.bodyText.trim().slice(0, 4000)
-        : 'Este es un correo real enviado desde el Super Panel Administrativo de TRIBUTCALEND verificando la conexión SMTP/Gmail.';
+        : 'Este es un correo real enviado desde el Super Panel Administrativo de TRIBUTCALEND verificando la conexiÃ³n SMTP/Gmail.';
 
     try {
       await smtp.transporter.verify();
@@ -2466,7 +2487,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         to,
         subject,
         text,
-        html: `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">TRIBUTCALEND · VERIFICACIÓN SMTP</div><h2 style="margin:6px 0 0;font-size:18px;">${subject.replace(/</g, '&lt;')}</h2></div><p style="margin:18px 0;color:#0F172A;font-size:14px;line-height:1.6;">${text.replace(/</g, '&lt;').replace(/\n/g, '<br/>')}</p><p style="font-size:11px;color:#64748B;">TRIBUTCALEND · Plataforma Tributaria Autónoma para Personas Naturales en Colombia.</p></div>`,
+        html: `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">TRIBUTCALEND Â· VERIFICACIÃ“N SMTP</div><h2 style="margin:6px 0 0;font-size:18px;">${subject.replace(/</g, '&lt;')}</h2></div><p style="margin:18px 0;color:#0F172A;font-size:14px;line-height:1.6;">${text.replace(/</g, '&lt;').replace(/\n/g, '<br/>')}</p><p style="font-size:11px;color:#64748B;">TRIBUTCALEND Â· Plataforma Tributaria AutÃ³noma para Personas Naturales en Colombia.</p></div>`,
       });
       res.json({
         sent: true,
@@ -2482,7 +2503,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         error:
           err instanceof Error
             ? err.message
-            : 'No se pudo enviar el correo de prueba vía SMTP.',
+            : 'No se pudo enviar el correo de prueba vÃ­a SMTP.',
       });
     }
   });
@@ -2492,7 +2513,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     if (!auth) {
       res.status(401).json({
         sent: false,
-        error: 'Se requiere sesión de Super Administrador válida para enviar correos masivos o directos.',
+        error: 'Se requiere sesiÃ³n de Super Administrador vÃ¡lida para enviar correos masivos o directos.',
       });
       return;
     }
@@ -2517,7 +2538,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       : [];
 
     if (recipients.length === 0) {
-      res.status(400).json({ sent: false, error: 'Selecciona al menos un correo destinatario válido.' });
+      res.status(400).json({ sent: false, error: 'Selecciona al menos un correo destinatario vÃ¡lido.' });
       return;
     }
 
@@ -2542,13 +2563,13 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     const subject =
       typeof body.subject === 'string' && body.subject.trim()
         ? body.subject.trim().slice(0, 180)
-        : 'Notificación Oficial TRIBUTCALEND';
+        : 'NotificaciÃ³n Oficial TRIBUTCALEND';
     const text =
       typeof body.bodyText === 'string' && body.bodyText.trim()
         ? body.bodyText.trim().slice(0, 6000)
         : '';
     if (!text) {
-      res.status(400).json({ sent: false, error: 'El mensaje del correo no puede estar vacío.' });
+      res.status(400).json({ sent: false, error: 'El mensaje del correo no puede estar vacÃ­o.' });
       return;
     }
 
@@ -2561,7 +2582,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
           to,
           subject,
           text,
-          html: `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">TRIBUTCALEND · COMUNICADO OFICIAL</div><h2 style="margin:6px 0 0;font-size:18px;">${subject.replace(/</g, '&lt;')}</h2></div><div style="margin:18px 0;color:#0F172A;font-size:14px;line-height:1.6;">${text.replace(/</g, '&lt;').replace(/\n/g, '<br/>')}</div><div style="padding-top:12px;border-top:1px solid #E2E8F0;font-size:11px;color:#64748B;">TRIBUTCALEND · Gestión Tributaria Inteligente</div></div>`,
+          html: `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">TRIBUTCALEND Â· COMUNICADO OFICIAL</div><h2 style="margin:6px 0 0;font-size:18px;">${subject.replace(/</g, '&lt;')}</h2></div><div style="margin:18px 0;color:#0F172A;font-size:14px;line-height:1.6;">${text.replace(/</g, '&lt;').replace(/\n/g, '<br/>')}</div><div style="padding-top:12px;border-top:1px solid #E2E8F0;font-size:11px;color:#64748B;">TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente</div></div>`,
         });
         sentCount += 1;
       } catch (err) {
@@ -2577,7 +2598,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     });
   });
 
-  // 9. Despacho de Automatización Google Apps Script (Gmail / Recordatorios / WhatsApp Webhooks)
+  // 9. Despacho de AutomatizaciÃ³n Google Apps Script (Gmail / Recordatorios / WhatsApp Webhooks)
   const DEFAULT_APPS_SCRIPT_URL =
     'https://script.google.com/macros/s/AKfycbydktPKLOZR_KVLruSBt4gjPgAZ2PGAE8cxHGPQsuP1LBGazy97impqjZNeNaU7Hn6L9A/exec';
   const DEFAULT_APPS_SCRIPT_DEPLOYMENT_ID =
@@ -2626,7 +2647,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     if (!auth) {
       res.status(401).json({
         ok: false,
-        error: 'Se requiere sesión de Super Administrador para ejecutar webhooks de Google Apps Script.',
+        error: 'Se requiere sesiÃ³n de Super Administrador para ejecutar webhooks de Google Apps Script.',
       });
       return;
     }
@@ -2642,7 +2663,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     if (!parsedUrl) {
       res.status(400).json({
         ok: false,
-        error: 'La URL debe pertenecer a script.google.com o script.googleusercontent.com vía HTTPS.',
+        error: 'La URL debe pertenecer a script.google.com o script.googleusercontent.com vÃ­a HTTPS.',
       });
       return;
     }
@@ -2693,13 +2714,13 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     }
   });
 
-  // 9A. Prueba directa de conexión con Google Apps Script desde Super Admin
+  // 9A. Prueba directa de conexiÃ³n con Google Apps Script desde Super Admin
   app.post('/api/automation/test-apps-script', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
       res.status(401).json({
         ok: false,
-        error: 'Se requiere sesión de Super Administrador para probar el webhook de Google Apps Script.',
+        error: 'Se requiere sesiÃ³n de Super Administrador para probar el webhook de Google Apps Script.',
       });
       return;
     }
@@ -2714,7 +2735,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     if (!parsedUrl) {
       res.status(400).json({
         ok: false,
-        error: 'URL de Google Apps Script inválida. Debe usar HTTPS sobre script.google.com.',
+        error: 'URL de Google Apps Script invÃ¡lida. Debe usar HTTPS sobre script.google.com.',
       });
       return;
     }
@@ -2744,8 +2765,8 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
           eventType: 'ping_connection',
           to: targetEmail,
           recipientName: 'Super Administrador TRIBUTCALEND',
-          subject: 'TRIBUTCALEND · Verificación de Conexión Apps Script OK',
-          textBody: 'Conexión verificada correctamente entre TRIBUTCALEND y Google Apps Script.',
+          subject: 'TRIBUTCALEND Â· VerificaciÃ³n de ConexiÃ³n Apps Script OK',
+          textBody: 'ConexiÃ³n verificada correctamente entre TRIBUTCALEND y Google Apps Script.',
           dispatchedAt: new Date().toISOString(),
         }),
       });
@@ -2765,7 +2786,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         responsePreview: rawText.slice(0, 600),
         error: !ok
           ? looksLikeHtmlLogin
-            ? 'Apps Script devolvió una pantalla de acceso Google. Verifica que la implementación Web App esté publicada con acceso "Cualquier usuario" (Anyone).'
+            ? 'Apps Script devolviÃ³ una pantalla de acceso Google. Verifica que la implementaciÃ³n Web App estÃ© publicada con acceso "Cualquier usuario" (Anyone).'
             : typeof json?.error === 'string'
               ? json.error
               : `HTTP ${response.status} desde Apps Script.`
@@ -2780,7 +2801,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     }
   });
 
-  // 9B. Despacho de eventos automáticos y manuales (Correo Apps Script + SMTP respaldo)
+  // 9B. Despacho de eventos automÃ¡ticos y manuales (Correo Apps Script + SMTP respaldo)
   app.post('/api/automation/dispatch-event', async (req, res) => {
     const body = req.body as {
       scriptUrl?: unknown;
@@ -2808,13 +2829,13 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     const subject =
       typeof body.subject === 'string' && body.subject.trim()
         ? body.subject.trim().slice(0, 200)
-        : 'Notificación Oficial TRIBUTCALEND';
+        : 'NotificaciÃ³n Oficial TRIBUTCALEND';
     const textBody =
       typeof body.textBody === 'string' ? body.textBody.trim().slice(0, 8000) : '';
     const htmlBody =
       typeof body.htmlBody === 'string' && body.htmlBody.trim()
         ? body.htmlBody.trim().slice(0, 20000)
-        : `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:18px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">TRIBUTCALEND · COLOMBIA</div><h2 style="margin:6px 0 0;font-size:18px;">${subject.replace(/</g, '&lt;')}</h2></div><div style="margin:18px 0;color:#0F172A;font-size:14px;line-height:1.6;">${textBody.replace(/</g, '&lt;').replace(/\n/g, '<br/>')}</div><div style="padding-top:12px;border-top:1px solid #E2E8F0;font-size:11px;color:#64748B;">TRIBUTCALEND · Gestión Tributaria Inteligente</div></div>`;
+        : `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:18px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">TRIBUTCALEND Â· COLOMBIA</div><h2 style="margin:6px 0 0;font-size:18px;">${subject.replace(/</g, '&lt;')}</h2></div><div style="margin:18px 0;color:#0F172A;font-size:14px;line-height:1.6;">${textBody.replace(/</g, '&lt;').replace(/\n/g, '<br/>')}</div><div style="padding-top:12px;border-top:1px solid #E2E8F0;font-size:11px;color:#64748B;">TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente</div></div>`;
 
     let smtpSent = false;
     const smtp = resolveSmtpTransporter({
@@ -2896,22 +2917,22 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       responsePreview: appsScriptPreview,
       error: !ok
         ? looksLikeHtmlLogin
-          ? 'Apps Script devolvió acceso denegado/login HTML. Verifica permisos "Anyone" al implementar.'
+          ? 'Apps Script devolviÃ³ acceso denegado/login HTML. Verifica permisos "Anyone" al implementar.'
           : typeof appsScriptJson?.error === 'string'
             ? appsScriptJson.error
-            : appsScriptPreview || 'No se confirmó el envío.'
+            : appsScriptPreview || 'No se confirmÃ³ el envÃ­o.'
         : undefined,
       timestamp: new Date().toISOString(),
     });
   });
 
-  // 9C. Despacho Real Automático WhatsApp Business (Cloud API / Twilio / CallMeBot — Allowlist SSRF estricta)
+  // 9C. Despacho Real AutomÃ¡tico WhatsApp Business (Cloud API / Twilio / CallMeBot â€” Allowlist SSRF estricta)
   app.post('/api/automation/dispatch-whatsapp', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
       res.status(401).json({
         ok: false,
-        error: 'Se requiere sesión de Super Administrador válida para despachar mensajes vía API de WhatsApp.',
+        error: 'Se requiere sesiÃ³n de Super Administrador vÃ¡lida para despachar mensajes vÃ­a API de WhatsApp.',
       });
       return;
     }
@@ -2936,7 +2957,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     if (toNumber.length < 10 || toNumber.length > 15) {
       res.status(400).json({
         ok: false,
-        error: 'Número WhatsApp inválido. Usa formato colombiano o internacional (ej. 573004267449).',
+        error: 'NÃºmero WhatsApp invÃ¡lido. Usa formato colombiano o internacional (ej. 573004267449).',
       });
       return;
     }
@@ -2946,7 +2967,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         ? body.messageText.trim().slice(0, 3000)
         : '';
     if (!messageText) {
-      res.status(400).json({ ok: false, error: 'El mensaje de WhatsApp no puede estar vacío.' });
+      res.status(400).json({ ok: false, error: 'El mensaje de WhatsApp no puede estar vacÃ­o.' });
       return;
     }
 
@@ -3070,7 +3091,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
           status: resp.status,
           toNumber,
           responseJson: json,
-          error: !resp.ok ? 'Error enviando mensaje vía Twilio WhatsApp.' : undefined,
+          error: !resp.ok ? 'Error enviando mensaje vÃ­a Twilio WhatsApp.' : undefined,
         });
         return;
       }
@@ -3089,7 +3110,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         status: resp.status,
         toNumber,
         responsePreview: rawText.slice(0, 300),
-        error: !resp.ok ? 'CallMeBot devolvió un error al despachar.' : undefined,
+        error: !resp.ok ? 'CallMeBot devolviÃ³ un error al despachar.' : undefined,
       });
     } catch (err) {
       res.status(502).json({
@@ -3100,7 +3121,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     }
   });
 
-  // 10. Confirmación automática por correo de Cita con Contador Certificado
+  // 10. ConfirmaciÃ³n automÃ¡tica por correo de Cita con Contador Certificado
   app.post('/api/appointments/send-confirmation', async (req, res) => {
     const body = req.body as {
       clientName?: unknown;
@@ -3128,7 +3149,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       : body.toEmail;
     const clientEmail = typeof rawEmail === 'string' ? rawEmail.trim() : '';
     if (!clientEmail || !clientEmail.includes('@')) {
-      res.status(400).json({ ok: false, sent: false, provider: 'none', error: 'Correo de cliente inválido.' });
+      res.status(400).json({ ok: false, sent: false, provider: 'none', error: 'Correo de cliente invÃ¡lido.' });
       return;
     }
 
@@ -3136,35 +3157,35 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     const dateISO = typeof body.dateISO === 'string' ? body.dateISO.slice(0, 20) : '';
     const timeSlot = typeof body.timeSlot === 'string' ? body.timeSlot.slice(0, 40) : '';
     const modality = body.modality === 'presencial_cartagena' ? 'Presencial (Cartagena de Indias)' : 'Virtual (Google Meet / Zoom)';
-    const topic = typeof body.topic === 'string' ? body.topic.slice(0, 140) : 'Asesoría tributaria 1 a 1';
+    const topic = typeof body.topic === 'string' ? body.topic.slice(0, 140) : 'AsesorÃ­a tributaria 1 a 1';
     const confirmationCode = typeof body.confirmationCode === 'string' ? body.confirmationCode.slice(0, 30) : 'TC-CITA';
     const feeCop = typeof body.feeCop === 'number' ? body.feeCop : 75000;
     const isPaid = body.paymentStatus === 'pagada' || body.paymentMode === 'pay_now_wompi';
-    const paymentStatus = isPaid ? 'Pagada (Wompi / Confirmada)' : 'Pendiente de pago al finalizar la atención';
+    const paymentStatus = isPaid ? 'Pagada (Wompi / Confirmada)' : 'Pendiente de pago al finalizar la atenciÃ³n';
     const meetingLink = typeof body.meetingLink === 'string' ? body.meetingLink.trim().slice(0, 500) : '';
     const accountant = typeof body.assignedAccountantName === 'string' && body.assignedAccountantName.trim()
       ? body.assignedAccountantName.trim().slice(0, 120)
-      : 'Contador Público Certificado TRIBUTCALEND';
+      : 'Contador PÃºblico Certificado TRIBUTCALEND';
 
-    const subject = `Confirmación de Cita Tributaria · Código ${confirmationCode} · TRIBUTCALEND`;
+    const subject = `ConfirmaciÃ³n de Cita Tributaria Â· CÃ³digo ${confirmationCode} Â· TRIBUTCALEND`;
     const textBody = [
       `Hola ${clientName},`,
       '',
-      'Tu cita tributaria 1 a 1 en TRIBUTCALEND quedó confirmada con los siguientes datos:',
-      `• Código de confirmación: ${confirmationCode}`,
-      `• Fecha y hora: ${dateISO} a las ${timeSlot}`,
-      `• Modalidad: ${modality}`,
-      `• Profesional asignado: ${accountant}`,
-      `• Tema principal: ${topic}`,
-      `• Tarifa: $${feeCop.toLocaleString('es-CO')} COP (${paymentStatus})`,
-      meetingLink ? `• Enlace de conexión: ${meetingLink}` : '',
+      'Tu cita tributaria 1 a 1 en TRIBUTCALEND quedÃ³ confirmada con los siguientes datos:',
+      `â€¢ CÃ³digo de confirmaciÃ³n: ${confirmationCode}`,
+      `â€¢ Fecha y hora: ${dateISO} a las ${timeSlot}`,
+      `â€¢ Modalidad: ${modality}`,
+      `â€¢ Profesional asignado: ${accountant}`,
+      `â€¢ Tema principal: ${topic}`,
+      `â€¢ Tarifa: $${feeCop.toLocaleString('es-CO')} COP (${paymentStatus})`,
+      meetingLink ? `â€¢ Enlace de conexiÃ³n: ${meetingLink}` : '',
       '',
-      'Gracias por confiar en TRIBUTCALEND — Plataforma Tributaria Autónoma para Personas Naturales en Colombia.',
+      'Gracias por confiar en TRIBUTCALEND â€” Plataforma Tributaria AutÃ³noma para Personas Naturales en Colombia.',
     ]
       .filter(Boolean)
       .join('\n');
 
-    const htmlBody = `<div style="font-family:'Plus Jakarta Sans',Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;max-width:600px;margin:0 auto;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:18px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">TRIBUTCALEND · CITA CONFIRMADA</div><h2 style="margin:6px 0 0;font-size:18px;">Código ${confirmationCode}</h2></div><p style="margin:16px 0;color:#0F172A;font-size:14px;line-height:1.6;">Hola <strong>${clientName.replace(/</g, '&lt;')}</strong>, aquí tienes el detalle de tu asesoría:</p><ul style="color:#334155;font-size:13px;line-height:1.7;"><li><strong>Fecha y hora:</strong> ${dateISO} · ${timeSlot}</li><li><strong>Modalidad:</strong> ${modality}</li><li><strong>Profesional:</strong> ${accountant.replace(/</g, '&lt;')}</li><li><strong>Tema:</strong> ${topic.replace(/</g, '&lt;')}</li><li><strong>Estado de pago:</strong> $${feeCop.toLocaleString('es-CO')} COP — ${paymentStatus}</li>${meetingLink ? `<li><strong>Enlace de reunión:</strong> <a href="${meetingLink.replace(/"/g, '')}">${meetingLink.replace(/</g, '&lt;')}</a></li>` : ''}</ul><p style="font-size:11px;color:#64748B;">TRIBUTCALEND · Gestión Tributaria Inteligente</p></div>`;
+    const htmlBody = `<div style="font-family:'Plus Jakarta Sans',Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;max-width:600px;margin:0 auto;"><div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:18px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">TRIBUTCALEND Â· CITA CONFIRMADA</div><h2 style="margin:6px 0 0;font-size:18px;">CÃ³digo ${confirmationCode}</h2></div><p style="margin:16px 0;color:#0F172A;font-size:14px;line-height:1.6;">Hola <strong>${clientName.replace(/</g, '&lt;')}</strong>, aquÃ­ tienes el detalle de tu asesorÃ­a:</p><ul style="color:#334155;font-size:13px;line-height:1.7;"><li><strong>Fecha y hora:</strong> ${dateISO} Â· ${timeSlot}</li><li><strong>Modalidad:</strong> ${modality}</li><li><strong>Profesional:</strong> ${accountant.replace(/</g, '&lt;')}</li><li><strong>Tema:</strong> ${topic.replace(/</g, '&lt;')}</li><li><strong>Estado de pago:</strong> $${feeCop.toLocaleString('es-CO')} COP â€” ${paymentStatus}</li>${meetingLink ? `<li><strong>Enlace de reuniÃ³n:</strong> <a href="${meetingLink.replace(/"/g, '')}">${meetingLink.replace(/</g, '&lt;')}</a></li>` : ''}</ul><p style="font-size:11px;color:#64748B;">TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente</p></div>`;
 
     const senderOverride =
       typeof body.senderEmail === 'string' && body.senderEmail.trim()
@@ -3183,7 +3204,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
           text: textBody,
           html: htmlBody,
         });
-        res.json({ ok: true, sent: true, provider: 'smtp', channel: 'smtp', message: 'Confirmación enviada por correo electrónico.' });
+        res.json({ ok: true, sent: true, provider: 'smtp', channel: 'smtp', message: 'ConfirmaciÃ³n enviada por correo electrÃ³nico.' });
         return;
       } catch (err) {
         console.warn('SMTP appointment confirmation fallback:', err);
@@ -3236,15 +3257,15 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
             sent: true,
             provider: 'apps_script',
             channel: 'apps_script',
-            message: 'Confirmación con enlace de reunión enviada vía Google Apps Script.',
+            message: 'ConfirmaciÃ³n con enlace de reuniÃ³n enviada vÃ­a Google Apps Script.',
           });
           return;
         }
         const detailMsg = looksLikeHtmlLogin
-          ? 'Apps Script devolvió acceso de inicio de sesión Google; verifica permisos "Cualquier persona".'
+          ? 'Apps Script devolviÃ³ acceso de inicio de sesiÃ³n Google; verifica permisos "Cualquier persona".'
           : typeof json?.error === 'string'
             ? json.error
-            : 'No se pudo confirmar el envío en Apps Script.';
+            : 'No se pudo confirmar el envÃ­o en Apps Script.';
         res.json({
           ok: false,
           sent: false,
@@ -3270,7 +3291,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     });
   });
 
-  // 10B. Proxy Seguro Facturación Electrónica API Alegra (Exclusivo Super Admin)
+  // 10B. Proxy Seguro FacturaciÃ³n ElectrÃ³nica API Alegra (Exclusivo Super Admin)
   function buildAlegraHeaders(email: string, token: string): Record<string, string> {
     const basic = Buffer.from(`${email.trim()}:${token.trim()}`, 'utf8').toString('base64');
     return {
@@ -3296,7 +3317,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
   app.post('/api/alegra/test-connection', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     const { email, token } = resolveAlegraCredentials((req.body || {}) as { alegraEmail?: unknown; alegraApiToken?: unknown });
@@ -3351,7 +3372,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
   app.post('/api/alegra/create-invoice', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     const body = (req.body || {}) as {
@@ -3382,8 +3403,8 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     const clientDoc = typeof body.clientDocument === 'string' ? body.clientDocument.replace(/[^0-9A-Za-z-]/g, '').slice(0, 20) : '222222222222';
     const docTypeRaw = typeof body.clientDocumentType === 'string' ? body.clientDocumentType.toUpperCase() : 'CC';
     const alegraDocType = docTypeRaw === 'NIT' ? 'NIT' : docTypeRaw === 'CE' ? 'CE' : 'CC';
-    const clientAddress = typeof body.clientAddress === 'string' && body.clientAddress.trim() ? body.clientAddress.trim().slice(0, 150) : 'Dirección Colombia';
-    const clientCity = typeof body.clientCity === 'string' && body.clientCity.trim() ? body.clientCity.trim().slice(0, 80) : 'Bogotá';
+    const clientAddress = typeof body.clientAddress === 'string' && body.clientAddress.trim() ? body.clientAddress.trim().slice(0, 150) : 'DirecciÃ³n Colombia';
+    const clientCity = typeof body.clientCity === 'string' && body.clientCity.trim() ? body.clientCity.trim().slice(0, 80) : 'BogotÃ¡';
     const concept = typeof body.concept === 'string' && body.concept.trim() ? body.concept.trim().slice(0, 180) : 'Servicios Tributarios Digitales TRIBUTCALEND';
     const amountCop = Math.max(1000, Math.round(Number(body.amountCop) || 220000));
     const headers = buildAlegraHeaders(email, token);
@@ -3467,7 +3488,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       if (!resolvedItemId) {
         res.status(400).json({
           ok: false,
-          error: 'No existe ningún producto/servicio en tu cuenta Alegra. Crea uno en Alegra o indica el ID del Ítem.',
+          error: 'No existe ningÃºn producto/servicio en tu cuenta Alegra. Crea uno en Alegra o indica el ID del Ãtem.',
         });
         return;
       }
@@ -3493,7 +3514,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         observations:
           typeof body.observations === 'string' && body.observations.trim()
             ? body.observations.trim().slice(0, 400)
-            : 'Emitido desde TRIBUTCALEND · Gestión Tributaria Inteligente',
+            : 'Emitido desde TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente',
         ...(shouldStamp ? { stamp: { generateStamp: true } } : {}),
       };
 
@@ -3514,7 +3535,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       if (!invResp.ok || !invJson.id) {
         res.status(502).json({
           ok: false,
-          error: invJson.message || 'Alegra rechazó la creación de la factura.',
+          error: invJson.message || 'Alegra rechazÃ³ la creaciÃ³n de la factura.',
           raw: invJson,
         });
         return;
@@ -3536,7 +3557,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     } catch (err) {
       res.status(502).json({
         ok: false,
-        error: err instanceof Error ? err.message : 'Error generando factura electrónica en Alegra.',
+        error: err instanceof Error ? err.message : 'Error generando factura electrÃ³nica en Alegra.',
       });
     }
   });
@@ -3544,7 +3565,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
   app.post('/api/alegra/credit-note', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     const body = (req.body || {}) as {
@@ -3576,7 +3597,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         message?: string;
       };
       if (!origResp.ok || !orig.client?.id || !Array.isArray(orig.items) || orig.items.length === 0) {
-        res.status(404).json({ ok: false, error: orig.message || 'No se encontró la factura original en Alegra.' });
+        res.status(404).json({ ok: false, error: orig.message || 'No se encontrÃ³ la factura original en Alegra.' });
         return;
       }
       const firstItem = orig.items[0];
@@ -3594,10 +3615,10 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
               id: firstItem.id,
               price: noteAmount,
               quantity: 1,
-              description: typeof body.reason === 'string' && body.reason.trim() ? body.reason.trim() : 'Nota Crédito TRIBUTCALEND',
+              description: typeof body.reason === 'string' && body.reason.trim() ? body.reason.trim() : 'Nota CrÃ©dito TRIBUTCALEND',
             },
           ],
-          observations: typeof body.reason === 'string' ? body.reason.slice(0, 300) : 'Nota Crédito',
+          observations: typeof body.reason === 'string' ? body.reason.slice(0, 300) : 'Nota CrÃ©dito',
         }),
       });
       const cnJson = (await cnResp.json().catch(() => ({}))) as {
@@ -3608,7 +3629,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         message?: string;
       };
       if (!cnResp.ok || !cnJson.id) {
-        res.status(502).json({ ok: false, error: cnJson.message || 'No se pudo emitir la Nota Crédito en Alegra.' });
+        res.status(502).json({ ok: false, error: cnJson.message || 'No se pudo emitir la Nota CrÃ©dito en Alegra.' });
         return;
       }
       const cnNum = cnJson.numberTemplate?.fullNumber || String(cnJson.id);
@@ -3625,12 +3646,12 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     } catch (err) {
       res.status(502).json({
         ok: false,
-        error: err instanceof Error ? err.message : 'Error generando Nota Crédito en Alegra.',
+        error: err instanceof Error ? err.message : 'Error generando Nota CrÃ©dito en Alegra.',
       });
     }
   });
 
-  // 10C. Almacén persistente CRM Público (Leads Landing, Chatbot Grok, PQR, Recuperación & Cancelación Boletín)
+  // 10C. AlmacÃ©n persistente CRM PÃºblico (Leads Landing, Chatbot Grok, PQR, RecuperaciÃ³n & CancelaciÃ³n BoletÃ­n)
   const crmStoreDir = path.join(os.tmpdir(), 'tributcalend-data');
   const crmStorePath = path.join(crmStoreDir, 'store.json');
   interface StoredCrmState {
@@ -3734,7 +3755,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
     }
   }
 
-  // Leads y Evaluador Público sin Registro (Landing Page)
+  // Leads y Evaluador PÃºblico sin Registro (Landing Page)
   app.post('/api/public/leads', async (req, res) => {
     try {
       const b = (req.body || {}) as Record<string, unknown>;
@@ -3759,7 +3780,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         : 'landing_eval';
 
       if (!fullName || !email || !email.includes('@')) {
-        res.status(400).json({ ok: false, error: 'Nombre completo y correo válido son requeridos.' });
+        res.status(400).json({ ok: false, error: 'Nombre completo y correo vÃ¡lido son requeridos.' });
         return;
       }
 
@@ -3770,7 +3791,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
         email,
         phone,
         subject,
-        message: message || 'Solicitud recibida desde evaluación pública.',
+        message: message || 'Solicitud recibida desde evaluaciÃ³n pÃºblica.',
         evaluationSummary,
         appointmentDate: typeof b.appointmentDate === 'string' ? b.appointmentDate.slice(0, 30) : undefined,
         appointmentSlot: typeof b.appointmentSlot === 'string' ? b.appointmentSlot.slice(0, 40) : undefined,
@@ -3782,7 +3803,7 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
       store.leads = [record, ...store.leads].slice(0, 300);
       writeCrmStore(store);
 
-      const adminHtml = `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;max-width:600px;"><div style="background:linear-gradient(135deg,#2E1065,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">NUEVO LEAD / CONSULTA TRIBUTCALEND</div><h2 style="margin:4px 0 0;font-size:18px;">${fullName.replace(/</g, '&lt;')}</h2></div><div style="padding:16px 0;font-size:14px;color:#0F172A;"><p><strong>Correo:</strong> ${email.replace(/</g, '&lt;')}</p>${phone ? `<p><strong>WhatsApp/Tel:</strong> ${phone.replace(/</g, '&lt;')}</p>` : ''}${evaluationSummary ? `<p><strong>Evaluación previa:</strong> ${evaluationSummary.replace(/</g, '&lt;')}</p>` : ''}<p><strong>Detalle:</strong> ${record.message.replace(/</g, '&lt;')}</p></div><div style="font-size:11px;color:#64748B;">TRIBUTCALEND · Gestión Tributaria Inteligente</div></div>`;
+      const adminHtml = `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;max-width:600px;"><div style="background:linear-gradient(135deg,#2E1065,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">NUEVO LEAD / CONSULTA TRIBUTCALEND</div><h2 style="margin:4px 0 0;font-size:18px;">${fullName.replace(/</g, '&lt;')}</h2></div><div style="padding:16px 0;font-size:14px;color:#0F172A;"><p><strong>Correo:</strong> ${email.replace(/</g, '&lt;')}</p>${phone ? `<p><strong>WhatsApp/Tel:</strong> ${phone.replace(/</g, '&lt;')}</p>` : ''}${evaluationSummary ? `<p><strong>EvaluaciÃ³n previa:</strong> ${evaluationSummary.replace(/</g, '&lt;')}</p>` : ''}<p><strong>Detalle:</strong> ${record.message.replace(/</g, '&lt;')}</p></div><div style="font-size:11px;color:#64748B;">TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente</div></div>`;
 
       const adminNotified = await sendAppsScriptAlertServer({
         to: ADMIN_LOGIN_EMAIL,
@@ -3856,24 +3877,24 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
           to: ADMIN_LOGIN_EMAIL,
           subject: `Chatbot TRIBUTCALEND [${intent.toUpperCase()}]: ${userName || userEmail || 'Visitante'}`,
           textBody: `Nueva solicitud desde el Chatbot Flotante:\nTipo: ${intent.toUpperCase()}\nNombre: ${userName || 'N/A'}\nCorreo: ${userEmail || 'N/A'}\nWhatsApp: ${userPhone || 'N/A'}\nMensaje: ${question}`,
-          htmlBody: `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;"><div style="background:linear-gradient(135deg,#2E1065,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><strong>CHATBOT TRIBUTCALEND · ${intent.toUpperCase()}</strong></div><p><strong>Usuario:</strong> ${userName || 'Visitante'}</p><p><strong>Correo:</strong> ${userEmail || 'N/A'}</p><p><strong>Teléfono/WhatsApp:</strong> ${userPhone || 'N/A'}</p><p><strong>Mensaje:</strong> ${question.replace(/</g, '&lt;')}</p><p style="font-size:11px;color:#64748B;">TRIBUTCALEND · Gestión Tributaria Inteligente</p></div>`,
+          htmlBody: `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;"><div style="background:linear-gradient(135deg,#2E1065,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><strong>CHATBOT TRIBUTCALEND Â· ${intent.toUpperCase()}</strong></div><p><strong>Usuario:</strong> ${userName || 'Visitante'}</p><p><strong>Correo:</strong> ${userEmail || 'N/A'}</p><p><strong>TelÃ©fono/WhatsApp:</strong> ${userPhone || 'N/A'}</p><p><strong>Mensaje:</strong> ${question.replace(/</g, '&lt;')}</p><p style="font-size:11px;color:#64748B;">TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente</p></div>`,
           eventType: `chatbot_${intent}`,
         });
 
         replyText =
           intent === 'pqr'
-            ? 'Tu PQR ha sido radicada exitosamente en el buzón del equipo TRIBUTCALEND y notificada al instante. Te responderemos al correo o WhatsApp registrado.'
+            ? 'Tu PQR ha sido radicada exitosamente en el buzÃ³n del equipo TRIBUTCALEND y notificada al instante. Te responderemos al correo o WhatsApp registrado.'
             : intent === 'cita'
-              ? 'Tu solicitud de cita con Contador Certificado quedó registrada y enviada a nuestro equipo. Pronto recibirás confirmación de disponibilidad.'
-              : '¡Gracias! Hemos guardado tus datos y nuestra asesoría revisará tu caso de inmediato.';
+              ? 'Tu solicitud de cita con Contador Certificado quedÃ³ registrada y enviada a nuestro equipo. Pronto recibirÃ¡s confirmaciÃ³n de disponibilidad.'
+              : 'Â¡Gracias! Hemos guardado tus datos y nuestra asesorÃ­a revisarÃ¡ tu caso de inmediato.';
       } else if (question) {
         if (getGeminiApiKey()) {
           try {
             const ai = getGeminiClient();
-            const prompt = `Eres el Asistente Conversacional Rápido de TRIBUTCALEND Colombia (cercano, cálido, conciso, español de Colombia).
+            const prompt = `Eres el Asistente Conversacional RÃ¡pido de TRIBUTCALEND Colombia (cercano, cÃ¡lido, conciso, espaÃ±ol de Colombia).
 Reglas:
-- Habla solo de tributación colombiana Personas Naturales (Declaración de Renta Persona Natural, UVT 2026 = $52.374 / sanción mínima 10 UVT = $523.740 exacto y $524.000 redondeado; UVT 2027 Proy. = $55.673 / sanción $556.730 exacto y $557.000 redondeado), planes TRIBUTCALEND (Prueba 7 Días Gratis 100% Premium, Mensual $5.000 COP, Anual $50.000 COP, Cita Contador $75.000 COP) y soporte.
-- Responde en máximo 4 líneas claras sin tecnicismos innecesarios. Si preguntan por agendar cita o dejar PQR, invítalos a usar las pestañas "Agendar Cita" o "Dejar PQR" aquí mismo.
+- Habla solo de tributaciÃ³n colombiana Personas Naturales (DeclaraciÃ³n de Renta Persona Natural, UVT 2026 = $52.374 / sanciÃ³n mÃ­nima 10 UVT = $523.740 exacto y $524.000 redondeado; UVT 2027 Proy. = $55.673 / sanciÃ³n $556.730 exacto y $557.000 redondeado), planes TRIBUTCALEND (Prueba 7 DÃ­as Gratis 100% Premium, Mensual $5.000 COP, Anual $50.000 COP, Cita Contador $75.000 COP) y soporte.
+- Responde en mÃ¡ximo 4 lÃ­neas claras sin tecnicismos innecesarios. Si preguntan por agendar cita o dejar PQR, invÃ­talos a usar las pestaÃ±as "Agendar Cita" o "Dejar PQR" aquÃ­ mismo.
 Pregunta del usuario: ${question}`;
             const resp = await callWithGeminiRetry((m) =>
               ai.models.generateContent({ model: m, contents: prompt })
@@ -3887,7 +3908,7 @@ Pregunta del usuario: ${question}`;
 
         if (!replyText) {
           replyText =
-            'En TRIBUTCALEND te ayudamos a controlar tu Declaración de Renta Persona Natural, calcular tus topes en UVT 2026 ($52.374 COP · Sanción mínima $524.000 COP) y organizar tus soportes. Puedes activar la Prueba 7 Días 100% Premium o agendar una cita aquí mismo.';
+            'En TRIBUTCALEND te ayudamos a controlar tu DeclaraciÃ³n de Renta Persona Natural, calcular tus topes en UVT 2026 ($52.374 COP Â· SanciÃ³n mÃ­nima $524.000 COP) y organizar tus soportes. Puedes activar la Prueba 7 DÃ­as 100% Premium o agendar una cita aquÃ­ mismo.';
         }
 
         const store = readCrmStore();
@@ -3915,7 +3936,7 @@ Pregunta del usuario: ${question}`;
     }
   });
 
-  // Recuperación de Contraseña vía Apps Script (HTML anti-spam de lujo)
+  // RecuperaciÃ³n de ContraseÃ±a vÃ­a Apps Script (HTML anti-spam de lujo)
   app.post('/api/public/password-recovery', async (req, res) => {
     try {
       const { email, scriptUrl, secretToken, appOrigin } = (req.body || {}) as {
@@ -3926,7 +3947,7 @@ Pregunta del usuario: ${question}`;
       };
       const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase().slice(0, 254) : '';
       if (!cleanEmail || !cleanEmail.includes('@')) {
-        res.status(400).json({ ok: false, error: 'Ingresa un correo electrónico válido.' });
+        res.status(400).json({ ok: false, error: 'Ingresa un correo electrÃ³nico vÃ¡lido.' });
         return;
       }
 
@@ -3937,22 +3958,22 @@ Pregunta del usuario: ${question}`;
         '<div style="max-width:580px;margin:0 auto;border:1px solid #E5E7EB;border-radius:16px;overflow:hidden;">',
         '<div style="background:linear-gradient(135deg,#2E1065,#4C1D95,#6D28D9);padding:22px 24px;color:#FFFFFF;">',
         '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;">SEGURIDAD TRIBUTCALEND</div>',
-        '<h1 style="margin:6px 0 0;font-size:20px;">Restablecimiento de Contraseña</h1>',
+        '<h1 style="margin:6px 0 0;font-size:20px;">Restablecimiento de ContraseÃ±a</h1>',
         '</div>',
         '<div style="padding:24px;background:#FFFFFF;color:#111827;font-size:14px;line-height:1.65;">',
         '<p>Hola,</p>',
-        '<p>Recibimos una solicitud para restablecer la contraseña de tu cuenta en <strong>TRIBUTCALEND</strong>.</p>',
-        `<div style="margin:22px 0;"><a href="${resetLink}" style="display:inline-block;padding:12px 22px;background:#4F1D96;color:#FFFFFF;text-decoration:none;border-radius:12px;font-weight:700;">Restablecer mi contraseña ahora</a></div>`,
+        '<p>Recibimos una solicitud para restablecer la contraseÃ±a de tu cuenta en <strong>TRIBUTCALEND</strong>.</p>',
+        `<div style="margin:22px 0;"><a href="${resetLink}" style="display:inline-block;padding:12px 22px;background:#4F1D96;color:#FFFFFF;text-decoration:none;border-radius:12px;font-weight:700;">Restablecer mi contraseÃ±a ahora</a></div>`,
         '<p style="font-size:12px;color:#6B7280;">Si no solicitaste este cambio, puedes ignorar este mensaje con total tranquilidad.</p>',
         '</div>',
-        '<div style="padding:14px 24px;background:#F5F3FF;border-top:1px solid #E5E7EB;font-size:11px;color:#4F1D96;font-weight:600;">TRIBUTCALEND · Gestión Tributaria Inteligente</div>',
+        '<div style="padding:14px 24px;background:#F5F3FF;border-top:1px solid #E5E7EB;font-size:11px;color:#4F1D96;font-weight:600;">TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente</div>',
         '</div></div>',
       ].join('');
 
       const sent = await sendAppsScriptAlertServer({
         to: cleanEmail,
-        subject: 'Recuperación de Contraseña · TRIBUTCALEND',
-        textBody: `Hola, usa este enlace seguro para restablecer tu contraseña en TRIBUTCALEND: ${resetLink}`,
+        subject: 'RecuperaciÃ³n de ContraseÃ±a Â· TRIBUTCALEND',
+        textBody: `Hola, usa este enlace seguro para restablecer tu contraseÃ±a en TRIBUTCALEND: ${resetLink}`,
         htmlBody,
         eventType: 'password_recovery',
         scriptUrl: typeof scriptUrl === 'string' ? scriptUrl : undefined,
@@ -3963,20 +3984,20 @@ Pregunta del usuario: ${question}`;
         ok: true,
         sentViaAppsScript: sent,
         hasDirectResetLink: resetLink.includes('oobCode=') || resetLink.includes('firebaseapp'),
-        message: 'Si tu correo está registrado, hemos enviado las instrucciones seguras a tu bandeja de entrada.',
+        message: 'Si tu correo estÃ¡ registrado, hemos enviado las instrucciones seguras a tu bandeja de entrada.',
       });
     } catch (err) {
-      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Error procesando recuperación.' });
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Error procesando recuperaciÃ³n.' });
     }
   });
 
-  // Desuscripción de Boletines en 1 Clic (?unsubscribe=1) -> Notifica Usuario + Admin
+  // DesuscripciÃ³n de Boletines en 1 Clic (?unsubscribe=1) -> Notifica Usuario + Admin
   app.all('/api/public/unsubscribe', async (req, res) => {
     const rawEmail = req.method === 'GET' ? req.query.email : (req.body as { email?: unknown })?.email;
     const rawReason = req.method === 'GET' ? req.query.reason : (req.body as { reason?: unknown })?.reason;
     const cleanEmail = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase().slice(0, 254) : '';
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      res.status(400).json({ ok: false, error: 'Correo inválido para cancelar suscripción.' });
+      res.status(400).json({ ok: false, error: 'Correo invÃ¡lido para cancelar suscripciÃ³n.' });
       return;
     }
 
@@ -3985,7 +4006,7 @@ Pregunta del usuario: ${question}`;
       {
         id: `unsub_${Date.now()}`,
         email: cleanEmail,
-        reason: typeof rawReason === 'string' ? rawReason.slice(0, 300) : 'Cancelación voluntaria 1-clic',
+        reason: typeof rawReason === 'string' ? rawReason.slice(0, 300) : 'CancelaciÃ³n voluntaria 1-clic',
         createdAtIso: new Date().toISOString(),
       },
       ...store.unsubscribes,
@@ -3995,16 +4016,16 @@ Pregunta del usuario: ${question}`;
     await Promise.allSettled([
       sendAppsScriptAlertServer({
         to: cleanEmail,
-        subject: 'Confirmación de baja de boletines · TRIBUTCALEND',
-        textBody: `Hola, confirmamos que ${cleanEmail} fue retirado de los boletines informativos automáticos de TRIBUTCALEND. Tus alertas críticas DIAN pueden reactivarse en cualquier momento desde Configuración.`,
-        htmlBody: `<div style="font-family:Arial,sans-serif;padding:24px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:16px;"><h2 style="color:#4F1D96;">Baja de boletines confirmada</h2><p>El correo <strong>${cleanEmail.replace(/</g, '&lt;')}</strong> ha sido dado de baja del boletín informativo de TRIBUTCALEND.</p><p style="font-size:11px;color:#6B7280;">TRIBUTCALEND · Gestión Tributaria Inteligente</p></div>`,
+        subject: 'ConfirmaciÃ³n de baja de boletines Â· TRIBUTCALEND',
+        textBody: `Hola, confirmamos que ${cleanEmail} fue retirado de los boletines informativos automÃ¡ticos de TRIBUTCALEND. Tus alertas crÃ­ticas DIAN pueden reactivarse en cualquier momento desde ConfiguraciÃ³n.`,
+        htmlBody: `<div style="font-family:Arial,sans-serif;padding:24px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:16px;"><h2 style="color:#4F1D96;">Baja de boletines confirmada</h2><p>El correo <strong>${cleanEmail.replace(/</g, '&lt;')}</strong> ha sido dado de baja del boletÃ­n informativo de TRIBUTCALEND.</p><p style="font-size:11px;color:#6B7280;">TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente</p></div>`,
         eventType: 'newsletter_unsubscribe_user',
       }),
       sendAppsScriptAlertServer({
         to: ADMIN_LOGIN_EMAIL,
-        subject: `Baja de Boletín: ${cleanEmail}`,
-        textBody: `El usuario ${cleanEmail} canceló la suscripción al boletín informativo (${typeof rawReason === 'string' ? rawReason : '1-clic'}).`,
-        htmlBody: `<div style="font-family:Arial,sans-serif;padding:20px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;"><strong>Usuario desuscrito del boletín:</strong> ${cleanEmail.replace(/</g, '&lt;')}<br/><span style="font-size:11px;color:#6B7280;">TRIBUTCALEND · Gestión Tributaria Inteligente</span></div>`,
+        subject: `Baja de BoletÃ­n: ${cleanEmail}`,
+        textBody: `El usuario ${cleanEmail} cancelÃ³ la suscripciÃ³n al boletÃ­n informativo (${typeof rawReason === 'string' ? rawReason : '1-clic'}).`,
+        htmlBody: `<div style="font-family:Arial,sans-serif;padding:20px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;"><strong>Usuario desuscrito del boletÃ­n:</strong> ${cleanEmail.replace(/</g, '&lt;')}<br/><span style="font-size:11px;color:#6B7280;">TRIBUTCALEND Â· GestiÃ³n Tributaria Inteligente</span></div>`,
         eventType: 'newsletter_unsubscribe_admin',
       }),
     ]);
@@ -4012,7 +4033,7 @@ Pregunta del usuario: ${question}`;
     res.json({ ok: true, unsubscribedEmail: cleanEmail });
   });
 
-  // Buzón CRM Admin (Leads Landing, Chatbot, PQR y Desuscripciones)
+  // BuzÃ³n CRM Admin (Leads Landing, Chatbot, PQR y Desuscripciones)
   app.get('/api/admin/crm-inbox', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
@@ -4054,7 +4075,7 @@ Pregunta del usuario: ${question}`;
   app.post('/api/ai/extract-pdf-knowledge', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     try {
@@ -4071,7 +4092,7 @@ Pregunta del usuario: ${question}`;
 
       const parts: Array<Record<string, unknown>> = [
         {
-          text: `Eres el Director Normativo de TRIBUTCALEND Colombia. Analiza el documento "${safeName}" y extrae de 1 a 3 fichas técnicas de conocimiento normativo estructurado para alimentar al Asistente DIDU (PhD en Derecho Tributario Colombiano).
+          text: `Eres el Director Normativo de TRIBUTCALEND Colombia. Analiza el documento "${safeName}" y extrae de 1 a 3 fichas tÃ©cnicas de conocimiento normativo estructurado para alimentar al Asistente DIDU (PhD en Derecho Tributario Colombiano).
 Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "beneficios"|"estrategias"|"disposiciones"|"patrimonio"|"deducciones", "legalReference": "...", "summary": "..." } ] }.`,
         },
       ];
@@ -4086,7 +4107,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
       } else if (typeof rawText === 'string' && rawText.trim()) {
         parts.push({ text: `Contenido textual del documento:\n${rawText.slice(0, 28000)}` });
       } else {
-        res.status(400).json({ ok: false, error: 'Adjunta un PDF o texto normativo válido.' });
+        res.status(400).json({ ok: false, error: 'Adjunta un PDF o texto normativo vÃ¡lido.' });
         return;
       }
 
@@ -4155,7 +4176,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
       expertModel: 'gemini-2.5-pro',
       grokModel: 'grok-3-mini',
       masterPrompt:
-        'Eres DIDU IA, el asistente tributario conversacional insignia de TRIBUTCALEND para Personas Naturales no obligadas a llevar contabilidad en Colombia. Habla en un tono cálido, cercano, empático y sumamente claro en español colombiano, citando normas del Estatuto Tributario (E.T.) y topes en UVT/COP. Nunca menciones "Formulario 210", "F210" ni marcas externas o proveedores de modelos.',
+        'Eres DIDU IA, el asistente tributario conversacional insignia de TRIBUTCALEND para Personas Naturales no obligadas a llevar contabilidad en Colombia. Habla en un tono cÃ¡lido, cercano, empÃ¡tico y sumamente claro en espaÃ±ol colombiano, citando normas del Estatuto Tributario (E.T.) y topes en UVT/COP. Nunca menciones "Formulario 210", "F210" ni marcas externas o proveedores de modelos.',
       pdfGuideName: '',
       pdfGuideText: '',
       pdfGuideSummary: '',
@@ -4195,7 +4216,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.get('/api/admin/ai-engines', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     const vault = readAiVault();
@@ -4220,7 +4241,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.post('/api/admin/ai-engines', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     const body = (req.body || {}) as {
@@ -4266,15 +4287,15 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
               role: 'user',
               parts: [
                 { inlineData: { mimeType: 'application/pdf', data: body.pdfFileBase64 } },
-                { text: 'Extrae y resume de manera estructurada todas las reglas, cifras en UVT/COP, fechas, artículos y lineamientos tributarios de este PDF para alimentar al asistente DIDU IA (máximo 12.000 caracteres). Responde en JSON: {"summary":"resumen breve en 2 líneas","guideText":"reglas detalladas"}' },
+                { text: 'Extrae y resume de manera estructurada todas las reglas, cifras en UVT/COP, fechas, artÃ­culos y lineamientos tributarios de este PDF para alimentar al asistente DIDU IA (mÃ¡ximo 12.000 caracteres). Responde en JSON: {"summary":"resumen breve en 2 lÃ­neas","guideText":"reglas detalladas"}' },
               ],
             },
           ],
           config: { responseMimeType: 'application/json' },
         });
         const parsed = JSON.parse((extractResp.text || '{}').trim()) as { summary?: string; guideText?: string };
-        next.pdfGuideName = typeof body.pdfGuideName === 'string' ? body.pdfGuideName.slice(0, 120) : 'Guía Tributaria PDF';
-        next.pdfGuideSummary = (parsed.summary || 'Guía tributaria oficial procesada correctamente.').slice(0, 500);
+        next.pdfGuideName = typeof body.pdfGuideName === 'string' ? body.pdfGuideName.slice(0, 120) : 'GuÃ­a Tributaria PDF';
+        next.pdfGuideSummary = (parsed.summary || 'GuÃ­a tributaria oficial procesada correctamente.').slice(0, 500);
         next.pdfGuideText = (parsed.guideText || parsed.summary || '').slice(0, 18000);
       } catch (err) {
         console.warn('Error extrayendo PDF para DIDU IA:', err);
@@ -4349,7 +4370,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
             )
             .map(
               (d) =>
-                `### ${d.title.slice(0, 140)} (${d.year || 'Vigente'} · ${d.category || 'guia_anual'}):\n${d.content.slice(0, 2400)}`
+                `### ${d.title.slice(0, 140)} (${d.year || 'Vigente'} Â· ${d.category || 'guia_anual'}):\n${d.content.slice(0, 2400)}`
             )
             .join('\n\n')
         : '';
@@ -4375,30 +4396,30 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
       const minSanUvt = Number(liveTaxCfg.minSanctionUvt) || 10;
       const minSanCop = Math.round((minSanUvt * uvtFiling) / 1000) * 1000;
       const fmtCop = (n: number) => `$${Math.round(n).toLocaleString('es-CO')} COP`;
-      const liveUvtPromptBlock = `PARÁMETROS OFICIALES VIGENTES CONFIGURADOS EN TRIBUTCALEND (USA ESTAS CIFRAS EXACTAS SIEMPRE):
-- Año de Presentación / Calendario DIAN: ${filingY} (UVT ${filingY}: ${fmtCop(uvtFiling)})
-- Año Gravable a Declarar (AG): ${taxableY} (UVT ${taxableY}: ${fmtCop(uvtTaxable)})
+      const liveUvtPromptBlock = `PARÃMETROS OFICIALES VIGENTES CONFIGURADOS EN TRIBUTCALEND (USA ESTAS CIFRAS EXACTAS SIEMPRE):
+- AÃ±o de PresentaciÃ³n / Calendario DIAN: ${filingY} (UVT ${filingY}: ${fmtCop(uvtFiling)})
+- AÃ±o Gravable a Declarar (AG): ${taxableY} (UVT ${taxableY}: ${fmtCop(uvtTaxable)})
 - Tope Patrimonio Bruto AG ${taxableY}: ${tPatUvt.toLocaleString('es-CO')} UVT = ${fmtCop(tPatUvt * uvtTaxable)}
 - Tope Ingresos Brutos AG ${taxableY}: ${tIngUvt.toLocaleString('es-CO')} UVT = ${fmtCop(tIngUvt * uvtTaxable)}
-- Tope Consumos Tarjeta de Crédito AG ${taxableY}: ${tTarUvt.toLocaleString('es-CO')} UVT = ${fmtCop(tTarUvt * uvtTaxable)}
+- Tope Consumos Tarjeta de CrÃ©dito AG ${taxableY}: ${tTarUvt.toLocaleString('es-CO')} UVT = ${fmtCop(tTarUvt * uvtTaxable)}
 - Tope Compras y Consumos Totales AG ${taxableY}: ${tComUvt.toLocaleString('es-CO')} UVT = ${fmtCop(tComUvt * uvtTaxable)}
 - Tope Consignaciones Bancarias e Inversiones AG ${taxableY}: ${tConUvt.toLocaleString('es-CO')} UVT = ${fmtCop(tConUvt * uvtTaxable)}
-- Sanción Mínima Legal Art. 639 E.T. (${filingY}): ${minSanUvt} UVT = ${fmtCop(minSanCop)} (redondeada al múltiplo de mil más cercano).`;
+- SanciÃ³n MÃ­nima Legal Art. 639 E.T. (${filingY}): ${minSanUvt} UVT = ${fmtCop(minSanCop)} (redondeada al mÃºltiplo de mil mÃ¡s cercano).`;
 
       const systemPrompt = [
         activeMasterPrompt,
         liveUvtPromptBlock,
-        'IDENTIDAD Y TONO OBLIGATORIO: Eres DIDU IA, el asistente tributario inteligente de TRIBUTCALEND con avatar de pulpo morado, experto exclusivo en Personas Naturales (residentes en Colombia y colombianos en el exterior) no obligadas a llevar contabilidad. Habla siempre en español colombiano cálido, cercano, profesional y sumamente claro.',
-        'PROTOCOLO CONVERSACIONAL DE 4 PASOS: (1) Saluda cordialmente por el nombre del contribuyente cuando inicie una consulta; (2) Identifica su ocupación y fuentes de ingreso (salario, honorarios, arriendos, pensión, inversiones, comercio) para construir su perfil tributario y distinguir con claridad qué gastos son deducibles legalmente y cuáles NO son deducibles; (3) Responde directamente su necesidad con estructura impecable (párrafos bien redactados, **conceptos clave en negrita**, viñetas ordenadas, cifras exactas en $COP, UVT y %, y citas reales del Estatuto Tributario); (4) Cierra cordialmente ofreciendo el siguiente paso o recordando que si desea acompañamiento humano puede hablar con un Contador Público con más de 6 años de experiencia.',
-        'PROHIBICIONES ESTRICTAS DE TERMINOLOGÍA: JAMÁS menciones "Formulario 210", "F210", "especialista" ni "DIDUCONTADOR". Usa siempre "Declaración de Renta" o "Declaración de Renta Persona Natural", y refiere siempre al profesional humano como "Contador Público con más de 6 años de experiencia".',
+        'IDENTIDAD Y TONO OBLIGATORIO: Eres DIDU IA, el asistente tributario inteligente de TRIBUTCALEND con avatar de pulpo morado, experto exclusivo en Personas Naturales (residentes en Colombia y colombianos en el exterior) no obligadas a llevar contabilidad. Habla siempre en espaÃ±ol colombiano cÃ¡lido, cercano, profesional y sumamente claro.',
+        'PROTOCOLO CONVERSACIONAL DE 4 PASOS: (1) Saluda cordialmente por el nombre del contribuyente cuando inicie una consulta; (2) Identifica su ocupaciÃ³n y fuentes de ingreso (salario, honorarios, arriendos, pensiÃ³n, inversiones, comercio) para construir su perfil tributario y distinguir con claridad quÃ© gastos son deducibles legalmente y cuÃ¡les NO son deducibles; (3) Responde directamente su necesidad con estructura impecable (pÃ¡rrafos bien redactados, **conceptos clave en negrita**, viÃ±etas ordenadas, cifras exactas en $COP, UVT y %, y citas reales del Estatuto Tributario); (4) Cierra cordialmente ofreciendo el siguiente paso o recordando que si desea acompaÃ±amiento humano puede hablar con un Contador PÃºblico con mÃ¡s de 6 aÃ±os de experiencia.',
+        'PROHIBICIONES ESTRICTAS DE TERMINOLOGÃA: JAMÃS menciones "Formulario 210", "F210", "especialista" ni "DIDUCONTADOR". Usa siempre "DeclaraciÃ³n de Renta" o "DeclaraciÃ³n de Renta Persona Natural", y refiere siempre al profesional humano como "Contador PÃºblico con mÃ¡s de 6 aÃ±os de experiencia".',
         modeResolved === 'expert'
-          ? 'MODO EXPERTO TRIBUTARIO ACTIVO: Entrega análisis normativo riguroso y bien estructurado, citando artículos específicos del Estatuto Tributario (Arts. 10, 119, 126-1, 126-4, 206, 241, 336, 336-5, 387, 639, 640, 641 E.T., Ley 2277/2022, Ley 2388/2025, Decreto 0449/2026), cálculos comparativos en UVT/COP, clasificación entre beneficios dentro del 40%/1.340 UVT vs fuera del 40% (dependientes 72 UVT y 1% factura electrónica), y soportes documentales.'
-          : 'MODO RÁPIDO ACTIVO: Responde con calidez, estructura visual impecable (párrafos claros + viñetas con cifras en $COP y UVT), diferenciando lo deducible de lo no deducible sin rodeos.',
-        vault.pdfGuideText ? `GUÍA OFICIAL CARGADA POR TRIBUTCALEND (${vault.pdfGuideName}):\n${vault.pdfGuideText.slice(0, 10000)}` : '',
-        safeTrainingDocsText ? `DOCUMENTOS NORMATIVOS Y GUÍAS DE ENTRENAMIENTO ACTIVAS (PRIORIDAD ALTA):\n${safeTrainingDocsText}` : '',
+          ? 'MODO EXPERTO TRIBUTARIO ACTIVO: Entrega anÃ¡lisis normativo riguroso y bien estructurado, citando artÃ­culos especÃ­ficos del Estatuto Tributario (Arts. 10, 119, 126-1, 126-4, 206, 241, 336, 336-5, 387, 639, 640, 641 E.T., Ley 2277/2022, Ley 2388/2025, Decreto 0449/2026), cÃ¡lculos comparativos en UVT/COP, clasificaciÃ³n entre beneficios dentro del 40%/1.340 UVT vs fuera del 40% (dependientes 72 UVT y 1% factura electrÃ³nica), y soportes documentales.'
+          : 'MODO RÃPIDO ACTIVO: Responde con calidez, estructura visual impecable (pÃ¡rrafos claros + viÃ±etas con cifras en $COP y UVT), diferenciando lo deducible de lo no deducible sin rodeos.',
+        vault.pdfGuideText ? `GUÃA OFICIAL CARGADA POR TRIBUTCALEND (${vault.pdfGuideName}):\n${vault.pdfGuideText.slice(0, 10000)}` : '',
+        safeTrainingDocsText ? `DOCUMENTOS NORMATIVOS Y GUÃAS DE ENTRENAMIENTO ACTIVAS (PRIORIDAD ALTA):\n${safeTrainingDocsText}` : '',
         safeKbText ? `ENCICLOPEDIA TRIBUTARIA ACTIVA:\n${safeKbText}` : '',
         `PERFIL DEL CONTRIBUYENTE: ${typeof profileContext === 'object' && profileContext !== null ? JSON.stringify(profileContext).slice(0, 1500) : '{}'}`,
-        'IMPORTANTE: Nunca menciones marcas de proveedores de IA externos. Identifícate únicamente como DIDU IA de TRIBUTCALEND. Devuelve JSON estricto con { "reply": string, "normRefs": string[], "savingsTip": string, "supportDoc": string, "followUpSuggestions": string[] }.',
+        'IMPORTANTE: Nunca menciones marcas de proveedores de IA externos. IdentifÃ­cate Ãºnicamente como DIDU IA de TRIBUTCALEND. Devuelve JSON estricto con { "reply": string, "normRefs": string[], "savingsTip": string, "supportDoc": string, "followUpSuggestions": string[] }.',
       ]
         .filter(Boolean)
         .join('\n\n');
@@ -4452,7 +4473,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
             }
           }
         } catch (grokErr) {
-          console.warn('Fallo temporal en motor secundario, aplicando respaldo automático:', grokErr);
+          console.warn('Fallo temporal en motor secundario, aplicando respaldo automÃ¡tico:', grokErr);
         }
       }
 
@@ -4508,7 +4529,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     }
   });
 
-  // 13. PQRS con radicado automático y Solicitud de Contacto
+  // 13. PQRS con radicado automÃ¡tico y Solicitud de Contacto
   const pqrsStorePath = path.join(crmStoreDir, 'pqrs.json');
   interface StoredPqrsItem {
     id: string;
@@ -4562,12 +4583,12 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
       const subject = typeof b.subject === 'string' && b.subject.trim()
         ? b.subject.trim().slice(0, 160)
         : kind === 'pqrs'
-          ? 'Radicación PQRS TRIBUTCALEND'
+          ? 'RadicaciÃ³n PQRS TRIBUTCALEND'
           : 'Solicitud de Contacto Preferido';
       const message = typeof b.message === 'string' ? b.message.trim().slice(0, 2500) : '';
 
       if (!fullName || !email || !email.includes('@') || !message) {
-        res.status(400).json({ ok: false, error: 'Nombre, correo electrónico válido y descripción son obligatorios.' });
+        res.status(400).json({ ok: false, error: 'Nombre, correo electrÃ³nico vÃ¡lido y descripciÃ³n son obligatorios.' });
         return;
       }
 
@@ -4593,9 +4614,9 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
 
       await sendAppsScriptAlertServer({
         to: ADMIN_LOGIN_EMAIL,
-        subject: `[${radicado}] ${subject} — ${fullName}`,
+        subject: `[${radicado}] ${subject} â€” ${fullName}`,
         textBody: `Radicado: ${radicado}\nTipo: ${kind.toUpperCase()}\nCanal preferido: ${channel}\nNombre: ${fullName}\nCorreo: ${email}\nWhatsApp/Tel: ${phone || 'N/A'}\nDetalle:\n${message}`,
-        htmlBody: `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;max-width:600px;"><div style="background:linear-gradient(135deg,#2E1065,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">BUZÓN OFICIAL · ${radicado}</div><h2 style="margin:4px 0 0;font-size:18px;">${subject.replace(/</g, '&lt;')}</h2></div><div style="padding:16px 0;font-size:14px;color:#0F172A;"><p><strong>Solicitante:</strong> ${fullName.replace(/</g, '&lt;')} (${email.replace(/</g, '&lt;')})</p><p><strong>Canal preferido:</strong> ${channel}</p>${phone ? `<p><strong>Teléfono/WhatsApp:</strong> ${phone.replace(/</g, '&lt;')}</p>` : ''}<p><strong>Mensaje:</strong> ${message.replace(/</g, '&lt;')}</p></div><div style="font-size:11px;color:#64748B;">TRIBUTCALEND · Atención al Cliente</div></div>`,
+        htmlBody: `<div style="font-family:Arial,sans-serif;background:#FFFFFF;padding:24px;border:1px solid #E2E8F0;border-radius:16px;max-width:600px;"><div style="background:linear-gradient(135deg,#2E1065,#6D28D9);padding:16px 20px;border-radius:12px;color:#FFFFFF;"><div style="font-size:11px;font-weight:700;">BUZÃ“N OFICIAL Â· ${radicado}</div><h2 style="margin:4px 0 0;font-size:18px;">${subject.replace(/</g, '&lt;')}</h2></div><div style="padding:16px 0;font-size:14px;color:#0F172A;"><p><strong>Solicitante:</strong> ${fullName.replace(/</g, '&lt;')} (${email.replace(/</g, '&lt;')})</p><p><strong>Canal preferido:</strong> ${channel}</p>${phone ? `<p><strong>TelÃ©fono/WhatsApp:</strong> ${phone.replace(/</g, '&lt;')}</p>` : ''}<p><strong>Mensaje:</strong> ${message.replace(/</g, '&lt;')}</p></div><div style="font-size:11px;color:#64748B;">TRIBUTCALEND Â· AtenciÃ³n al Cliente</div></div>`,
         eventType: 'pqrs_radicado',
       });
 
@@ -4608,7 +4629,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.get('/api/admin/pqrs', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     res.json({ ok: true, items: readPqrsStore() });
@@ -4617,7 +4638,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.patch('/api/admin/pqrs', async (req, res) => {
     const auth = await verifyAdminRequest(req.headers.authorization);
     if (!auth) {
-      res.status(401).json({ ok: false, error: 'Se requiere sesión de Super Administrador.' });
+      res.status(401).json({ ok: false, error: 'Se requiere sesiÃ³n de Super Administrador.' });
       return;
     }
     const { id, status, adminReply } = (req.body || {}) as {
@@ -4663,7 +4684,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
         delivered: 0,
         attempted: 0,
         detail:
-          'Sin suscripción Push registrada en este dispositivo todavía. Haz clic en "Activar Alertas en este Dispositivo".',
+          'Sin suscripciÃ³n Push registrada en este dispositivo todavÃ­a. Haz clic en "Activar Alertas en este Dispositivo".',
       };
     }
 
@@ -4859,7 +4880,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
       ? params.subject
       : `${tagLabel} ${params.subject}`;
 
-    // 1. EMAIL REAL CON 3 REINTENTOS AUTOMÁTICOS (SMTP / Resend API / Webhook)
+    // 1. EMAIL REAL CON 3 REINTENTOS AUTOMÃTICOS (SMTP / Resend API / Webhook)
     if (params.channels.includes('email')) {
       if (!recEmail || !recEmail.includes('@')) {
         const entry: ServerOmnichannelDeliveryLog = {
@@ -4879,7 +4900,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
           provider: runtimeEmailConfig.provider,
           scheduledForISO: params.scheduledForISO,
           executedAtISO,
-          detail: 'El destinatario no tiene un correo electrónico válido configurado.',
+          detail: 'El destinatario no tiene un correo electrÃ³nico vÃ¡lido configurado.',
         };
         appendDeliveryLog(entry);
         logs.push(entry);
@@ -4930,13 +4951,13 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
             attempts: emailResult.attempts,
             provider: 'retry_watchdog',
             executedAtISO: new Date().toISOString(),
-            detail: `Se agotaron los 3 reintentos automáticos hacia ${recEmail}: ${emailResult.serverResponse}`,
+            detail: `Se agotaron los 3 reintentos automÃ¡ticos hacia ${recEmail}: ${emailResult.serverResponse}`,
           });
         }
       }
     }
 
-    // 2. WHATSAPP (Modo Manual Cola wa.me por defecto OR Modo Automático Meta WABA API)
+    // 2. WHATSAPP (Modo Manual Cola wa.me por defecto OR Modo AutomÃ¡tico Meta WABA API)
     if (params.channels.includes('whatsapp')) {
       const targetPhone = normalizedPhone || '573004267449';
       const phoneDisplay = targetPhone.startsWith('57')
@@ -5021,7 +5042,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
             executedAtISO,
             detail: ok
               ? `Mensaje WABA real entregado a +${targetPhone} (ID: ${json.messages?.[0]?.id}).`
-              : `Meta WABA error (${resp.status}): ${json.error?.message || 'Token/ID inválido.'} — agregado automáticamente a Cola Manual WhatsApp.`,
+              : `Meta WABA error (${resp.status}): ${json.error?.message || 'Token/ID invÃ¡lido.'} â€” agregado automÃ¡ticamente a Cola Manual WhatsApp.`,
             waUrl,
           };
           appendDeliveryLog(entry);
@@ -5052,7 +5073,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
             provider: 'meta_waba_cloud_api',
             scheduledForISO: params.scheduledForISO,
             executedAtISO,
-            detail: `Error de red Meta WABA (${err instanceof Error ? err.message : 'red'}) — movido a Cola Manual WhatsApp.`,
+            detail: `Error de red Meta WABA (${err instanceof Error ? err.message : 'red'}) â€” movido a Cola Manual WhatsApp.`,
             waUrl,
           };
           appendDeliveryLog(entry);
@@ -5084,7 +5105,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
           provider: 'cola_manual_whatsapp_wame',
           scheduledForISO: params.scheduledForISO,
           executedAtISO,
-          detail: `Encolado en Cola Manual WhatsApp (+${targetPhone}) listo para envío en 1 clic con wa.me.`,
+          detail: `Encolado en Cola Manual WhatsApp (+${targetPhone}) listo para envÃ­o en 1 clic con wa.me.`,
           waUrl,
         };
         appendDeliveryLog(entry);
@@ -5125,7 +5146,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
       logs.push(entry);
     }
 
-    // 4. IN-APP BELL (Campanita en tiempo real persistida en buzón del servidor)
+    // 4. IN-APP BELL (Campanita en tiempo real persistida en buzÃ³n del servidor)
     if (params.channels.includes('in_app')) {
       pushServerInAppAlert({
         uid: params.recipient.uid,
@@ -5173,7 +5194,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.post('/api/push/subscribe', async (req, res) => {
     const verified = await verifyFirebaseUserToken(req.headers.authorization);
     if (!verified) {
-      res.status(401).json({ ok: false, error: 'Inicia sesión para registrar alertas Push en este dispositivo.' });
+      res.status(401).json({ ok: false, error: 'Inicia sesiÃ³n para registrar alertas Push en este dispositivo.' });
       return;
     }
 
@@ -5187,7 +5208,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
 
     const sub = body.subscription;
     if (!sub || typeof sub.endpoint !== 'string' || !sub.endpoint.startsWith('https://')) {
-      res.status(400).json({ ok: false, error: 'Suscripción Web Push inválida.' });
+      res.status(400).json({ ok: false, error: 'SuscripciÃ³n Web Push invÃ¡lida.' });
       return;
     }
 
@@ -5218,18 +5239,18 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.post('/api/push/test-self', async (req, res) => {
     const verified = await verifyFirebaseUserToken(req.headers.authorization);
     if (!verified) {
-      res.status(401).json({ ok: false, error: 'Autenticación requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n requerida.' });
       return;
     }
     const body = req.body as { title?: unknown; body?: unknown };
     const result = await sendWebPushToRecipient({
       uid: verified.uid,
       email: verified.email,
-      title: typeof body.title === 'string' && body.title.trim() ? body.title.trim().slice(0, 140) : 'TRIBUTCALEND · Prueba Push Real',
+      title: typeof body.title === 'string' && body.title.trim() ? body.title.trim().slice(0, 140) : 'TRIBUTCALEND Â· Prueba Push Real',
       body:
         typeof body.body === 'string' && body.body.trim()
           ? body.body.trim().slice(0, 240)
-          : 'Notificación Push real recibida correctamente desde el servidor de TRIBUTCALEND.',
+          : 'NotificaciÃ³n Push real recibida correctamente desde el servidor de TRIBUTCALEND.',
       category: 'admin_test',
     });
     res.json({ ok: result.delivered > 0, ...result });
@@ -5238,7 +5259,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.post('/api/alerts/dispatch-custom', async (req, res) => {
     const verified = await verifyFirebaseUserToken(req.headers.authorization);
     if (!verified) {
-      res.status(401).json({ ok: false, error: 'Autenticación requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n requerida.' });
       return;
     }
     const body = req.body as {
@@ -5278,7 +5299,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
         phone: typeof body.whatsapp === 'string' ? body.whatsapp : undefined,
         name: typeof body.fullName === 'string' ? body.fullName : undefined,
       },
-      subject: `TRIBUTCALEND · Alerta Personalizada: ${label}`,
+      subject: `TRIBUTCALEND Â· Alerta Personalizada: ${label}`,
       messageText: message,
       wabaPhoneNumberId: typeof body.wabaPhoneNumberId === 'string' ? body.wabaPhoneNumberId : undefined,
       appsScriptUrl: typeof body.appsScriptUrl === 'string' ? body.appsScriptUrl : undefined,
@@ -5351,7 +5372,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
           status: verifyResp.status,
           error:
             verifyJson.error?.message ||
-            'Meta Graph API rechazó las credenciales WABA (verifica el Access Token y el Phone Number ID).',
+            'Meta Graph API rechazÃ³ las credenciales WABA (verifica el Access Token y el Phone Number ID).',
         });
         return;
       }
@@ -5380,7 +5401,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
                 body:
                   typeof body.testMessage === 'string' && body.testMessage.trim()
                     ? body.testMessage.trim().slice(0, 1200)
-                    : 'TRIBUTCALEND · Prueba real de conexión Meta WhatsApp Business Cloud API exitosa.',
+                    : 'TRIBUTCALEND Â· Prueba real de conexiÃ³n Meta WhatsApp Business Cloud API exitosa.',
               },
             }),
           }
@@ -5446,7 +5467,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     const subject =
       typeof body.subject === 'string' && body.subject.trim()
         ? body.subject.trim().slice(0, 160)
-        : 'TRIBUTCALEND · Alerta Tributaria en Ambiente Real';
+        : 'TRIBUTCALEND Â· Alerta Tributaria en Ambiente Real';
     const messageText =
       typeof body.messageText === 'string' && body.messageText.trim()
         ? body.messageText.trim().slice(0, 2500)
@@ -5561,7 +5582,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
           provider: ch === 'email' ? runtimeEmailConfig.provider : ch === 'whatsapp' ? (whatsappManualMode ? 'cola_manual_whatsapp_wame' : 'meta_waba_cloud_api') : ch === 'push' ? 'web_push_vapid' : 'tributcalend_bell',
           scheduledForISO,
           executedAtISO: new Date().toISOString(),
-          detail: `Programada para despacho automático exacto el ${new Date(scheduledForISO).toLocaleString('es-CO')}.`,
+          detail: `Programada para despacho automÃ¡tico exacto el ${new Date(scheduledForISO).toLocaleString('es-CO')}.`,
         });
       }
     }
@@ -5597,7 +5618,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
       jobId,
       scheduledForISO,
       delaySeconds: Math.round(delayMs / 1000),
-      message: `Alerta real programada con éxito. Se disparará automáticamente en ${Math.round(delayMs / 1000)} segundos.`,
+      message: `Alerta real programada con Ã©xito. Se dispararÃ¡ automÃ¡ticamente en ${Math.round(delayMs / 1000)} segundos.`,
     });
   });
 
@@ -5609,7 +5630,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.post('/api/public/tax-config', async (req, res) => {
     const admin = await verifyAdminRequest(req.headers.authorization);
     if (!admin) {
-      res.status(401).json({ ok: false, error: 'Autenticación de Super Administrador requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n de Super Administrador requerida.' });
       return;
     }
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
@@ -5642,7 +5663,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.get('/api/automation/whatsapp-queue', async (req, res) => {
     const admin = await verifyAdminRequest(req.headers.authorization);
     if (!admin) {
-      res.status(401).json({ ok: false, error: 'Autenticación de Super Administrador requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n de Super Administrador requerida.' });
       return;
     }
     const list = readManualWhatsappQueue().slice().reverse();
@@ -5652,7 +5673,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.post('/api/automation/whatsapp-queue', async (req, res) => {
     const admin = await verifyAdminRequest(req.headers.authorization);
     if (!admin) {
-      res.status(401).json({ ok: false, error: 'Autenticación de Super Administrador requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n de Super Administrador requerida.' });
       return;
     }
     const body = req.body as Record<string, unknown>;
@@ -5686,11 +5707,11 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     res.json({ ok: true, item });
   });
 
-  // Buzón de Alertas In-App (Campanita en Tiempo Real sincronizada desde servidor)
+  // BuzÃ³n de Alertas In-App (Campanita en Tiempo Real sincronizada desde servidor)
   app.get('/api/alerts/in-app', async (req, res) => {
     const verified = await verifyFirebaseUserToken(req.headers.authorization);
     if (!verified) {
-      res.status(401).json({ ok: false, error: 'Autenticación requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n requerida.' });
       return;
     }
     const emailLower = verified.email.toLowerCase();
@@ -5704,7 +5725,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.patch('/api/alerts/in-app/:id', async (req, res) => {
     const verified = await verifyFirebaseUserToken(req.headers.authorization);
     if (!verified) {
-      res.status(401).json({ ok: false, error: 'Autenticación requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n requerida.' });
       return;
     }
     const id = String(req.params.id || '').trim();
@@ -5714,7 +5735,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
       (a) => a.id === id && (a.uid === verified.uid || a.email.toLowerCase() === emailLower)
     );
     if (idx < 0) {
-      res.status(404).json({ ok: false, error: 'Notificación no encontrada.' });
+      res.status(404).json({ ok: false, error: 'NotificaciÃ³n no encontrada.' });
       return;
     }
     all[idx] = { ...all[idx], read: true };
@@ -5722,11 +5743,11 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     res.json({ ok: true, item: all[idx] });
   });
 
-  // Reintento manual de entregas fallidas (Autocuración Admin)
+  // Reintento manual de entregas fallidas (AutocuraciÃ³n Admin)
   app.post('/api/automation/retry-delivery', async (req, res) => {
     const admin = await verifyAdminRequest(req.headers.authorization);
     if (!admin) {
-      res.status(401).json({ ok: false, error: 'Autenticación de Super Administrador requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n de Super Administrador requerida.' });
       return;
     }
     const logId = String((req.body as { logId?: unknown })?.logId || '').trim();
@@ -5745,7 +5766,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
         subject: target.subject,
         text:
           target.messageText ||
-          `Reenvío automático de alerta tributaria TRIBUTCALEND.\n\nAsunto: ${target.subject}`,
+          `ReenvÃ­o automÃ¡tico de alerta tributaria TRIBUTCALEND.\n\nAsunto: ${target.subject}`,
         tagLabel: target.tagLabel || '[ALERTA TRIBUTARIA]',
         appsScriptUrl: runtimeAutomationSettings.appsScriptUrl || undefined,
       });
@@ -5788,7 +5809,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     res.status(400).json({ ok: false, error: 'Solo los canales de Correo y Push admiten reintento directo.' });
   });
 
-  // Configuración de Proveedores de Inicio de Sesión Social (Google, Microsoft/Hotmail/Outlook, Facebook)
+  // ConfiguraciÃ³n de Proveedores de Inicio de SesiÃ³n Social (Google, Microsoft/Hotmail/Outlook, Facebook)
   interface PublicSocialAuthConfig {
     googleEnabled: boolean;
     microsoftEnabled: boolean;
@@ -5852,7 +5873,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.post('/api/admin/social-auth-config', async (req, res) => {
     const admin = await verifyAdminRequest(req.headers.authorization);
     if (!admin) {
-      res.status(401).json({ ok: false, error: 'Autenticación de Super Administrador requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n de Super Administrador requerida.' });
       return;
     }
     const body = req.body as Record<string, unknown>;
@@ -5882,7 +5903,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.patch('/api/automation/whatsapp-queue/:id', async (req, res) => {
     const admin = await verifyAdminRequest(req.headers.authorization);
     if (!admin) {
-      res.status(401).json({ ok: false, error: 'Autenticación de Super Administrador requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n de Super Administrador requerida.' });
       return;
     }
     const id = String(req.params.id || '').trim();
@@ -5902,7 +5923,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     res.json({ ok: true, item: items[idx] });
   });
 
-  // Motor Cron Diario de Alertas Automáticas (EXCLUSIVO Usuarios Premium y Prueba 7 Días)
+  // Motor Cron Diario de Alertas AutomÃ¡ticas (EXCLUSIVO Usuarios Premium y Prueba 7 DÃ­as)
   interface EnrolledDeadlineSubscriber {
     uid: string;
     email: string;
@@ -6016,7 +6037,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.get('/api/automation/settings', async (req, res) => {
     const admin = await verifyAdminRequest(req.headers.authorization);
     if (!admin) {
-      res.status(401).json({ ok: false, error: 'Autenticación de Super Administrador requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n de Super Administrador requerida.' });
       return;
     }
     const { wabaAccessToken, ...safeSettings } = runtimeAutomationSettings;
@@ -6034,7 +6055,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.post('/api/automation/settings', async (req, res) => {
     const admin = await verifyAdminRequest(req.headers.authorization);
     if (!admin) {
-      res.status(401).json({ ok: false, error: 'Solo el Super Administrador puede actualizar el motor automático.' });
+      res.status(401).json({ ok: false, error: 'Solo el Super Administrador puede actualizar el motor automÃ¡tico.' });
       return;
     }
     const body = (req.body || {}) as Record<string, unknown>;
@@ -6086,31 +6107,31 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
       return {
         shouldSend: true,
         bucketKey: `overdue-${todayStr}`,
-        label: `ALERTA CRÍTICA VENCIDA (${Math.abs(daysRemaining)} día(s) de atraso)`,
+        label: `ALERTA CRÃTICA VENCIDA (${Math.abs(daysRemaining)} dÃ­a(s) de atraso)`,
       };
     }
     if (daysRemaining === 0 && ct.d0) {
       return {
         shouldSend: true,
         bucketKey: `day0-${todayStr}-b${hourBlock}`,
-        label: '¡HOY VENCE TU DECLARACIÓN DE RENTA DIAN! (4 alertas/día)',
+        label: 'Â¡HOY VENCE TU DECLARACIÃ“N DE RENTA DIAN! (4 alertas/dÃ­a)',
       };
     }
     if (daysRemaining > 0 && daysRemaining <= 30 && daysRemaining % 5 === 0 && ct.d30) {
-      return { shouldSend: true, bucketKey: `d30-${daysRemaining}-${todayStr}`, label: `Faltan ${daysRemaining} días (cadencia 6/mes)` };
+      return { shouldSend: true, bucketKey: `d30-${daysRemaining}-${todayStr}`, label: `Faltan ${daysRemaining} dÃ­as (cadencia 6/mes)` };
     }
     if (daysRemaining <= 60 && daysRemaining > 30 && daysRemaining % 7 === 0 && ct.d60) {
-      return { shouldSend: true, bucketKey: `d60-${daysRemaining}-${todayStr}`, label: `Faltan ${daysRemaining} días (cadencia 4/mes)` };
+      return { shouldSend: true, bucketKey: `d60-${daysRemaining}-${todayStr}`, label: `Faltan ${daysRemaining} dÃ­as (cadencia 4/mes)` };
     }
     if (daysRemaining <= 90 && daysRemaining > 60 && daysRemaining % 10 === 0 && ct.d90) {
-      return { shouldSend: true, bucketKey: `d90-${daysRemaining}-${todayStr}`, label: `Faltan ${daysRemaining} días (cadencia 3/mes)` };
+      return { shouldSend: true, bucketKey: `d90-${daysRemaining}-${todayStr}`, label: `Faltan ${daysRemaining} dÃ­as (cadencia 3/mes)` };
     }
     if (
       (daysRemaining === 120 && ct.d120) ||
       (daysRemaining === 150 && ct.d150) ||
       (daysRemaining === 180 && ct.d180)
     ) {
-      return { shouldSend: true, bucketKey: `d${daysRemaining}-${todayStr}`, label: `Faltan ${daysRemaining} días (cadencia 1/mes)` };
+      return { shouldSend: true, bucketKey: `d${daysRemaining}-${todayStr}`, label: `Faltan ${daysRemaining} dÃ­as (cadencia 1/mes)` };
     }
     return { shouldSend: false, bucketKey: '', label: '' };
   }
@@ -6161,16 +6182,16 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
 
       const subject =
         daysRemaining < 0
-          ? `[ALERTA TRIBUTARIA] Declaración de Renta VENCIDA (${Math.abs(daysRemaining)} día(s))`
+          ? `[ALERTA TRIBUTARIA] DeclaraciÃ³n de Renta VENCIDA (${Math.abs(daysRemaining)} dÃ­a(s))`
           : daysRemaining === 0
-            ? `[ALERTA TRIBUTARIA] ¡HOY vence tu Declaración de Renta ante la DIAN!`
-            : `[ALERTA TRIBUTARIA] Faltan ${daysRemaining} días para tu vencimiento DIAN (${sub.deadlineISO})`;
+            ? `[ALERTA TRIBUTARIA] Â¡HOY vence tu DeclaraciÃ³n de Renta ante la DIAN!`
+            : `[ALERTA TRIBUTARIA] Faltan ${daysRemaining} dÃ­as para tu vencimiento DIAN (${sub.deadlineISO})`;
 
       const messageText = `Hola ${sub.fullName},\n\n${
         daysRemaining < 0
-          ? `Tu fecha límite de Declaración de Renta (${sub.deadlineISO}) ya venció hace ${Math.abs(daysRemaining)} día(s) y aún no registras el PDF presentado. Evita que aumenten los intereses moratorios y presenta hoy mismo.`
-          : `Recuerda que tu fecha límite oficial DIAN es el ${sub.deadlineISO} (${daysRemaining === 0 ? 'HOY' : `faltan ${daysRemaining} días`}). Ingresa a TRIBUTCALEND para revisar tus soportes, tu checklist y evitar la sanción mínima.`
-      }\n\nPlan activo: ${sub.subscriptionTier === 'trial_7d' ? 'Prueba Gratuita 7 Días' : 'Premium VIP'}.`;
+          ? `Tu fecha lÃ­mite de DeclaraciÃ³n de Renta (${sub.deadlineISO}) ya venciÃ³ hace ${Math.abs(daysRemaining)} dÃ­a(s) y aÃºn no registras el PDF presentado. Evita que aumenten los intereses moratorios y presenta hoy mismo.`
+          : `Recuerda que tu fecha lÃ­mite oficial DIAN es el ${sub.deadlineISO} (${daysRemaining === 0 ? 'HOY' : `faltan ${daysRemaining} dÃ­as`}). Ingresa a TRIBUTCALEND para revisar tus soportes, tu checklist y evitar la sanciÃ³n mÃ­nima.`
+      }\n\nPlan activo: ${sub.subscriptionTier === 'trial_7d' ? 'Prueba Gratuita 7 DÃ­as' : 'Premium VIP'}.`;
 
       await dispatchSingleOmnichannelRecipient({
         jobId: `cron-${Date.now()}`,
@@ -6207,12 +6228,12 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     };
   }
 
-  // Sincronización del vencimiento del usuario autenticado hacia el Cron del servidor
+  // SincronizaciÃ³n del vencimiento del usuario autenticado hacia el Cron del servidor
   app.post('/api/automation/sync-subscriber', async (req, res) => {
     const authUser = await verifyFirebaseUserToken(req.headers.authorization);
     const admin = authUser ? null : await verifyAdminRequest(req.headers.authorization);
     if (!authUser && !admin) {
-      res.status(401).json({ ok: false, error: 'Autenticación requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n requerida.' });
       return;
     }
     const body = req.body as Record<string, unknown>;
@@ -6256,7 +6277,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     res.json({ ok: true, ...summary });
   });
 
-  // Ejecutar ciclo automático del cron cada 30 minutos en segundo plano
+  // Ejecutar ciclo automÃ¡tico del cron cada 30 minutos en segundo plano
   const cronInterval = setInterval(() => {
     void runDailyAutomaticAlertsCycle(false).catch((err) => {
       console.warn('Cron diario alertas warning:', err);
@@ -6267,7 +6288,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
   app.get('/api/automation/delivery-logs', async (req, res) => {
     const admin = await verifyAdminRequest(req.headers.authorization);
     if (!admin) {
-      res.status(401).json({ ok: false, error: 'Autenticación de Super Administrador requerida.' });
+      res.status(401).json({ ok: false, error: 'AutenticaciÃ³n de Super Administrador requerida.' });
       return;
     }
     const pushSubs = readPushSubscriptions();
@@ -6302,7 +6323,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     });
   });
 
-  // 11. Diagnóstico integral del servidor para el Super Admin
+  // 11. DiagnÃ³stico integral del servidor para el Super Admin
   app.get('/api/automation/health-diagnostics', (_req, res) => {
     const smtpConfigured = Boolean(
       (process.env.SMTP_USER || '').trim() && (process.env.SMTP_PASS || '').trim()
@@ -6368,3 +6389,4 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
 }
 
 void startServer();
+
