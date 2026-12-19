@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
@@ -600,6 +601,7 @@ export function AuthPage({
             : providerKind === 'microsoft'
               ? createMicrosoftProvider(resolvedMsTenant)
               : facebookProvider;
+      if (Capacitor.isNativePlatform()) { throw new Error('En la app Android ingresa con tu correo electrónico y contraseña (el acceso con Google nativo se habilita con la firma de Google Play).'); }
       const credential = await signInWithPopup(auth, provider);
       await ensureUserProfile(credential.user);
       onAuthenticated();

@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { signInWithPopup } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -2256,6 +2257,7 @@ export function SuperAdminPanel({
   const handleLinkGoogleCloudSync = async () => {
     setLinkingGoogle(true);
     try {
+      if (Capacitor.isNativePlatform()) { throw new Error('En la app Android usa correo y contraseña.'); }
       const res = await signInWithPopup(auth, googleProvider);
       setFirebaseConnectedUid(res.user.uid);
       await loadAllAdminCollections();

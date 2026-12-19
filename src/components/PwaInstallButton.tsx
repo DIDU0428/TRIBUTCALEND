@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Laptop, Share, Smartphone, X } from 'lucide-react';
 
@@ -65,6 +66,7 @@ interface PwaInstallButtonProps {
 }
 
 export function PwaInstallButton({ compact = false, className = '' }: PwaInstallButtonProps) {
+  if (Capacitor.isNativePlatform()) return null;
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
     cachedDeferredPrompt
   );

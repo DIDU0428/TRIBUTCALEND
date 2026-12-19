@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useEffect, useState, type FormEvent } from 'react';
 import { signInWithPopup, signOut } from 'firebase/auth';
 import {
@@ -144,6 +145,7 @@ export function AdminAccessModal({
     setErrorMsg(null);
     setGoogleBusy(true);
     try {
+      if (Capacitor.isNativePlatform()) { throw new Error('En la app Android ingresa como administrador con correo y contraseña.'); }
       const cred = await signInWithPopup(auth, googleProvider);
       const signedEmail = (cred.user.email || '').toLowerCase();
       if (signedEmail !== ADMIN_EMAIL.toLowerCase() || !cred.user.emailVerified) {
