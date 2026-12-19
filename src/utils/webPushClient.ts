@@ -1,4 +1,6 @@
 import { auth, syncUserPushStatusToFirestore } from '../config/firebase';
+import { syncFcmTokenForUser } from './fcmClient';
+import { playNotificationChime } from './soundEngine';
 
 export interface DevicePushStatus {
   supported: boolean;
@@ -202,29 +204,40 @@ export async function requestAndEnableDevicePush(userMeta: {
     console.warn('Web Push subscription sync warning:', err);
   }
 
+  // Register FCM token in Firestore users/{uid}/fcmTokens/{tokenId} + server.ts
+  let fcmSynced = false;
+  try {
+    const fcmRes = await syncFcmTokenForUser(userMeta);
+    fcmSynced = fcmRes.ok;
+  } catch {
+    // non-fatal; Web Push VAPID stays active
+  }
+
   // Send immediate confirmation push/local notification so user verifies it on this device
+  playNotificationChime();
   await showLocalDevicePushNotification({
     title: 'TRIBUTCALEND · Alertas Activadas en este Dispositivo',
     body: 'Recibirás recordatorios oficiales y tus alertas personalizadas en tiempo real aquí, en tu correo y en WhatsApp.',
     tag: 'tributcalend-push-welcome',
-    url: '/',
+    url: '/?section=vencimientos',
   });
 
   const status = await getDevicePushStatus();
   if (userMeta.uid && userMeta.uid !== 'admin-self') {
     void syncUserPushStatusToFirestore(userMeta.uid, {
       pushPermissionStatus: 'granted',
-      pushSubscribed: subscribedToServer || status.subscribed,
+      pushSubscribed: subscribedToServer || fcmSynced || status.subscribed,
       pushDeviceLabel: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 120) : '',
       pushEndpoint: status.endpoint,
     });
   }
   return {
     ok: true,
-    subscribedToServer,
-    message: subscribedToServer
-      ? '¡Alertas Push activadas y sincronizadas en este dispositivo!'
-      : '¡Alertas nativas del navegador activadas en este dispositivo!',
+    subscribedToServer: subscribedToServer || fcmSynced,
+    message:
+      subscribedToServer || fcmSynced
+        ? '¡Alertas Push + FCM activadas y sincronizadas en este dispositivo!'
+        : '¡Alertas nativas del navegador activadas en este dispositivo!',
     status,
   };
 }
@@ -243,11 +256,11 @@ export async function showLocalDevicePushNotification(params: {
     if (registration) {
       await registration.showNotification(params.title, {
         body: params.body,
-        icon: '/icon.svg',
-        badge: '/icon.svg',
+        icon: '/icons/icon-192x192.png',
+        badge: '/icons/icon-192x192.png',
         tag: params.tag || `tributcalend-${Date.now()}`,
         requireInteraction: true,
-        data: { url: params.url || '/' },
+        data: { url: params.url || '/?section=vencimientos' },
       });
       return true;
     }
@@ -258,7 +271,7 @@ export async function showLocalDevicePushNotification(params: {
   try {
     new Notification(params.title, {
       body: params.body,
-      icon: '/icon.svg',
+      icon: '/icons/icon-192x192.png',
       tag: params.tag || `tributcalend-${Date.now()}`,
     });
     return true;

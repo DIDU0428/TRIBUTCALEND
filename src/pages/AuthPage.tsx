@@ -45,6 +45,7 @@ import {
 } from 'recharts';
 import {
   auth,
+  createAppleProvider,
   createMicrosoftProvider,
   DEFAULT_APP_GLOBAL_CONFIG,
   ensureUserProfile,
@@ -67,6 +68,7 @@ import { AdminAccessModal } from '../components/AdminAccessModal';
 import { NewsModal } from '../components/NewsModal';
 import { LiquidSphereClock } from '../components/LiquidSphereClock';
 import { CustomFloatingChatbot } from '../components/CustomFloatingChatbot';
+import { PwaInstallButton } from '../components/PwaInstallButton';
 import flagshipHeroCrystal from '../assets/images/flagship_hero_crystal_1797183979836.jpg';
 import type {
   AppGlobalConfig,
@@ -194,7 +196,7 @@ export function AuthPage({
     msg: string;
   } | null>(null);
   const [submittingMethod, setSubmittingMethod] = useState<
-    'google' | 'microsoft' | 'facebook' | 'email' | null
+    'google' | 'apple' | 'microsoft' | 'facebook' | 'email' | null
   >(null);
   const authLockRef = useRef(false);
   const authCardRef = useRef<HTMLDivElement>(null);
@@ -210,6 +212,7 @@ export function AuthPage({
   } | null>(null);
   const [liveSocialAuth, setLiveSocialAuth] = useState<{
     googleEnabled?: boolean;
+    appleEnabled?: boolean;
     microsoftEnabled?: boolean;
     microsoftTenantId?: string;
     facebookEnabled?: boolean;
@@ -242,6 +245,7 @@ export function AuthPage({
         (
           d: {
             googleEnabled?: boolean;
+            appleEnabled?: boolean;
             microsoftEnabled?: boolean;
             microsoftTenantId?: string;
             facebookEnabled?: boolean;
@@ -255,13 +259,16 @@ export function AuthPage({
 
   const enabledGoogle =
     liveSocialAuth?.googleEnabled ?? appConfig.socialAuthConfig?.googleEnabled ?? true;
+  const enabledApple =
+    liveSocialAuth?.appleEnabled ?? appConfig.socialAuthConfig?.appleEnabled ?? true;
   const enabledMicrosoft =
-    liveSocialAuth?.microsoftEnabled ?? appConfig.socialAuthConfig?.microsoftEnabled ?? false;
+    liveSocialAuth?.microsoftEnabled ?? appConfig.socialAuthConfig?.microsoftEnabled ?? true;
   const enabledFacebook =
-    liveSocialAuth?.facebookEnabled ?? appConfig.socialAuthConfig?.facebookEnabled ?? false;
+    liveSocialAuth?.facebookEnabled ?? appConfig.socialAuthConfig?.facebookEnabled ?? true;
   const resolvedMsTenant =
     liveSocialAuth?.microsoftTenantId || appConfig.socialAuthConfig?.microsoftTenantId || 'common';
-  const hasAnySocialProvider = enabledGoogle || enabledMicrosoft || enabledFacebook;
+  const hasAnySocialProvider =
+    enabledGoogle || enabledApple || enabledMicrosoft || enabledFacebook;
 
   // Contador Oficial de Temporada de Declaraciones DIAN (100% dinámico + reinicio automático anual)
   const declarationSeason = useMemo(() => {
@@ -568,7 +575,7 @@ export function AuthPage({
   };
 
   const handleOAuthProviderLogin = async (
-    providerKind: 'google' | 'microsoft' | 'facebook'
+    providerKind: 'google' | 'apple' | 'microsoft' | 'facebook'
   ) => {
     if (authLockRef.current || isAuthBusy) return;
     setErrorMsg(null);
@@ -588,9 +595,11 @@ export function AuthPage({
       const provider =
         providerKind === 'google'
           ? googleProvider
-          : providerKind === 'microsoft'
-            ? createMicrosoftProvider(resolvedMsTenant)
-            : facebookProvider;
+          : providerKind === 'apple'
+            ? createAppleProvider()
+            : providerKind === 'microsoft'
+              ? createMicrosoftProvider(resolvedMsTenant)
+              : facebookProvider;
       const credential = await signInWithPopup(auth, provider);
       await ensureUserProfile(credential.user);
       onAuthenticated();
@@ -598,9 +607,11 @@ export function AuthPage({
       const label =
         providerKind === 'google'
           ? 'Google'
-          : providerKind === 'microsoft'
-            ? 'Microsoft / Hotmail'
-            : 'Facebook';
+          : providerKind === 'apple'
+            ? 'Apple ID'
+            : providerKind === 'microsoft'
+              ? 'Microsoft / Hotmail'
+              : 'Facebook';
       setErrorMsg(mapFirebaseAuthError(err, label));
     } finally {
       authLockRef.current = false;
@@ -1329,7 +1340,7 @@ export function AuthPage({
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-[#6EE7B7] shrink-0" />
-                      <span>Débito automático Wompi opcional</span>
+                      <span>Suscripción segura con renovación automática vía Google Play</span>
                     </li>
                   </ul>
                 </div>
@@ -1387,7 +1398,7 @@ export function AuthPage({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* 5. Elaboración Completa de Declaración de Renta — ÚNICA TARJETA CON DIDUCONTADOR */}
+              {/* 5. Elaboración Completa de Declaración de Renta */}
               <div className="tc-glass-card rounded-3xl border-2 border-[#6D28D9]/45 bg-gradient-to-br from-white via-[#F5F3FF]/65 to-white p-6 flex flex-col justify-between space-y-5 lg:col-span-2 hover:-translate-y-1 transition-all">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1395,7 +1406,7 @@ export function AuthPage({
                       Elaboración Completa de Declaración de Renta
                     </span>
                     <span className="rounded-full bg-[#4C1D95] px-3 py-1 text-[10px] font-extrabold text-white uppercase tracking-wider">
-                      Realizada por contadores de DIDUCONTADOR · Entrega 24h
+                      Contador Público Certificado · Entrega 24h
                     </span>
                   </div>
                   <p className="mt-3 font-tabular text-3xl font-black text-[#2E1065]">
@@ -1403,7 +1414,7 @@ export function AuthPage({
                     <span className="text-sm font-medium text-[#475569]">COP · Servicio llave en mano</span>
                   </p>
                   <p className="mt-1 text-xs sm:text-sm text-[#334155]">
-                    Elaboración integral realizada por contadores de <strong>DIDUCONTADOR</strong> (Contador Público con más de 6 años de experiencia), optimizando legalmente tu Declaración de Renta Persona Natural.
+                    Elaboración integral realizada por <strong>Contador Público Certificado de TRIBUTCALEND</strong> (más de 6 años de experiencia), optimizando legalmente tu Declaración de Renta Persona Natural.
                   </p>
                   <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#0F172A]">
                     <li className="flex items-center gap-2">
@@ -1430,7 +1441,7 @@ export function AuthPage({
                   className="tc-btn-3d w-full sm:w-auto self-start inline-flex items-center justify-center gap-2 rounded-full px-7 py-3 text-xs font-extrabold"
                 >
                   <FileCheck2 className="h-4 w-4" />
-                  <span>Solicitar Elaboración Completa con DIDUCONTADOR</span>
+                  <span>Solicitar Elaboración Completa de Renta</span>
                 </button>
               </div>
 
@@ -1643,14 +1654,15 @@ export function AuthPage({
           </a>
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
           {appConfig.showPublicUserCounter && totalPublicUsers > 0 && (
-            <span className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-[11px] font-bold text-[#4C1D95] font-tabular">
+            <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-[11px] font-bold text-[#4C1D95] font-tabular">
               <Users className="h-3.5 w-3.5 text-[#6D28D9]" />
               <span>{totalPublicUsers.toLocaleString('es-CO')} contribuyentes</span>
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4C1D95] whitespace-nowrap">
+          <PwaInstallButton compact />
+          <span className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold text-[#4C1D95] whitespace-nowrap">
             <ShieldCheck className="h-4 w-4 text-[#10B981]" />
             <span>Exclusivo Personas Naturales · Colombia y Exterior</span>
           </span>
@@ -1661,8 +1673,12 @@ export function AuthPage({
         {/* Hero Monumental Full-Width TRIBUTCALEND + Reloj de Arena Esmeralda Líquida + Acceso */}
         <section className="space-y-10 animate-tc-step-enter">
           <div className="w-full text-center space-y-4">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#4C1D95]">
-              Control y Planeación Tributaria {uvtCurrYear} · Exclusivo Personas Naturales (Colombia y Exterior)
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#4C1D95] flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
+              <span>Control y Planeación Tributaria</span>
+              <span className="inline-flex items-center justify-center rounded-lg border border-[#D4AF37]/70 bg-gradient-to-b from-[#2E1065] to-[#4C1D95] px-2.5 py-0.5 font-tabular text-sm font-black tracking-wider text-[#FBF5B7] shadow-[0_6px_16px_-6px_rgba(46,16,101,0.55)]">
+                {uvtCurrYear}
+              </span>
+              <span>· Exclusivo Personas Naturales (Colombia y Exterior)</span>
             </p>
             <h1 className="tc-brand-display tc-iridescent-text text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-widest leading-[1.06]">
               {cms.brand_title || sb?.brandTitle || 'TRIBUTCALEND'}
@@ -1993,12 +2009,29 @@ export function AuthPage({
                         </button>
                       )}
 
-                      {(enabledMicrosoft || enabledFacebook) && (
-                        <div
-                          className={`grid gap-2 ${
-                            enabledMicrosoft && enabledFacebook ? 'grid-cols-2' : 'grid-cols-1'
-                          }`}
-                        >
+                      {(enabledApple || enabledMicrosoft || enabledFacebook) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          {enabledApple && (
+                            <button
+                              type="button"
+                              disabled={isAuthBusy}
+                              aria-busy={submittingMethod === 'apple'}
+                              onClick={() => void handleOAuthProviderLogin('apple')}
+                              className="tc-btn-3d-secondary flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold disabled:opacity-60"
+                            >
+                              {submittingMethod === 'apple' ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0F172A]" />
+                              ) : (
+                                <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                  <path
+                                    fill="#0F172A"
+                                    d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"
+                                  />
+                                </svg>
+                              )}
+                              <span>Apple ID</span>
+                            </button>
+                          )}
                           {enabledMicrosoft && (
                             <button
                               type="button"
@@ -2017,7 +2050,7 @@ export function AuthPage({
                                   <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
                                 </svg>
                               )}
-                              <span>Microsoft / Hotmail</span>
+                              <span>Microsoft</span>
                             </button>
                           )}
                           {enabledFacebook && (

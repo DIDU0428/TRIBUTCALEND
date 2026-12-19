@@ -48,6 +48,12 @@ import {
   getSubscriptionRemainingDays,
   saveFiscalProfile,
 } from '../utils/taxEngine';
+import {
+  getGooglePlayManageSubscriptionUrl,
+  PLAY_BILLING_PRODUCTS,
+  startGooglePlaySubscription,
+  verifyFirestoreSubscriptionStatus,
+} from '../utils/playBilling';
 import { verifyWompiTransactionApi } from '../utils/aiClient';
 import founderPortraitImg from '../assets/images/founder_aldair_portrait_1796923473056.jpg';
 import type {
@@ -67,12 +73,8 @@ import type {
 } from '../types';
 
 /* ============================================================================
-   SUSCRIPCIÓN Y PLANES (WOMPI AUTOMÁTICO + CUPONES + CITA ÚNICA $75.000)
+   SUSCRIPCIÓN Y PLANES (GOOGLE PLAY BILLING + CUPONES + CITA ÚNICA $75.000)
    ============================================================================ */
-
-export const WOMPI_MONTHLY_URL = 'https://checkout.wompi.co/l/7owNkD';
-export const WOMPI_ANNUAL_URL = 'https://checkout.wompi.co/l/PlOGIH';
-export const WOMPI_APPOINTMENT_URL = 'https://checkout.wompi.co/l/a2i8N3';
 
 interface SubscriptionPageProps {
   subscription: SubscriptionState;
@@ -128,11 +130,6 @@ export function SubscriptionPage({
     Boolean(userProfile?.autoDebitEnabled)
   );
   const [autoDebitSaving, setAutoDebitSaving] = useState(false);
-  const [autoDebitHolder, setAutoDebitHolder] = useState(
-    fiscalProfile?.fullName || userProfile?.displayName || ''
-  );
-  const [autoDebitBrand, setAutoDebitBrand] = useState('Visa / Mastercard');
-  const [autoDebitLast4, setAutoDebitLast4] = useState('');
   const [autoDebitFeedback, setAutoDebitFeedback] = useState<string | null>(
     null
   );
@@ -203,12 +200,6 @@ export function SubscriptionPage({
       .finally(() => setLoadingPayments(false));
   }, [userProfile?.uid]);
 
-  const monthlyWompiUrl = appConfig?.monthlyWompiUrl || WOMPI_MONTHLY_URL;
-  const annualWompiUrl = appConfig?.annualWompiUrl || WOMPI_ANNUAL_URL;
-  const singleApptWompiUrl =
-    appConfig?.singleAppointmentWompiUrl || WOMPI_APPOINTMENT_URL;
-  const rentaPrepWompiUrl =
-    appConfig?.rentaPrepWompiUrl || singleApptWompiUrl;
   const monthlyPrice = appConfig?.monthlyPriceCop || 5000;
   const annualPrice = appConfig?.annualPriceCop || 50000;
   const singleApptPrice = appConfig?.singleAppointmentPriceCop || 75000;
@@ -229,8 +220,6 @@ export function SubscriptionPage({
     billingCycle === 'annual'
       ? `${formattedAnnual} COP / año`
       : `${formattedMonthly} COP / mes`;
-  const activeWompiUrl =
-    billingCycle === 'annual' ? annualWompiUrl : monthlyWompiUrl;
 
   const remainingDays = getSubscriptionRemainingDays(subscription.expiresAt);
   const activatedAtIso =
@@ -269,14 +258,56 @@ export function SubscriptionPage({
     );
   };
 
+  const [playBillingBusy, setPlayBillingBusy] = useState<'monthly' | 'annual' | 'verify' | null>(null);
+  const [playBillingFeedback, setPlayBillingFeedback] = useState<string | null>(null);
+
+  const handlePlaySubscriptionAction = async (planKey: 'monthly' | 'annual') => {
+    setPlayBillingBusy(planKey);
+    setPlayBillingFeedback(null);
+    try {
+      const res = await startGooglePlaySubscription(planKey);
+      setPlayBillingFeedback(res.message);
+      if (res.ok && userProfile?.uid) {
+        const status = await verifyFirestoreSubscriptionStatus(userProfile.uid);
+        if (status.active) {
+          onActivatePlan?.({
+            tier: planKey === 'annual' ? 'premium_annual' : 'premium_monthly',
+            isPremium: true,
+            paymentMethod: 'google_play_billing',
+            activatedAt: new Date().toISOString(),
+            expiresAt: status.expiresAt,
+          });
+        }
+      }
+    } finally {
+      setPlayBillingBusy(null);
+    }
+  };
+
+  const handleVerifyPlaySubscription = async () => {
+    if (!userProfile?.uid) return;
+    setPlayBillingBusy('verify');
+    setPlayBillingFeedback(null);
+    try {
+      const status = await verifyFirestoreSubscriptionStatus(userProfile.uid);
+      setPlayBillingFeedback(
+        status.active
+          ? `Suscripción verificada en Firestore: ${status.tier} (${status.autoRenewing ? 'renovación automática activa' : 'sin renovación automática'}).`
+          : 'Tu cuenta se encuentra actualmente en Plan Gratuito. Puedes suscribirte vía Google Play Billing.'
+      );
+    } finally {
+      setPlayBillingBusy(null);
+    }
+  };
+
   const handleToggleAutoDebit = async (nextEnabled: boolean) => {
     setAutoDebitEnabled(nextEnabled);
     setAutoDebitFeedback(null);
     if (!userProfile?.uid || !auth.currentUser) {
       setAutoDebitFeedback(
         nextEnabled
-          ? 'Renovación automática seleccionada. Inicia sesión y autoriza en Wompi para activarla.'
-          : 'Renovación con débito automático desactivada.'
+          ? 'Renovación automática seleccionada. Inicia sesión para sincronizar con Google Play Billing.'
+          : 'Renovación automática desactivada.'
       );
       return;
     }
@@ -286,8 +317,8 @@ export function SubscriptionPage({
       if (updated) onProfileUpdated?.(updated);
       setAutoDebitFeedback(
         nextEnabled
-          ? 'Débito automático habilitado en tu perfil. Completa la autorización en Wompi para confirmarlo.'
-          : 'Débito automático desactivado en tu cuenta.'
+          ? 'Preferencia de renovación automática activada. Gestiona tu suscripción en cualquier momento desde Google Play.'
+          : 'Preferencia de renovación automática pausada en tu perfil.'
       );
     } catch {
       setAutoDebitFeedback(
@@ -320,7 +351,7 @@ export function SubscriptionPage({
       setAutoDebitEnabled(false);
       setCancelConfirmOpen(false);
       setCancelResultMsg(
-        'Tu suscripción Premium fue cancelada. Tu cuenta permanece activa con el Plan Gratuito.'
+        'Tu suscripción Premium fue cancelada. Si la contrataste vía Google Play, confirma también la cancelación en Google Play Store → Suscripciones.'
       );
     } catch {
       setCancelResultMsg(
@@ -336,7 +367,7 @@ export function SubscriptionPage({
       <div className="tc-crystal-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold text-[#4C1D95]">
-            Suscripción y Planes · Pagos automáticos Wompi Colombia
+            Suscripción y Planes · Google Play Billing (Renovación Automática)
           </p>
           <h1 className="mt-1 text-2xl font-bold text-[#0F172A] tc-heading-balance">
             Elige tu plan en TRIBUTCALEND
@@ -527,31 +558,38 @@ export function SubscriptionPage({
         </div>
       )}
 
-      {/* Banner destacado recomendando el Plan Mensual */}
+      {/* Banner destacado recomendando el Plan Mensual (Google Play Billing) */}
       <div className="rounded-3xl bg-gradient-to-r from-[#2E1065] via-[#4C1D95] to-[#6D28D9] p-6 text-white shadow-[0_20px_42px_-20px_rgba(46,16,101,0.65)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 border border-white/20 px-3 py-1 text-[11px] font-bold text-[#DDD6FE]">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>MÁS POPULAR / RECOMENDADO EN COLOMBIA</span>
+            <span>MÁS POPULAR · SUSCRIPCIÓN RECURRENTE GOOGLE PLAY</span>
           </span>
           <h2 className="text-lg sm:text-xl font-bold">
             Activa Premium Mensual por solo {formattedMonthly} COP / mes
           </h2>
           <p className="text-xs text-white/90 leading-relaxed">
-            Paga con Nequi, Bancolombia, PSE o tarjeta por Wompi Colombia. Activación 100% automática con lectura inteligente de RUT, Mi Calendario exacto, Mis Declaraciones, Checklist de Documentos Soporte, 5 Herramientas Inteligentes y DIDU 24/7 ilimitado.
+            Facturación nativa segura mediante Google Play Billing con renovación automática y cancelación en 1 clic. Incluye lectura inteligente de RUT, Mi Calendario exacto, Mis Declaraciones, Checklist de Documentos Soporte, 5 Herramientas Inteligentes y DIDU IA 24/7 ilimitado.
           </p>
         </div>
 
-        <a
-          href={monthlyWompiUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="tc-btn-3d-secondary inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-bold text-[#2E1065] whitespace-nowrap shrink-0"
+        <button
+          type="button"
+          disabled={playBillingBusy !== null}
+          onClick={() => void handlePlaySubscriptionAction('monthly')}
+          className="tc-btn-3d-secondary inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-bold text-[#2E1065] whitespace-nowrap shrink-0 disabled:opacity-60"
         >
-          <span>Pagar con Wompi ({formattedMonthly}/mes)</span>
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
+          {playBillingBusy === 'monthly' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <span>Suscribirme ({formattedMonthly}/mes)</span>
+        </button>
       </div>
+
+      {playBillingFeedback && (
+        <div className="rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] px-5 py-3.5 text-xs font-semibold text-[#2E1065] flex items-center gap-2.5">
+          <ShieldCheck className="h-4 w-4 text-[#4C1D95] shrink-0" />
+          <span>{playBillingFeedback}</span>
+        </div>
+      )}
 
       {/* Cupón Promocional */}
       <form
@@ -668,7 +706,7 @@ export function SubscriptionPage({
               </span>
             </p>
             <p className="mt-1 text-xs text-[#64748B]">
-              Sin permanencia · Activación automática inmediata por Wompi Colombia.
+              Sin permanencia · Débito automático nativo por Google Play Billing.
             </p>
 
             <ul className="mt-5 space-y-2.5 text-xs text-[#334155]">
@@ -678,7 +716,7 @@ export function SubscriptionPage({
               </li>
               <li className="flex items-start gap-2">
                 <Check className="h-4 w-4 text-[#047857] shrink-0 mt-0.5" />
-                <span>Alertas automáticas y personalizables (WhatsApp + Correo)</span>
+                <span>Alertas automáticas y personalizables (Push FCM + Correo + WhatsApp)</span>
               </li>
               <li className="flex items-start gap-2">
                 <Check className="h-4 w-4 text-[#047857] shrink-0 mt-0.5" />
@@ -693,15 +731,15 @@ export function SubscriptionPage({
             </ul>
           </div>
 
-          <a
-            href={monthlyWompiUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tc-btn-3d mt-6 w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold text-white"
+          <button
+            type="button"
+            disabled={playBillingBusy !== null}
+            onClick={() => void handlePlaySubscriptionAction('monthly')}
+            className="tc-btn-3d mt-6 w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold text-white disabled:opacity-60"
           >
+            {playBillingBusy === 'monthly' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>Activar Mensual ({formattedMonthly}/mes)</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          </button>
         </div>
 
         {/* 3. Plan Premium Anual */}
@@ -756,15 +794,15 @@ export function SubscriptionPage({
             </ul>
           </div>
 
-          <a
-            href={annualWompiUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tc-btn-3d mt-6 w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold text-white"
+          <button
+            type="button"
+            disabled={playBillingBusy !== null}
+            onClick={() => void handlePlaySubscriptionAction('annual')}
+            className="tc-btn-3d mt-6 w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold text-white disabled:opacity-60"
           >
+            {playBillingBusy === 'annual' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>Activar Anual ({formattedAnnual}/año)</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          </button>
         </div>
 
         {/* 4. Cita Única con Contador Público */}
@@ -804,20 +842,20 @@ export function SubscriptionPage({
               </li>
               <li className="flex items-start gap-2">
                 <Check className="h-4 w-4 text-[#6D28D9] shrink-0 mt-0.5" />
-                <span>Paga ahora vía Wompi o después de ser atendido</span>
+                <span>Agenda directo con tu Contador Público en la app</span>
               </li>
             </ul>
           </div>
 
-          <a
-            href={singleApptWompiUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() =>
+              onOpenContact?.(`Agendar Cita Única con Contador Público (${formattedSingleAppt})`)
+            }
             className="tc-btn-3d-secondary mt-6 w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold text-[#2E1065]"
           >
-            <span>Pagar Cita Única ({formattedSingleAppt})</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+            <span>Agendar Cita Única ({formattedSingleAppt})</span>
+          </button>
         </div>
       </div>
 
@@ -831,7 +869,7 @@ export function SubscriptionPage({
                 <span>PLAN ELABORACIÓN COMPLETA DE DECLARACIÓN DE RENTA</span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-[11px] font-extrabold text-[#4C1D95]">
-                Realizada por DIDUCONTADOR
+                Contador Público Certificado · TRIBUTCALEND
               </span>
             </div>
 
@@ -839,7 +877,7 @@ export function SubscriptionPage({
               ¿Prefieres que un Contador Público con más de 6 años de experiencia elabore tu Declaración de Renta de principio a fin?
             </h2>
             <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
-              Servicio integral llave en mano para Personas Naturales no obligadas a llevar contabilidad en Colombia, realizada por <strong className="text-[#4C1D95]">DIDUCONTADOR</strong> con emisión de Factura Electrónica oficial.
+              Servicio integral llave en mano para Personas Naturales no obligadas a llevar contabilidad en Colombia, elaborado por nuestro equipo de <strong className="text-[#4C1D95]">Contadores Públicos Certificados</strong> con emisión de Factura Electrónica oficial.
             </p>
           </div>
 
@@ -897,21 +935,12 @@ export function SubscriptionPage({
                     `Solicitar Elaboración Completa de Declaración de Renta (${formattedRentaPrep} COP)`
                   )
                 }
-                className="tc-btn-3d-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-[#4C1D95]"
+                className="tc-btn-3d inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white whitespace-nowrap"
               >
                 <CalendarClock className="h-4 w-4" />
-                <span>Agendar y Solicitar Elaboración</span>
+                <span>Solicitar Elaboración Completa ({formattedRentaPrep} COP)</span>
               </button>
             )}
-            <a
-              href={rentaPrepWompiUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tc-btn-3d inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white whitespace-nowrap"
-            >
-              <span>Contratar Elaboración ({formattedRentaPrep} COP)</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
           </div>
         </div>
       </section>
@@ -1028,137 +1057,87 @@ export function SubscriptionPage({
           </div>
         </form>
 
-        {/* Tarjeta / Débito Automático y Enlaces Personalizados por Administrador */}
+        {/* Google Play Billing · Gestión de Suscripción Recurrente y Verificación Firestore */}
         <div className="tc-crystal-card lg:col-span-5 rounded-3xl p-6 space-y-4">
           <div className="flex items-center gap-2">
             <CreditCard className="h-4 w-4 text-[#6D28D9]" />
             <h3 className="text-sm font-bold text-[#0F172A]">
-              Pago con Tarjeta, Débito Automático y Enlaces
+              Suscripción Recurrente · Google Play Billing
             </h3>
           </div>
 
-          {appConfig?.wompiAutoDebitEnabled !== false ? (
-            <div className="rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF]/50 p-3.5 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-[#0F172A]">
-                  Débito Automático Wompi
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                    autoDebitEnabled
-                      ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
-                      : 'bg-white text-[#64748B] border border-[#E2E8F0]'
-                  }`}
-                >
-                  {autoDebitEnabled ? 'Activo' : 'Pausado'}
-                </span>
-              </div>
-              <button
-                type="button"
-                disabled={autoDebitSaving}
-                onClick={() => void handleToggleAutoDebit(!autoDebitEnabled)}
-                className={
+          <div className="rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF]/50 p-3.5 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-[#0F172A]">
+                Renovación Automática Nativa
+              </span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                   autoDebitEnabled
-                    ? 'tc-btn-3d-secondary w-full py-2.5 text-xs'
-                    : 'tc-btn-3d w-full py-2.5 text-xs'
-                }
+                    ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
+                    : 'bg-white text-[#64748B] border border-[#E2E8F0]'
+                }`}
               >
-                {autoDebitSaving
-                  ? 'Actualizando...'
-                  : autoDebitEnabled
-                    ? 'Pausar Débito Automático Wompi'
-                    : 'Activar Débito Automático Wompi'}
-              </button>
+                {autoDebitEnabled ? 'Activa' : 'Pausada'}
+              </span>
             </div>
-          ) : (
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs text-[#64748B]">
-              El Débito Automático Wompi está temporalmente pausado por Administración. Puedes renovar manualmente cuando gustes con Wompi.
-            </div>
-          )}
+            <p className="text-[11px] text-[#334155] leading-relaxed">
+              Productos oficiales configurados: <strong className="font-tabular">{PLAY_BILLING_PRODUCTS.monthly.sku}</strong> y{' '}
+              <strong className="font-tabular">{PLAY_BILLING_PRODUCTS.annual.sku}</strong>. Cumplimiento 100% con políticas de pagos de Google Play Store.
+            </p>
+            <button
+              type="button"
+              disabled={autoDebitSaving}
+              onClick={() => void handleToggleAutoDebit(!autoDebitEnabled)}
+              className={
+                autoDebitEnabled
+                  ? 'tc-btn-3d-secondary w-full py-2.5 text-xs'
+                  : 'tc-btn-3d w-full py-2.5 text-xs'
+              }
+            >
+              {autoDebitSaving
+                ? 'Actualizando...'
+                : autoDebitEnabled
+                  ? 'Pausar Preferencia de Renovación'
+                  : 'Activar Renovación Automática'}
+            </button>
+          </div>
 
-          {appConfig?.wompiAutoDebitEnabled !== false && autoDebitEnabled && (
-            <div className="space-y-2.5 text-xs">
-              <input
-                type="text"
-                value={autoDebitHolder}
-                onChange={(e) => setAutoDebitHolder(e.target.value)}
-                placeholder="Titular de la tarjeta"
-                className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-[#0F172A]"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={autoDebitBrand}
-                  onChange={(e) => setAutoDebitBrand(e.target.value)}
-                  className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-[#0F172A]"
-                >
-                  <option value="Visa / Mastercard">Visa / Mastercard</option>
-                  <option value="Débito Cuenta Bancolombia / Nequi">
-                    Bancolombia / Nequi
-                  </option>
-                  <option value="PSE Recurrente">PSE Recurrente</option>
-                </select>
-                <input
-                  type="text"
-                  maxLength={4}
-                  value={autoDebitLast4}
-                  onChange={(e) =>
-                    setAutoDebitLast4(e.target.value.replace(/[^0-9]/g, ''))
-                  }
-                  placeholder="Últimos 4 dígitos"
-                  className="rounded-xl border border-[#E2E8F0] px-3 py-2 font-tabular text-[#0F172A]"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <a
-                  href={activeWompiUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() =>
-                    setAutoDebitFeedback(
-                      `Redirigido a pasarela segura Wompi (${autoDebitBrand}) para autorizar tu plan.`
-                    )
-                  }
-                  className="tc-btn-3d flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white"
-                >
-                  <span>Autorizar en Wompi Seguro</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
-          )}
+          <div className="space-y-2">
+            <button
+              type="button"
+              disabled={playBillingBusy === 'verify'}
+              onClick={() => void handleVerifyPlaySubscription()}
+              className="tc-btn-3d-secondary w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#2E1065]"
+            >
+              {playBillingBusy === 'verify' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ShieldCheck className="h-3.5 w-3.5 text-[#4C1D95]" />
+              )}
+              <span>Verificar estado de suscripción en Firestore</span>
+            </button>
+
+            <a
+              href={getGooglePlayManageSubscriptionUrl(
+                subscription.tier === 'premium_annual'
+                  ? PLAY_BILLING_PRODUCTS.annual.sku
+                  : PLAY_BILLING_PRODUCTS.monthly.sku
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tc-btn-3d w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold text-white"
+            >
+              <span>Gestionar o cancelar suscripción en Google Play</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
 
           {autoDebitFeedback && (
             <p className="text-[11px] font-semibold text-[#4C1D95]">
               {autoDebitFeedback}
             </p>
           )}
-
-          {Array.isArray(appConfig?.customPaymentLinks) &&
-            appConfig.customPaymentLinks.filter((l) => l.visible !== false).length >
-              0 && (
-              <div className="pt-2 border-t border-[#E2E8F0] space-y-2">
-                <p className="text-[11px] font-bold text-[#4F1D96]">
-                  Enlaces de pago habilitados por Administración:
-                </p>
-                {appConfig.customPaymentLinks
-                  .filter((l) => l.visible !== false && l.url)
-                  .map((lnk) => (
-                    <a
-                      key={lnk.id}
-                      href={lnk.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-bold text-[#0F172A] hover:border-[#4F1D96]"
-                    >
-                      <span>{lnk.title}</span>
-                      <span className="inline-flex items-center gap-1 text-[#4F1D96] font-tabular">
-                        {lnk.amountCop ? formatCOP(lnk.amountCop) : 'Pagar'}{' '}
-                        <ExternalLink className="h-3 w-3" />
-                      </span>
-                    </a>
-                  ))}
-              </div>
-            )}
         </div>
       </div>
 
@@ -2284,10 +2263,6 @@ export function ContactAccountantPage({
 
   const singleApptFeeCop = appConfig?.singleAppointmentPriceCop || 75000;
   const rentaPrepFeeCop = appConfig?.rentaPrepPriceCop || 220000;
-  const singleApptWompiUrl =
-    appConfig?.singleAppointmentWompiUrl || WOMPI_APPOINTMENT_URL;
-  const rentaPrepWompiUrl =
-    appConfig?.rentaPrepWompiUrl || singleApptWompiUrl;
 
   const [serviceKind, setServiceKind] = useState<'appointment' | 'renta_prep'>(() => {
     const lower = (prefillTopic || '').toLowerCase();
@@ -2361,11 +2336,9 @@ export function ContactAccountantPage({
       .catch(() => setAppointments([]));
   }, [userProfile.uid]);
 
-  const [paymentMode, setPaymentMode] = useState<'pay_now_wompi' | 'pay_after_appointment'>('pay_now_wompi');
+  const [paymentMode, setPaymentMode] = useState<'pay_now_wompi' | 'pay_after_appointment'>('pay_after_appointment');
   const effectiveBookingFee =
     serviceKind === 'renta_prep' ? rentaPrepFeeCop : singleApptFeeCop;
-  const activeServiceWompiUrl =
-    serviceKind === 'renta_prep' ? rentaPrepWompiUrl : singleApptWompiUrl;
 
   const prefilledWhatsappMsg = encodeURIComponent(
     `Hola TRIBUTCALEND, soy ${fiscalProfile.fullName || userProfile.displayName} (Documento terminado en ${fiscalProfile.lastNitDigits}, Persona Natural, Régimen Ordinario). Solicito orientación tributaria con un Contador Público.`
@@ -3049,10 +3022,10 @@ export function ContactAccountantPage({
                   />
                   <div>
                     <p className="text-xs font-bold text-[#0F172A]">
-                      Pagar ahora vía Wompi
+                      Coordinar facturación al confirmar cita
                     </p>
                     <p className="text-[11px] text-[#64748B]">
-                      Pago anticipado de {formatCOP(effectiveBookingFee)} COP (PSE, Nequi, Tarjeta).
+                      Honorarios de {formatCOP(effectiveBookingFee)} COP coordinados directamente con tu Contador Público.
                     </p>
                   </div>
                 </label>
@@ -3084,17 +3057,6 @@ export function ContactAccountantPage({
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2.5">
-              {paymentMode === 'pay_now_wompi' && (
-                <a
-                  href={activeServiceWompiUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="tc-btn-3d-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-xs font-bold text-[#4C1D95] whitespace-nowrap"
-                >
-                  <span>Pagar {formatCOP(effectiveBookingFee)} en Wompi</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              )}
               <button
                 type="submit"
                 disabled={apptSubmitting}

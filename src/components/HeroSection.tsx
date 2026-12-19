@@ -989,15 +989,14 @@ export function HeroSection({
                 </button>
               ) : (
                 <div className="mt-5 space-y-2">
-                  <a
-                    href={wompiMonthlyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('suscripcion')}
                     className="tc-btn-3d w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs whitespace-nowrap"
-              >
-                <span>Mejorar a Premium ({formattedMonthly})</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+                  >
+                    <span>Mejorar a Premium ({formattedMonthly})</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('suscripcion')}

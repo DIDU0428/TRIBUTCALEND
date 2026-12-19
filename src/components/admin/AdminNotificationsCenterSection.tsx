@@ -27,6 +27,7 @@ import {
   Sparkles,
   Trash2,
   Users,
+  Volume2,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -36,6 +37,10 @@ import {
   createUserInAppNotification,
 } from '../../config/firebase';
 import { requestAndEnableDevicePush } from '../../utils/webPushClient';
+import {
+  playDeadlineHeartbeat,
+  playNotificationChime,
+} from '../../utils/soundEngine';
 import { adminComposeNotificationWithGeminiApi } from '../../utils/aiClient';
 import {
   ADMIN_PRIMARY_EMAIL,
@@ -960,6 +965,137 @@ export function AdminNotificationsCenterSection({
     }
   };
 
+  // ---------- SUITE DE PRUEBAS REALES & CUMPLIMIENTO GOOGLE PLAY ----------
+  const [testingFcmPush, setTestingFcmPush] = useState(false);
+  const [testingSmtpQuick, setTestingSmtpQuick] = useState(false);
+  const [quickTestBanner, setQuickTestBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  const [playHealth, setPlayHealth] = useState<{
+    googlePlayCompliant?: boolean;
+    externalCheckoutLinksRemoved?: boolean;
+    privacyPolicyReady?: boolean;
+    accountDeletionReady?: boolean;
+    smtpConfigured?: boolean;
+    fcmConfigured?: boolean;
+    fcmRegisteredTokensCount?: number;
+    cronSecretConfigured?: boolean;
+    bogotaSchedule?: string;
+    pushSubscriptionsCount?: number;
+  } | null>(null);
+
+  const refreshPlayComplianceDiagnostics = useCallback(async () => {
+    try {
+      const res = await fetch('/api/automation/health-diagnostics');
+      if (res.ok) {
+        const data = (await res.json()) as NonNullable<typeof playHealth>;
+        setPlayHealth(data);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshPlayComplianceDiagnostics();
+  }, [refreshPlayComplianceDiagnostics]);
+
+  const handleTestFcmPhonePush = async () => {
+    setTestingFcmPush(true);
+    setQuickTestBanner(null);
+    try {
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        await requestAndEnableDevicePush({
+          uid: currentUser.uid,
+          email: currentUser.email || ADMIN_PRIMARY_EMAIL,
+          fullName: currentUser.displayName || 'Super Admin TRIBUTCALEND',
+        });
+      }
+      const authHeader = await resolveAuthHeader();
+      if (!authHeader) {
+        setQuickTestBanner({ ok: false, text: 'Inicia sesión como Super Administrador para probar Push FCM.' });
+        return;
+      }
+      const res = await fetch('/api/push/test-fcm', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeader,
+        },
+        body: JSON.stringify({
+          email: currentUser?.email || ADMIN_PRIMARY_EMAIL,
+          title: 'TRIBUTCALEND · Prueba Push FCM en tu Teléfono',
+          body: '¡Excelente! Tu teléfono y navegador reciben alertas nativas DIAN en tiempo real.',
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; detail?: string; error?: string };
+      if (res.ok && data.ok) {
+        playNotificationChime();
+        const msg = `✅ Push enviado a tu dispositivo: ${data.detail || 'Entregado correctamente.'}`;
+        setQuickTestBanner({ ok: true, text: msg });
+        onFeedback(msg);
+      } else {
+        const msg = `⚠️ ${data.detail || data.error || 'Activa permisos de notificación en tu teléfono e intenta de nuevo.'}`;
+        setQuickTestBanner({ ok: false, text: msg });
+      }
+      void refreshPlayComplianceDiagnostics();
+    } catch (err) {
+      setQuickTestBanner({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Error enviando prueba Push FCM.',
+      });
+    } finally {
+      setTestingFcmPush(false);
+    }
+  };
+
+  const handleTestGmailSmtpQuick = async () => {
+    setTestingSmtpQuick(true);
+    setQuickTestBanner(null);
+    try {
+      const authHeader = await resolveAuthHeader();
+      if (!authHeader) {
+        setQuickTestBanner({ ok: false, text: 'Sesión de Super Administrador requerida.' });
+        return;
+      }
+      const targetEmail = auth.currentUser?.email || ADMIN_PRIMARY_EMAIL;
+      const res = await fetch('/api/email/test', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeader,
+        },
+        body: JSON.stringify({
+          to: targetEmail,
+          subject: '[ALERTA TRIBUTARIA] Prueba Real Gmail SMTP · TRIBUTCALEND',
+          text: 'Esta es una prueba real enviada desde el servidor SMTP de TRIBUTCALEND. Si lees este correo, tus alertas automáticas de las 8:00 a.m. hora Colombia están 100% operativas.',
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        serverResponse?: string;
+        error?: string;
+        detail?: string;
+      };
+      if (res.ok && data.ok) {
+        playNotificationChime();
+        const msg = `✅ Correo Gmail SMTP enviado a ${targetEmail}: ${data.serverResponse || data.detail || '250 OK'}`;
+        setQuickTestBanner({ ok: true, text: msg });
+        onFeedback(msg);
+      } else {
+        const msg = `⚠️ Gmail SMTP no completó el envío: ${data.error || data.detail || data.serverResponse || 'Verifica SMTP_USER y SMTP_PASS (contraseña de aplicación de 16 caracteres) en Secrets.'}`;
+        setQuickTestBanner({ ok: false, text: msg });
+      }
+      void refreshPlayComplianceDiagnostics();
+    } catch (err) {
+      setQuickTestBanner({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Error probando Gmail SMTP.',
+      });
+    } finally {
+      setTestingSmtpQuick(false);
+    }
+  };
+
   // ---------- ACCIONES: COLA WHATSAPP MANUAL ----------
   const handleMarkWaQueueItemSent = async (item: ManualWhatsappQueueItem, nextStatus: 'enviado' | 'pendiente') => {
     setLoadingWaQueue(true);
@@ -1690,6 +1826,172 @@ export function AdminNotificationsCenterSection({
               )}
               <span>Ejecutar Ciclo Cron Ahora</span>
             </button>
+          </div>
+        </div>
+
+        {/* SUITE DE PRUEBAS REALES Y CHECKLIST GOOGLE PLAY */}
+        <div className="rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#FAF5FF] via-white to-[#F8FAFC] p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4C1D95] flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-[#059669]" />
+                <span>Suite de Pruebas Reales &amp; Cumplimiento Google Play Store</span>
+              </p>
+              <p className="text-xs text-[#475569] mt-0.5">
+                Valida en vivo notificaciones Push FCM, correo Gmail SMTP, Cron 8:00 a.m. Colombia y sonido de latido antes de publicar.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void refreshPlayComplianceDiagnostics()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD6FE] bg-white px-3 py-1.5 text-[11px] font-bold text-[#4C1D95] hover:bg-[#F5F3FF]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Actualizar diagnóstico</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <button
+              type="button"
+              disabled={testingFcmPush}
+              onClick={() => void handleTestFcmPhonePush()}
+              className="tc-btn-3d inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold text-white disabled:opacity-60"
+            >
+              {testingFcmPush ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Smartphone className="h-3.5 w-3.5" />
+              )}
+              <span>Probar Push FCM en mi teléfono</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={testingSmtpQuick}
+              onClick={() => void handleTestGmailSmtpQuick()}
+              className="tc-btn-3d-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#2E1065] disabled:opacity-60"
+            >
+              {testingSmtpQuick ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Mail className="h-3.5 w-3.5 text-[#4C1D95]" />
+              )}
+              <span>Probar Correo Gmail SMTP</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={runningCron}
+              onClick={() => void handleRunDailyCronNow(true)}
+              className="tc-btn-3d-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#2E1065] disabled:opacity-60"
+            >
+              {runningCron ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Zap className="h-3.5 w-3.5 text-[#6D28D9]" />
+              )}
+              <span>Ejecutar Cron de Alertas Ahora</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playDeadlineHeartbeat(15, { force: true });
+                setQuickTestBanner({
+                  ok: true,
+                  text: '🔊 Reproduciendo sonido de latido NORMAL (preventivo, > 2 días para vencimiento).',
+                });
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDD6FE] bg-white px-3 py-2.5 text-xs font-bold text-[#4C1D95] hover:bg-[#F5F3FF]"
+            >
+              <Volume2 className="h-3.5 w-3.5" />
+              <span>Latido Normal (&gt;2d)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playDeadlineHeartbeat(1, { force: true });
+                setQuickTestBanner({
+                  ok: true,
+                  text: '🚨 Reproduciendo sonido de latido URGENTE (≤ 2 días para vencimiento DIAN).',
+                });
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-xs font-bold text-[#991B1B] hover:bg-[#FEE2E2]"
+            >
+              <Volume2 className="h-3.5 w-3.5" />
+              <span>Latido Urgente (≤2d)</span>
+            </button>
+          </div>
+
+          {quickTestBanner && (
+            <div
+              className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                quickTestBanner.ok
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'
+              }`}
+            >
+              {quickTestBanner.text}
+            </div>
+          )}
+
+          {/* Checklist en vivo de Cumplimiento Google Play Store */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 space-y-2">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F172A]">
+              Checklist de Cumplimiento Google Play Store &amp; PWABuilder
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[11px]">
+              {[
+                {
+                  ok: playHealth?.externalCheckoutLinksRemoved !== false,
+                  label: '0 enlaces externos Wompi en la app (Google Play Billing)',
+                },
+                {
+                  ok: playHealth?.privacyPolicyReady !== false,
+                  label: 'Política de Privacidad Ley 1581/2012 accesible',
+                },
+                {
+                  ok: playHealth?.accountDeletionReady !== false,
+                  label: 'Eliminación de cuenta y datos activa en Configuración',
+                },
+                {
+                  ok: Boolean(playHealth?.smtpConfigured),
+                  label: playHealth?.smtpConfigured
+                    ? 'Gmail SMTP configurado (SMTP_USER + SMTP_PASS)'
+                    : 'Pendiente cargar SMTP_USER / SMTP_PASS en Secrets',
+                },
+                {
+                  ok: Boolean(playHealth?.fcmConfigured),
+                  label: playHealth?.fcmConfigured
+                    ? `FCM HTTP v1 activo (${playHealth?.fcmRegisteredTokensCount || 0} token(s))`
+                    : 'Web Push VAPID activo · Opcional: cargar FCM_CLIENT_EMAIL + FCM_PRIVATE_KEY',
+                },
+                {
+                  ok: Boolean(playHealth?.cronSecretConfigured),
+                  label: playHealth?.cronSecretConfigured
+                    ? `Cron protegido (${playHealth?.bogotaSchedule || '08:00 America/Bogota'})`
+                    : 'Cron 8:00 AM activo · Recom.: cargar CRON_SECRET en Secrets',
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 font-semibold ${
+                    item.ok
+                      ? 'border-emerald-200 bg-emerald-50/60 text-emerald-900'
+                      : 'border-amber-200 bg-amber-50/60 text-amber-900'
+                  }`}
+                >
+                  {item.ok ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  ) : (
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  )}
+                  <span>{item.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 

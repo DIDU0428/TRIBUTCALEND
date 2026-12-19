@@ -24,6 +24,7 @@ import {
   formatDateShortEs,
   getSubscriptionRemainingDays,
 } from '../utils/taxEngine';
+import { PwaInstallButton } from './PwaInstallButton';
 import type {
   MenuSectionId,
   SimulationViewMode,
@@ -290,16 +291,16 @@ function SidebarContent({
             </button>
           ) : (
             <div className="mt-3 space-y-1.5">
-              <a
-                href={wompiMonthlyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={onCloseMobile}
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectSection('suscripcion');
+                  onCloseMobile();
+                }}
                 className="tc-btn-3d w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap"
               >
                 <span>{isTrial ? 'Pasar a Premium' : 'Activar Premium'}</span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-              </a>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -308,11 +309,13 @@ function SidebarContent({
                 }}
                 className="w-full py-1 text-center text-[11px] font-semibold text-[#4C1D95] hover:underline"
               >
-                Ver planes y confirmar pago
+                Ver planes Mensual y Anual
               </button>
             </div>
           )}
         </div>
+
+        <PwaInstallButton compact className="w-full" />
 
         <button
           type="button"

@@ -1,21 +1,65 @@
 {
   "id": "/",
-  "name": "TRIBUTCALEND — Control Tributario Inteligente",
+  "name": "TRIBUTCALEND",
   "short_name": "TRIBUTCALEND",
-  "description": "Plataforma de control, alertas omnicanal y planeación tributaria para Personas Naturales en Colombia y el exterior.",
+  "description": "Control tributario, calendario DIAN exacto, alertas automáticas omnicanal y planeación fiscal inteligente para Personas Naturales en Colombia y el exterior.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#FFFFFF",
-  "theme_color": "#4C1D95",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#2E1065",
+  "theme_color": "#2E1065",
   "lang": "es-CO",
+  "dir": "ltr",
+  "categories": ["finance", "productivity", "business"],
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mis Vencimientos",
+      "short_name": "Vencimientos",
+      "description": "Revisa tu fecha límite oficial DIAN y cuenta regresiva en tiempo real.",
+      "url": "/?section=vencimientos",
+      "icons": [
+        {
+          "src": "/icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "DIDU IA",
+      "short_name": "DIDU IA",
+      "description": "Consulta orientación tributaria 24/7 con el asistente inteligente DIDU IA.",
+      "url": "/?section=asistente-ia",
+      "icons": [
+        {
+          "src": "/icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

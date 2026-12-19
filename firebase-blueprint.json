@@ -2347,6 +2347,58 @@
         }
       },
       "required": ["id", "userId", "title", "body", "category", "read", "createdAtIso", "createdAt"]
+    },
+    "FcmTokenRecord": {
+      "title": "FcmTokenRecord",
+      "description": "Device Firebase Cloud Messaging push token bound to a user profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 254 },
+        "token": { "type": "string", "minLength": 20, "maxLength": 512 },
+        "platform": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "userAgent": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "updatedAtIso": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "token", "platform", "updatedAtIso", "updatedAt"]
+    },
+    "CronSubscriber": {
+      "title": "CronSubscriber",
+      "description": "Persistent deadline subscriber record evaluated daily at 8:00 a.m. America/Bogota.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "plan": { "type": "string", "enum": ["free", "premium"] },
+        "subscriptionTier": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "deadlineISO": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "taxYear": { "type": "number" },
+        "hasFiled": { "type": "boolean" },
+        "updatedAtISO": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "plan", "subscriptionTier", "deadlineISO", "taxYear", "hasFiled", "updatedAtISO", "updatedAt"]
+    },
+    "NotificationLog": {
+      "title": "NotificationLog",
+      "description": "Immutable omnichannel notification dispatch audit entry.",
+      "type": "object",
+      "properties": {
+        "channel": { "type": "string", "enum": ["email", "push", "whatsapp", "in_app"] },
+        "alertCategory": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "recipientUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "recipientEmail": { "type": "string", "minLength": 0, "maxLength": 254 },
+        "recipientName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "status": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "provider": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "detail": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "executedAtISO": { "type": "string", "minLength": 1, "maxLength": 40 }
+      },
+      "required": ["channel", "alertCategory", "recipientEmail", "status", "executedAtISO"]
     }
   },
   "firestore": {
@@ -2367,6 +2419,24 @@
         "$ref": "#/entities/InAppNotification"
       },
       "description": "Real-time in-app bell notifications per user."
+    },
+    "/users/{userId}/fcmTokens/{tokenId}": {
+      "schema": {
+        "$ref": "#/entities/FcmTokenRecord"
+      },
+      "description": "Registered FCM push device tokens per user."
+    },
+    "/cron_subscribers/{subscriberId}": {
+      "schema": {
+        "$ref": "#/entities/CronSubscriber"
+      },
+      "description": "Persistent deadline alert subscribers evaluated daily at 8:00 a.m. Colombia time."
+    },
+    "/notification_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/NotificationLog"
+      },
+      "description": "Immutable omnichannel notification delivery logs."
     },
     "/tax_calendars/{yearId}": {
       "schema": {

@@ -72,7 +72,11 @@ export function DevicePushActivationModal({
     void getDevicePushStatus().then((st) => {
       if (cancelled) return;
       setStatus(st);
-      if (st.permission === 'default' || (st.isIosSafariWithoutInstall && !st.subscribed)) {
+      if (
+        st.permission === 'default' ||
+        st.permission === 'denied' ||
+        (st.isIosSafariWithoutInstall && !st.subscribed)
+      ) {
         const timer = setTimeout(() => {
           if (!cancelled) setOpen(true);
         }, 1200);
@@ -173,12 +177,23 @@ export function DevicePushActivationModal({
             </ul>
           </div>
 
+          {status?.permission === 'denied' && (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-950 space-y-1.5">
+              <p className="font-extrabold">Las notificaciones están bloqueadas en {device.label}</p>
+              <ol className="list-decimal pl-4 space-y-1 text-[11px] leading-relaxed">
+                <li>Toca el ícono del <strong>candado o ajustes (⚙️)</strong> junto a la barra de dirección de <strong>tributcalend.ai.studio</strong> (o en Ajustes → Apps → TRIBUTCALEND → Notificaciones en Android).</li>
+                <li>Cambia <strong>Notificaciones</strong> a <strong>Permitir</strong>.</li>
+                <li>Vuelve aquí y toca <strong>Verificar y Activar Alertas</strong> para recibir tus vencimientos DIAN en pantalla bloqueada.</li>
+              </ol>
+            </div>
+          )}
+
           {status?.isIosSafariWithoutInstall && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 space-y-1">
               <p className="font-extrabold">Nota rápida para iPhone / iPad (iOS Safari):</p>
               <p className="leading-relaxed">
                 Para recibir notificaciones Push en pantalla bloqueada en iOS, toca{' '}
-                <strong>Compartir</strong> y elige <strong>“Añadir a pantalla de inicio”</strong>, luego abre TRIBUTCALEND desde el ícono y presiona <em>Permitir Notificaciones Ahora</em>.
+                <strong>Compartir</strong> y elige <strong>“Añadir a pantalla de inicio”</strong>, luego abre TRIBUTCALEND desde el ícono y presiona <em>Activar Alertas en este Dispositivo</em>.
               </p>
             </div>
           )}

@@ -31,6 +31,11 @@ import {
   registerTributcalendServiceWorker,
   showLocalDevicePushNotification,
 } from './utils/webPushClient';
+import { syncFcmTokenForUser } from './utils/fcmClient';
+import {
+  playNotificationChime,
+  unlockAudioOnFirstGesture,
+} from './utils/soundEngine';
 import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
 import {
@@ -81,6 +86,7 @@ import {
   saveUserYearFolderVault,
   silenceUserAlerts,
   subscribeUserInAppNotifications,
+  syncCronSubscriberToFirestore,
   syncUserPushStatusToFirestore,
   syncFiscalProfileToFirestore,
   syncSuperAdminUserProfile,
@@ -176,6 +182,24 @@ function MainApp() {
 
   const [activeSection, setActiveSection] = useState<MenuSectionId>(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const secParam = params.get('section') as MenuSectionId | null;
+      const allowedDeepLinks: MenuSectionId[] = [
+        'inicio',
+        'calendario',
+        'vencimientos',
+        'debo-declarar',
+        'inteligencia',
+        'declaraciones',
+        'documentos',
+        'asistente-ia',
+        'suscripcion',
+        'contacto',
+        'configuracion',
+      ];
+      if (secParam && allowedDeepLinks.includes(secParam)) {
+        return secParam;
+      }
       return localStorage.getItem(LOCAL_ADMIN_SESSION_KEY)
         ? 'admin'
         : 'inicio';
@@ -254,6 +278,10 @@ function MainApp() {
   const [lockedModalSection, setLockedModalSection] =
     useState<MenuSectionId | null>(null);
   const trialExpiredHandledRef = useRef(false);
+
+  useEffect(() => {
+    unlockAudioOnFirstGesture();
+  }, []);
 
   useEffect(() => {
     try {
@@ -447,6 +475,7 @@ function MainApp() {
         if (prev.some((n) => n.id === item.id)) return prev;
         return [item, ...prev].slice(0, 20);
       });
+      playNotificationChime();
       setLiveToast(item);
       if (toastTimerRef.current) {
         window.clearTimeout(toastTimerRef.current);
@@ -1123,12 +1152,25 @@ function MainApp() {
       userProfile.plan === 'premium' ||
       userProfile.subscriptionTier === 'trial_7d';
 
-    // Sincronizar vencimiento con el motor Cron del servidor (el servidor aplica regla estricta: solo Premium y Prueba 7 Días)
+    // Sincronizar vencimiento con Firestore (cron_subscribers/{uid}) y motor Cron del servidor
     const primaryDeadline = calculatedDeadlines[0];
     if (primaryDeadline?.dueDateISO) {
       const hasFiledActive = Boolean(
         userProfile.declaredTaxYears?.includes(selectedTaxYear)
       );
+      const subscriberPayload = {
+        uid: userProfile.uid,
+        email: userProfile.email,
+        phone: effectiveFiscalProfile.whatsapp || userProfile.whatsapp || userProfile.phone || '',
+        fullName: effectiveFiscalProfile.fullName || userProfile.displayName || 'Contribuyente',
+        plan: effectiveSubscription.isPremium ? ('premium' as const) : ('free' as const),
+        subscriptionTier: effectiveSubscription.tier || userProfile.subscriptionTier || 'free',
+        deadlineISO: primaryDeadline.dueDateISO,
+        taxYear: selectedTaxYear,
+        hasFiled: hasFiledActive || Boolean(userProfile.alertsSilenced),
+      };
+      void syncCronSubscriberToFirestore(subscriberPayload).catch(() => {});
+
       void auth.currentUser
         .getIdToken()
         .then((tok) => {
@@ -1139,15 +1181,7 @@ function MainApp() {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${tok}`,
             },
-            body: JSON.stringify({
-              email: userProfile.email,
-              phone: effectiveFiscalProfile.whatsapp || userProfile.whatsapp || userProfile.phone || '',
-              fullName: effectiveFiscalProfile.fullName || userProfile.displayName || 'Contribuyente',
-              plan: effectiveSubscription.isPremium ? 'premium' : 'free',
-              subscriptionTier: effectiveSubscription.tier || userProfile.subscriptionTier || 'free',
-              deadlineISO: primaryDeadline.dueDateISO,
-              hasFiled: hasFiledActive || Boolean(userProfile.alertsSilenced),
-            }),
+            body: JSON.stringify(subscriberPayload),
           });
         })
         .catch(() => {});
@@ -1264,7 +1298,7 @@ function MainApp() {
     if (!activeUserProfile || !auth.currentUser) return;
     const uid = activeUserProfile.uid;
 
-    // 1. Sincronizar estado actual de permisos Push del dispositivo hacia Firestore
+    // 1. Sincronizar estado actual de permisos Push y token FCM del dispositivo hacia Firestore
     void getDevicePushStatus()
       .then((st) => {
         if (auth.currentUser && uid) {
@@ -1274,6 +1308,13 @@ function MainApp() {
             pushDeviceLabel: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 120) : '',
             pushEndpoint: st.endpoint,
           });
+          if (st.permission === 'granted') {
+            void syncFcmTokenForUser({
+              uid,
+              email: activeUserProfile.email,
+              fullName: effectiveFiscalProfile.fullName || activeUserProfile.displayName,
+            }).catch(() => {});
+          }
         }
       })
       .catch(() => {});
@@ -2375,7 +2416,16 @@ function MainApp() {
                 searchQuery={searchQuery}
                 onClearSearch={() => setSearchQuery('')}
                 onToggleDeadlineCompleted={handleToggleDeadlineCompleted}
-                onSelectTaxYear={setSelectedTaxYear}
+                onSelectTaxYear={(yr) => {
+                  setSelectedTaxYear(yr);
+                  pushLiveNotification({
+                    id: `tax-year-home-${yr}-${Date.now()}`,
+                    title: `Vigencia activa: Año Gravable ${yr}`,
+                    description: `Confirmado: tu fecha límite DIAN y tus alertas automáticas quedaron vinculadas al Año Gravable ${yr}.`,
+                    timeLabel: 'Ahora',
+                    targetSection: 'inicio',
+                  });
+                }}
                 declaredTaxYears={displayUserProfile.declaredTaxYears || []}
                 declarationOutcomes={displayUserProfile.declarationOutcomes}
                 alertsSilenced={
@@ -2409,7 +2459,16 @@ function MainApp() {
                 yearFolders={yearFolders}
                 isPremium={effectiveIsPremium}
                 onUpgrade={() => setActiveSection('suscripcion')}
-                onSelectTaxYear={setSelectedTaxYear}
+                onSelectTaxYear={(yr) => {
+                  setSelectedTaxYear(yr);
+                  pushLiveNotification({
+                    id: `tax-year-cal-${yr}-${Date.now()}`,
+                    title: `Vigencia activa: Año Gravable ${yr}`,
+                    description: `Confirmado: tus fechas DIAN y alertas automáticas quedaron vinculadas al Año Gravable ${yr}.`,
+                    timeLabel: 'Ahora',
+                    targetSection: 'calendario',
+                  });
+                }}
                 onToggleDeadlineCompleted={handleToggleDeadlineCompleted}
               />
             )}
@@ -2515,7 +2574,16 @@ function MainApp() {
                 isAdmin={effectiveAdminMode}
                 isPremium={effectiveIsPremium}
                 onUpgrade={() => setActiveSection('suscripcion')}
-                onSelectTaxYear={setSelectedTaxYear}
+                onSelectTaxYear={(yr) => {
+                  setSelectedTaxYear(yr);
+                  pushLiveNotification({
+                    id: `tax-year-decl-${yr}-${Date.now()}`,
+                    title: `Declaración activa: Año Gravable ${yr}`,
+                    description: `Confirmado: seleccionaste la declaración del Año Gravable ${yr}. Tus alertas automáticas están sincronizadas con esta vigencia.`,
+                    timeLabel: 'Ahora',
+                    targetSection: 'declaraciones',
+                  });
+                }}
                 folders={yearFolders}
                 onUpdateFolder={handleUpdateFolder}
                 onOpenContact={() => setActiveSection('contacto')}
@@ -2534,7 +2602,16 @@ function MainApp() {
                 isPremium={effectiveIsPremium}
                 appConfig={appConfig}
                 onUpgrade={() => setActiveSection('suscripcion')}
-                onSelectTaxYear={setSelectedTaxYear}
+                onSelectTaxYear={(yr) => {
+                  setSelectedTaxYear(yr);
+                  pushLiveNotification({
+                    id: `tax-year-docs-${yr}-${Date.now()}`,
+                    title: `Soportes activos: Año Gravable ${yr}`,
+                    description: `Vigencia ${yr} confirmada para tu checklist y alertas automáticas DIAN.`,
+                    timeLabel: 'Ahora',
+                    targetSection: 'documentos',
+                  });
+                }}
                 folders={yearFolders}
                 onUpdateFolder={handleUpdateFolder}
                 onProfileUpdated={setUserProfile}

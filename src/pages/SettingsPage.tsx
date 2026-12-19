@@ -1,15 +1,35 @@
 import { useState } from 'react';
 import { sendEmailVerification } from 'firebase/auth';
-import { CheckCircle2, LogOut, MailCheck, ShieldAlert, Sparkles } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FileText,
+  Loader2,
+  LogOut,
+  MailCheck,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import {
   activateTrial7dOnCompleteProfile,
   auth,
+  deleteCurrentUserAccountAndData,
   enqueueWelcomeNotifications,
   syncFiscalProfileToFirestore,
 } from '../config/firebase';
 import { evaluateProfileCompleteness } from '../utils/taxEngine';
+import {
+  isSoundEnabled,
+  playDeadlineHeartbeat,
+  playNotificationChime,
+  setSoundEnabled,
+} from '../utils/soundEngine';
 import { ProfileAutomationForm } from '../components/ProfileAutomationForm';
 import { DevicePushStatusCard } from '../components/DevicePushStatusCard';
+import { DataPolicyModal } from '../components/DataPolicyModal';
 import type { FiscalProfile, UserProfile } from '../types';
 
 interface SettingsPageProps {
@@ -31,9 +51,40 @@ export function SettingsPage({
   const [verificationSent, setVerificationSent] = useState(false);
   const [unsubscribing, setUnsubscribing] = useState(false);
   const [unsubscribeMsg, setUnsubscribeMsg] = useState<string | null>(null);
+  const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+  const [policyOpen, setPolicyOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteStatusMsg, setDeleteStatusMsg] = useState<string | null>(null);
 
   const isEmailVerified = auth.currentUser?.emailVerified ?? false;
   const completeness = evaluateProfileCompleteness(fiscalProfile);
+
+  const handleToggleSound = (next: boolean) => {
+    setSoundEnabled(next);
+    setSoundOn(next);
+    if (next) {
+      playNotificationChime({ force: true });
+    }
+  };
+
+  const handleDeleteAccountConfirm = async () => {
+    if (deleteConfirmText.trim().toUpperCase() !== 'ELIMINAR') return;
+    setDeletingAccount(true);
+    setDeleteStatusMsg(null);
+    try {
+      const res = await deleteCurrentUserAccountAndData();
+      setDeleteStatusMsg(res.message);
+      if (res.ok) {
+        setTimeout(() => {
+          onLogout();
+        }, 1200);
+      }
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
 
   const handleOneClickUnsubscribe = async () => {
     setUnsubscribing(true);
@@ -186,6 +237,47 @@ export function SettingsPage({
         }
       />
 
+      {/* Preferencia discreta de Sonido de Latido en Mis Vencimientos y Tono de Alertas */}
+      <div className="tc-glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F3FF] border border-[#DDD6FE] text-[#4C1D95]">
+            {soundOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-[#64748B]" />}
+          </div>
+          <div>
+            <p className="text-xs font-bold text-[#0F172A]">
+              Sonido de Latido en Mis Vencimientos y Alertas
+            </p>
+            <p className="text-xs text-[#334155] mt-0.5 leading-relaxed">
+              Reproduce un latido suave al abrir <strong>Mis Vencimientos</strong> (y más intenso cuando faltan <strong>≤ 2 días</strong>) más un tono cristalino al recibir notificaciones.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {soundOn && (
+            <button
+              type="button"
+              onClick={() => playDeadlineHeartbeat(15, { force: true })}
+              className="tc-btn-3d-secondary rounded-xl px-3 py-2 text-[11px] font-bold whitespace-nowrap"
+            >
+              Probar latido
+            </button>
+          )}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={soundOn}
+            onClick={() => handleToggleSound(!soundOn)}
+            className={`rounded-full px-4 py-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
+              soundOn
+                ? 'bg-[#4C1D95] text-white'
+                : 'border border-[#CBD5E1] bg-white text-[#475569]'
+            }`}
+          >
+            {soundOn ? 'Sonido Activo' : 'Silenciado'}
+          </button>
+        </div>
+      </div>
+
       <div className="tc-glass-card rounded-3xl p-6">
         <ProfileAutomationForm
           initialProfile={fiscalProfile}
@@ -257,7 +349,124 @@ export function SettingsPage({
           </p>
         )}
       </div>
+
+      {/* Cumplimiento Google Play: Política de Privacidad (Ley 1581/2012) + Eliminación de Cuenta y Datos */}
+      <div className="tc-glass-card rounded-2xl border border-[#DDD6FE] p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-extrabold text-[#2E1065]">
+              Privacidad, Habeas Data (Ley 1581 de 2012) y Control de Cuenta
+            </p>
+            <p className="text-xs text-[#334155] mt-0.5">
+              Consulta cómo protegemos tus datos en Colombia o solicita la eliminación permanente de tu cuenta y registros asociados.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPolicyOpen(true)}
+            className="tc-btn-3d-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap shrink-0"
+          >
+            <FileText className="h-3.5 w-3.5 text-[#4C1D95]" />
+            <span>Ver Política de Privacidad</span>
+          </button>
+        </div>
+
+        <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-rose-900">
+              Eliminar cuenta y datos del usuario
+            </p>
+            <p className="text-[11px] text-[#64748B] mt-0.5">
+              Elimina permanentemente tu perfil tributario, tokens de notificación, alertas y cuenta de acceso. Esta acción es irreversible.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteConfirmText('');
+              setDeleteStatusMsg(null);
+              setDeleteModalOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Eliminar mi cuenta</span>
+          </button>
+        </div>
+      </div>
+
+      <DataPolicyModal open={policyOpen} onClose={() => setPolicyOpen(false)} />
+
+      {deleteModalOpen && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-[#0F172A]/65 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tc-delete-account-title"
+        >
+          <div className="w-full max-w-md rounded-3xl border border-rose-200 bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 id="tc-delete-account-title" className="text-base font-extrabold text-[#0F172A]">
+                  Eliminar cuenta y todos tus datos
+                </h2>
+                <p className="mt-1 text-xs text-[#334155] leading-relaxed">
+                  Se borrarán permanentemente tu perfil fiscal, carpetas anuales, notificaciones, tokens Push y tu acceso a TRIBUTCALEND. Si tienes una suscripción activa en Google Play, recuerda cancelarla también desde Google Play Store.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="tc-delete-confirm" className="block text-xs font-bold text-[#0F172A]">
+                Escribe <strong>ELIMINAR</strong> para confirmar:
+              </label>
+              <input
+                id="tc-delete-confirm"
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="ELIMINAR"
+                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold text-[#0F172A] focus:border-rose-500 focus:outline-none"
+              />
+            </div>
+
+            {deleteStatusMsg && (
+              <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
+                {deleteStatusMsg}
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteModalOpen(false)}
+                className="rounded-full border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-bold text-[#334155] hover:bg-[#F8FAFC]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deletingAccount || deleteConfirmText.trim().toUpperCase() !== 'ELIMINAR'}
+                onClick={() => void handleDeleteAccountConfirm()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-rose-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+              >
+                {deletingAccount ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                <span>Confirmar eliminación permanente</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
 

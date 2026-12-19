@@ -180,12 +180,21 @@ export function AdminOperationsSuiteSection({
     appConfig.wompiEnvironment || 'production'
   );
 
-  // Configuración de Proveedores de Inicio de Sesión (Google + Microsoft/Hotmail + Facebook)
+  // Configuración de Proveedores de Inicio de Sesión (Google + Apple ID + Microsoft/Hotmail + Facebook)
   const [googleEnabled, setGoogleEnabled] = useState(
     appConfig.socialAuthConfig?.googleEnabled !== false
   );
+  const [appleEnabled, setAppleEnabled] = useState(
+    appConfig.socialAuthConfig?.appleEnabled !== false
+  );
+  const [appleClientId, setAppleClientId] = useState(
+    appConfig.socialAuthConfig?.appleClientId || ''
+  );
+  const [appleTeamId, setAppleTeamId] = useState(
+    appConfig.socialAuthConfig?.appleTeamId || ''
+  );
   const [msEnabled, setMsEnabled] = useState(
-    appConfig.socialAuthConfig?.microsoftEnabled ?? false
+    appConfig.socialAuthConfig?.microsoftEnabled !== false
   );
   const [msClientId, setMsClientId] = useState(
     appConfig.socialAuthConfig?.microsoftClientId || ''
@@ -194,7 +203,7 @@ export function AdminOperationsSuiteSection({
     appConfig.socialAuthConfig?.microsoftTenantId || 'common'
   );
   const [fbEnabled, setFbEnabled] = useState(
-    appConfig.socialAuthConfig?.facebookEnabled ?? false
+    appConfig.socialAuthConfig?.facebookEnabled !== false
   );
   const [fbAppId, setFbAppId] = useState(
     appConfig.socialAuthConfig?.facebookAppId || ''
@@ -245,6 +254,9 @@ export function AdminOperationsSuiteSection({
         (
           d: {
             googleEnabled?: boolean;
+            appleEnabled?: boolean;
+            appleClientId?: string;
+            appleTeamId?: string;
             microsoftEnabled?: boolean;
             microsoftClientId?: string;
             microsoftTenantId?: string;
@@ -257,6 +269,9 @@ export function AdminOperationsSuiteSection({
         ) => {
           if (!d) return;
           if (typeof d.googleEnabled === 'boolean') setGoogleEnabled(d.googleEnabled);
+          if (typeof d.appleEnabled === 'boolean') setAppleEnabled(d.appleEnabled);
+          if (d.appleClientId) setAppleClientId(d.appleClientId);
+          if (d.appleTeamId) setAppleTeamId(d.appleTeamId);
           if (typeof d.microsoftEnabled === 'boolean') setMsEnabled(d.microsoftEnabled);
           if (d.microsoftClientId) setMsClientId(d.microsoftClientId);
           if (d.microsoftTenantId) setMsTenantId(d.microsoftTenantId);
@@ -537,6 +552,9 @@ export function AdminOperationsSuiteSection({
         wompiEnvironment,
         socialAuthConfig: {
           googleEnabled,
+          appleEnabled,
+          appleClientId: appleClientId.trim(),
+          appleTeamId: appleTeamId.trim(),
           microsoftEnabled: msEnabled,
           microsoftClientId: msClientId.trim(),
           microsoftTenantId: msTenantId.trim() || 'common',
@@ -561,6 +579,9 @@ export function AdminOperationsSuiteSection({
             },
             body: JSON.stringify({
               googleEnabled,
+              appleEnabled,
+              appleClientId: appleClientId.trim(),
+              appleTeamId: appleTeamId.trim(),
               microsoftEnabled: msEnabled,
               microsoftClientId: msClientId.trim(),
               microsoftTenantId: msTenantId.trim() || 'common',
@@ -584,7 +605,7 @@ export function AdminOperationsSuiteSection({
       }
 
       onFeedback(
-        'Configuración empresarial, proveedores sociales (Google, Microsoft y Facebook), CMS e histórico UVT guardados.'
+        'Configuración empresarial, proveedores sociales (Google, Apple ID, Microsoft y Facebook), CMS e histórico UVT guardados.'
       );
     } catch (err) {
       onError(err instanceof Error ? err.message : 'No se pudo guardar la configuración.');
@@ -1548,6 +1569,40 @@ export function AdminOperationsSuiteSection({
                 <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
                   Firebase Auth Nativo
                 </span>
+              </div>
+
+              {/* 1B. Apple ID (Sign in with Apple) */}
+              <div className="rounded-xl border border-[#E2E8F0] p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2.5 text-xs font-extrabold text-[#0F172A] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={appleEnabled}
+                      onChange={(e) => setAppleEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-[#4C1D95]"
+                    />
+                    <span>Apple ID (Sign in with Apple)</span>
+                  </label>
+                  <span className="rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-extrabold text-[#334155]">
+                    iOS / Web OAuth
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={appleClientId}
+                    onChange={(e) => setAppleClientId(e.target.value)}
+                    placeholder="Apple Services ID (ej. com.tributcalend.app.web)"
+                    className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-tabular text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={appleTeamId}
+                    onChange={(e) => setAppleTeamId(e.target.value)}
+                    placeholder="Apple Team ID (opcional)"
+                    className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-tabular text-xs"
+                  />
+                </div>
               </div>
 
               {/* 2. Microsoft / Hotmail / Outlook */}

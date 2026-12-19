@@ -1,5 +1,6 @@
 import { initializeApp, getApp, getApps } from 'firebase/app';
 import {
+  deleteUser,
   FacebookAuthProvider,
   getAuth,
   GoogleAuthProvider,
@@ -149,11 +150,20 @@ export function createMicrosoftProvider(tenantId?: string): OAuthProvider {
   return provider;
 }
 
+export function createAppleProvider(): OAuthProvider {
+  const provider = new OAuthProvider('apple.com');
+  provider.addScope('email');
+  provider.addScope('name');
+  provider.setCustomParameters({ locale: 'es' });
+  return provider;
+}
+
 export const db = firebaseConfig.firestoreDatabaseId
   ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
   : getFirestore(app);
 
 export const storage = getStorage(app);
+export default app;
 
 export enum OperationType {
   CREATE = 'create',
@@ -1898,6 +1908,9 @@ export async function adminSaveAppGlobalConfig(
     },
     socialAuthConfig: {
       googleEnabled: cfg.socialAuthConfig?.googleEnabled !== false,
+      appleEnabled: Boolean(cfg.socialAuthConfig?.appleEnabled),
+      appleClientId: sanitizeBound(cfg.socialAuthConfig?.appleClientId || '', 180),
+      appleTeamId: sanitizeBound(cfg.socialAuthConfig?.appleTeamId || '', 80),
       microsoftEnabled: Boolean(cfg.socialAuthConfig?.microsoftEnabled),
       microsoftClientId: sanitizeBound(cfg.socialAuthConfig?.microsoftClientId || '', 180),
       microsoftTenantId: sanitizeBound(cfg.socialAuthConfig?.microsoftTenantId || 'common', 120),
@@ -6089,4 +6102,113 @@ export function subscribeUserInAppNotifications(
     }
   );
 }
+
+/**
+ * Persists the user's automatic alert schedule directly to Firestore `cron_subscribers/{uid}`
+ * so daily cron schedules are backed by real Firestore storage instead of ephemeral server disk.
+ */
+export async function syncCronSubscriberToFirestore(params: {
+  uid: string;
+  email: string;
+  fullName?: string;
+  phone?: string;
+  plan: 'free' | 'premium';
+  subscriptionTier: string;
+  deadlineISO: string;
+  hasFiled: boolean;
+  activeTaxYear?: number;
+}): Promise<void> {
+  if (!params.uid || params.uid === 'admin-self' || !params.email) return;
+  try {
+    await setDoc(
+      doc(db, 'cron_subscribers', params.uid),
+      {
+        uid: params.uid,
+        email: params.email.trim().toLowerCase().slice(0, 254),
+        fullName: (params.fullName || 'Contribuyente').slice(0, 120),
+        phone: (params.phone || '').slice(0, 30),
+        plan: params.plan === 'premium' ? 'premium' : 'free',
+        subscriptionTier: (params.subscriptionTier || 'free').slice(0, 40),
+        deadlineISO: (params.deadlineISO || '').slice(0, 20),
+        hasFiled: Boolean(params.hasFiled),
+        activeTaxYear: Number(params.activeTaxYear) || new Date().getFullYear(),
+        updatedAtIso: new Date().toISOString(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn('Firestore cron_subscribers sync warning:', err);
+  }
+}
+
+/**
+ * Deletes the authenticated user's Firestore data (fcmTokens, notifications, folders, cron_subscribers, user profile)
+ * and deletes their Firebase Authentication account. Required for Google Play User Data Policy compliance.
+ */
+export async function deleteCurrentUserAccountAndData(): Promise<{
+  ok: boolean;
+  requiresRecentLogin?: boolean;
+  message: string;
+}> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    return { ok: false, message: 'No hay una sesión activa para eliminar.' };
+  }
+  const uid = currentUser.uid;
+  try {
+    // Delete user subcollections (fcmTokens, notifications, folders)
+    const subcollections = ['fcmTokens', 'notifications', 'folders'] as const;
+    for (const sub of subcollections) {
+      try {
+        const snap = await getDocs(collection(db, 'users', uid, sub));
+        for (const d of snap.docs) {
+          await deleteDoc(d.ref).catch(() => {});
+        }
+      } catch {
+        // continue cleanup
+      }
+    }
+
+    // Delete cron subscriber doc
+    await deleteDoc(doc(db, 'cron_subscribers', uid)).catch(() => {});
+    // Delete root user profile doc
+    await deleteDoc(doc(db, 'users', uid)).catch(() => {});
+
+    // Clear local storage caches
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem('tributcalend_fiscal_profile');
+        window.localStorage.removeItem('tributcalend_year_folders');
+      } catch {
+        // ignore
+      }
+    }
+
+    // Delete Firebase Auth account
+    await deleteUser(currentUser);
+    return {
+      ok: true,
+      message: 'Tu cuenta y todos tus datos asociados en TRIBUTCALEND fueron eliminados de forma permanente.',
+    };
+  } catch (err) {
+    const code = (err as { code?: string })?.code || '';
+    if (code === 'auth/requires-recent-login') {
+      return {
+        ok: false,
+        requiresRecentLogin: true,
+        message:
+          'Por seguridad de Google/Firebase, cierra sesión, vuelve a iniciar sesión e intenta eliminar tu cuenta de nuevo.',
+      };
+    }
+    return {
+      ok: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : 'No fue posible completar la eliminación de la cuenta en este momento.',
+    };
+  }
+}
+
 

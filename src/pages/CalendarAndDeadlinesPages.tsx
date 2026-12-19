@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CalendarDays,
@@ -14,6 +14,7 @@ import {
   SearchX,
   ShieldAlert,
   Sparkles,
+  Volume2,
 } from 'lucide-react';
 import {
   LiquidSphereClock,
@@ -23,6 +24,11 @@ import {
   SPANISH_MONTHS_FULL,
   formatDeadlineRemainingLabel,
 } from '../utils/taxEngine';
+import {
+  isSoundEnabled,
+  playDeadlineHeartbeat,
+  stopHeartbeatSequence,
+} from '../utils/soundEngine';
 import type {
   FiscalProfile,
   TaxDeadlineItem,
@@ -166,6 +172,7 @@ export function CalendarPage({
   const [timelineFilter, setTimelineFilter] = useState<
     'todas' | TimelineStatus
   >('todas');
+  const [yearConfirmBanner, setYearConfirmBanner] = useState<string | null>(null);
 
   const enrichedDeadlines = useMemo(
     () =>
@@ -373,24 +380,37 @@ export function CalendarPage({
 
           <div className="flex flex-col items-start lg:items-end gap-2">
             {onSelectTaxYear && availableYears.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#DDD6FE] bg-white p-1">
-                <span className="px-2 text-[11px] font-bold text-[#64748B]">
-                  Año gravable:
-                </span>
-                {availableYears.map((yr) => (
-                  <button
-                    key={yr}
-                    type="button"
-                    onClick={() => onSelectTaxYear(yr)}
-                    className={`rounded-full px-3 py-1 font-tabular text-xs font-bold transition-colors ${
-                      selectedTaxYear === yr
-                        ? 'bg-[#4C1D95] text-white'
-                        : 'text-[#64748B] hover:text-[#0F172A]'
-                    }`}
-                  >
-                    {yr}
-                  </button>
-                ))}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#DDD6FE] bg-white p-1">
+                  <span className="px-2 text-[11px] font-bold text-[#64748B]">
+                    Año gravable:
+                  </span>
+                  {availableYears.map((yr) => (
+                    <button
+                      key={yr}
+                      type="button"
+                      onClick={() => {
+                        onSelectTaxYear(yr);
+                        setYearConfirmBanner(
+                          `Vigencia activa confirmada: Año Gravable ${yr}. Tus fechas DIAN y alertas automáticas quedaron vinculadas a este año.`
+                        );
+                      }}
+                      className={`rounded-full px-3 py-1 font-tabular text-xs font-bold transition-colors ${
+                        selectedTaxYear === yr
+                          ? 'bg-[#4C1D95] text-white'
+                          : 'text-[#64748B] hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {yr}
+                    </button>
+                  ))}
+                </div>
+                {yearConfirmBanner && (
+                  <div className="flex items-center gap-2 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-[11px] font-semibold text-[#065F46]">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#059669]" />
+                    <span>{yearConfirmBanner}</span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -827,6 +847,18 @@ export function DeadlinesPage({
   const allCompleted = enrichedDeadlines.every(
     (item) => item.timelineStatus === 'Cumplida'
   );
+  const nextRawDays = nextPendingDeadline
+    ? (nextPendingDeadline.daysRemainingRaw ?? nextPendingDeadline.daysRemaining)
+    : 30;
+  const isUrgentHeartbeat = !allCompleted && nextRawDays <= 2;
+
+  useEffect(() => {
+    if (!isPremium || !nextPendingDeadline || allCompleted) return;
+    playDeadlineHeartbeat(nextRawDays, { isFiled: allCompleted });
+    return () => {
+      stopHeartbeatSequence();
+    };
+  }, [isPremium, nextPendingDeadline?.id, nextRawDays, allCompleted]);
 
   const visibleDeadlines = enrichedDeadlines.filter((item) =>
     statusFilter === 'todos' ? true : item.timelineStatus === statusFilter
@@ -935,9 +967,37 @@ export function DeadlinesPage({
                 </div>
               );
             })()}
-            <p className="text-sm text-[#64748B] max-w-xl">
-              Cuenta regresiva cromática en tiempo real sincronizada con Mis Declaraciones y alertas inteligentes por WhatsApp y Correo.
-            </p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
+              <p className="text-sm text-[#64748B] max-w-xl">
+                Cuenta regresiva cromática en tiempo real sincronizada con Mis Declaraciones y alertas inteligentes por Push, Correo y WhatsApp.
+              </p>
+              {!allCompleted && nextPendingDeadline && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    playDeadlineHeartbeat(nextRawDays, {
+                      isFiled: false,
+                      force: true,
+                    })
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition-colors ${
+                    isUrgentHeartbeat
+                      ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B] hover:bg-[#FEE2E2]'
+                      : 'border-[#DDD6FE] bg-[#F5F3FF] text-[#4C1D95] hover:bg-[#EDE9FE]'
+                  }`}
+                  title="Reproducir latido sonoro del vencimiento"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  <span>
+                    {isUrgentHeartbeat
+                      ? 'Latido urgente activo (≤ 2 días)'
+                      : isSoundEnabled()
+                        ? 'Latido sonoro activo'
+                        : 'Probar latido'}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

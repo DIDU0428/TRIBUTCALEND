@@ -181,7 +181,9 @@ service cloud.firestore {
             ]))
         );
 
-      allow delete: if false;
+      allow delete: if request.auth != null
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin());
     }
 
     match /users/{userId}/folders/{folderId} {
@@ -225,7 +227,11 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && (isAdmin() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statusLabel', 'declarations', 'documents', 'checklistStates', 'updatedAt']));
 
-      allow delete: if isAdmin() && folderId.size() <= 128 && exists(/databases/$(database)/documents/users/$(userId));
+      allow delete: if request.auth != null
+        && isValidId(userId)
+        && isValidId(folderId)
+        && (request.auth.uid == userId || isAdmin())
+        && exists(/databases/$(database)/documents/users/$(userId));
     }
 
     match /users/{userId}/notifications/{notificationId} {
@@ -264,7 +270,101 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
         && request.resource.data.read is bool;
 
-      allow delete: if isAdmin() && notificationId.size() <= 128 && exists(/databases/$(database)/documents/users/$(userId));
+      allow delete: if request.auth != null
+        && isValidId(userId)
+        && isValidId(notificationId)
+        && (request.auth.uid == userId || isAdmin())
+        && exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    match /users/{userId}/fcmTokens/{tokenId} {
+      function isValidFcmToken(data, uid) {
+        return data.keys().hasAll(['uid', 'token', 'platform', 'updatedAtIso', 'updatedAt'])
+          && data.keys().hasOnly(['uid', 'email', 'token', 'platform', 'userAgent', 'updatedAtIso', 'updatedAt'])
+          && data.uid == uid
+          && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+          && data.token is string && data.token.size() >= 20 && data.token.size() <= 512
+          && data.platform is string && data.platform.size() <= 40
+          && (!('userAgent' in data) || (data.userAgent is string && data.userAgent.size() <= 200))
+          && data.updatedAtIso is string && data.updatedAtIso.size() <= 40
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if request.auth != null && isValidId(userId) && isValidId(tokenId) && exists(/databases/$(database)/documents/users/$(userId)) && (request.auth.uid == userId || isAdmin());
+      allow list: if request.auth != null && (request.auth.uid == userId || isAdmin());
+
+      allow create: if request.auth != null
+        && isValidId(userId)
+        && isValidId(tokenId)
+        && (request.auth.uid == userId || isAdmin())
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && isValidFcmToken(request.resource.data, userId)
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if request.auth != null
+        && isValidId(userId)
+        && isValidId(tokenId)
+        && (request.auth.uid == userId || isAdmin())
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && isValidFcmToken(request.resource.data, userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if request.auth != null
+        && isValidId(userId)
+        && isValidId(tokenId)
+        && (request.auth.uid == userId || isAdmin())
+        && exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    match /cron_subscribers/{subscriberId} {
+      function isValidCronSubscriber(data, uid) {
+        return data.keys().hasAll(['uid', 'email', 'fullName', 'plan', 'subscriptionTier', 'deadlineISO', 'taxYear', 'hasFiled', 'updatedAtISO', 'updatedAt'])
+          && data.keys().hasOnly(['uid', 'email', 'phone', 'fullName', 'plan', 'subscriptionTier', 'deadlineISO', 'taxYear', 'hasFiled', 'updatedAtISO', 'updatedAt'])
+          && data.uid == uid
+          && data.email is string && data.email.size() <= 254
+          && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+          && data.fullName is string && data.fullName.size() <= 120
+          && data.plan in ['free', 'premium']
+          && data.subscriptionTier is string && data.subscriptionTier.size() <= 40
+          && data.deadlineISO is string && data.deadlineISO.size() <= 32
+          && data.taxYear is number && data.taxYear >= 2020 && data.taxYear <= 2050
+          && data.hasFiled is bool
+          && data.updatedAtISO is string && data.updatedAtISO.size() <= 40
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if request.auth != null && isValidId(subscriberId) && (request.auth.uid == subscriberId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if request.auth != null
+        && isValidId(subscriberId)
+        && (request.auth.uid == subscriberId || isAdmin())
+        && isValidCronSubscriber(request.resource.data, subscriberId)
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if request.auth != null
+        && isValidId(subscriberId)
+        && (request.auth.uid == subscriberId || isAdmin())
+        && isValidCronSubscriber(request.resource.data, subscriberId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if request.auth != null
+        && isValidId(subscriberId)
+        && (request.auth.uid == subscriberId || isAdmin());
+    }
+
+    match /notification_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && request.resource.data.keys().hasAll(['channel', 'alertCategory', 'recipientEmail', 'status', 'executedAtISO'])
+        && request.resource.data.channel in ['email', 'push', 'whatsapp', 'in_app']
+        && request.resource.data.recipientEmail is string && request.resource.data.recipientEmail.size() <= 254
+        && request.resource.data.status is string && request.resource.data.status.size() <= 40;
+      allow update, delete: if false;
     }
 
     match /mail_queue/{mailId} {
