@@ -65,7 +65,21 @@ function splitTableRow(line: string): string[] {
 }
 
 export function DiduMarkdown({ text, className = '' }: DiduMarkdownProps) {
-  const rawLines = (text || '').replace(/\r\n/g, '\n').split('\n');
+    const normalized = (text || '')
+    .replace(/\r\n/g, '\n')
+    // Separar títulos inline (### ...)
+    .replace(/\s*(#{1,3})\s+/g, '\n\n$1 ')
+    // Separar cabecera de tabla cuando viene pegada al texto anterior
+    .replace(/:\s*\|/g, ':\n|')
+    // Separar filas consecutivas de tabla pegadas como "| | "
+    .replace(/\|\s*\|\s*/g, '|\n| ')
+    // Separar texto que sigue justo después de la última celda de tabla
+    .replace(/\|\s*(Estado:|Por favor|Recomendaci|Fundamento:|Mi recomendaci|Si cumples|Si no superaste)/gi, '|\n\n$1')
+    // Separar viñetas inline (": - ", ". - ", "? - ")
+    .replace(/([:.?!])\s+-\s+/g, '$1\n- ')
+    // Separar "Por favor confírmame:" y "Estado:" en líneas limpias
+    .replace(/\.\s+(Por favor conf|Para darte|Mi recomendaci|Recomendaci|Fundamento:)/gi, '.\n\n$1');
+  const rawLines = normalized.split('\n');
   const blocks: React.ReactNode[] = [];
   let i = 0;
 
