@@ -5854,24 +5854,42 @@ export async function adminRepairUserProfileRecord(
 ): Promise<UserProfile> {
   const path = `users/${user.uid}`;
   try {
-    const cleanDoc = (user.documentNumber || '').replace(/[^0-9]/g, '').slice(0, 20);
+    // Leer siempre el registro fresco de Firestore para no pisar cambios del cliente
+    const latestFromDb = await getUserProfile(user.uid);
+    const source: UserProfile = latestFromDb
+      ? {
+          ...user,
+          ...latestFromDb,
+          displayName: latestFromDb.displayName || user.displayName,
+          firstName: latestFromDb.firstName || user.firstName,
+          lastName: latestFromDb.lastName || user.lastName,
+          documentNumber: latestFromDb.documentNumber || user.documentNumber,
+          lastNitDigits: latestFromDb.lastNitDigits || user.lastNitDigits,
+          whatsapp: latestFromDb.whatsapp || user.whatsapp,
+          phone: latestFromDb.phone || user.phone,
+          city: latestFromDb.city || user.city,
+          address: latestFromDb.address || user.address,
+        }
+      : user;
+
+    const cleanDoc = (source.documentNumber || '').replace(/[^0-9]/g, '').slice(0, 20);
     const cleanDigits =
-      (user.lastNitDigits || '').replace(/[^0-9]/g, '').slice(0, 2) ||
+      (source.lastNitDigits || '').replace(/[^0-9]/g, '').slice(0, 2) ||
       (cleanDoc.length >= 2 ? cleanDoc.slice(-2) : '');
-    const waCheck = normalizeColombianWhatsapp(user.whatsapp || user.phone || '');
-    const cleanWa = waCheck.valid ? waCheck.e164 : sanitizeBound(user.whatsapp || '', 30);
+    const waCheck = normalizeColombianWhatsapp(source.whatsapp || source.phone || '');
+    const cleanWa = waCheck.valid ? waCheck.e164 : sanitizeBound(source.whatsapp || source.phone || '', 30);
     const cleanDisplay =
-      sanitizeBound(user.displayName || '', 120) ||
+      sanitizeBound(source.displayName || '', 120) ||
       sanitizeBound(
-        `${user.firstName || ''} ${user.lastName || ''}`.trim() ||
-          (user.email || '').split('@')[0] ||
+        `${source.firstName || ''} ${source.lastName || ''}`.trim() ||
+          (source.email || '').split('@')[0] ||
           'Contribuyente',
         120
       );
     const nameParts = cleanDisplay.split(/\s+/);
-    const cleanFirst = sanitizeBound(user.firstName || nameParts[0] || '', 80);
+    const cleanFirst = sanitizeBound(source.firstName || nameParts[0] || '', 80);
     const cleanLast = sanitizeBound(
-      user.lastName || nameParts.slice(1).join(' ') || '',
+      source.lastName || nameParts.slice(1).join(' ') || '',
       80
     );
 
@@ -5880,44 +5898,44 @@ export async function adminRepairUserProfileRecord(
       Boolean(cleanDoc.length >= 5),
       Boolean(cleanDigits.length === 2),
       Boolean(cleanWa.length >= 10),
-      Boolean((user.city || '').trim().length >= 2),
-      Boolean((user.address || '').trim().length >= 4),
+      Boolean((source.city || '').trim().length >= 2),
+      Boolean((source.address || '').trim().length >= 4),
     ];
     const computedPct = Math.round(
       (checks.filter(Boolean).length / checks.length) * 100
     );
 
-    await updateDoc(doc(db, 'users', user.uid), {
+    await updateDoc(doc(db, 'users', source.uid), {
       displayName: cleanDisplay,
       firstName: cleanFirst,
       lastName: cleanLast,
       ...(cleanDoc ? { documentNumber: cleanDoc } : {}),
       ...(cleanDigits ? { lastNitDigits: cleanDigits } : {}),
       ...(cleanWa ? { whatsapp: cleanWa } : {}),
-      taxpayerType: user.taxpayerType || 'persona_natural',
-      regime: user.regime || 'ordinario',
+      taxpayerType: source.taxpayerType || 'persona_natural',
+      regime: source.regime || 'ordinario',
       responsibilities:
-        Array.isArray(user.responsibilities) && user.responsibilities.length > 0
-          ? user.responsibilities.slice(0, 4)
+        Array.isArray(source.responsibilities) && source.responsibilities.length > 0
+          ? source.responsibilities.slice(0, 4)
           : ['renta'],
-      notifyEmail: user.notifyEmail !== false,
-      newsletterOptIn: user.newsletterOptIn !== false,
-      profileCompletionPct: Math.max(user.profileCompletionPct || 0, computedPct),
+      notifyEmail: source.notifyEmail !== false,
+      newsletterOptIn: source.newsletterOptIn !== false,
+      profileCompletionPct: Math.max(source.profileCompletionPct || 0, computedPct),
       updatedAt: serverTimestamp(),
     });
 
-    await ensureDefaultUserYearFolders(user.uid).catch(() => {});
-    const refreshed = await getUserProfile(user.uid);
+    await ensureDefaultUserYearFolders(source.uid).catch(() => {});
+    const refreshed = await getUserProfile(source.uid);
     return (
       refreshed || {
-        ...user,
+        ...source,
         displayName: cleanDisplay,
         firstName: cleanFirst,
         lastName: cleanLast,
-        documentNumber: cleanDoc || user.documentNumber,
-        lastNitDigits: cleanDigits || user.lastNitDigits,
-        whatsapp: cleanWa || user.whatsapp,
-        profileCompletionPct: Math.max(user.profileCompletionPct || 0, computedPct),
+        documentNumber: cleanDoc || source.documentNumber,
+        lastNitDigits: cleanDigits || source.lastNitDigits,
+        whatsapp: cleanWa || source.whatsapp,
+        profileCompletionPct: Math.max(source.profileCompletionPct || 0, computedPct),
       }
     );
   } catch (error) {
