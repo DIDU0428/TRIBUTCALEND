@@ -6559,6 +6559,15 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     if (daysRemaining <= 90 && daysRemaining > 60 && daysRemaining % 10 === 0 && ct.d90) {
       return { shouldSend: true, bucketKey: `d90-${daysRemaining}-${todayStr}`, label: `Faltan ${daysRemaining} días (cadencia 3/mes)` };
     }
+    // Alertas mensuales todo el año desde que el cliente se registra (> 90 días restantes)
+    const yearMonth = todayStr.slice(0, 7);
+    if (daysRemaining > 90 && (ct.d120 || ct.d150 || ct.d180)) {
+      return {
+        shouldSend: true,
+        bucketKey: `monthly-${yearMonth}`,
+        label: `Recordatorio mensual preventivo (faltan ${daysRemaining} días)`,
+      };
+    }
     if (
       (daysRemaining === 120 && ct.d120) ||
       (daysRemaining === 150 && ct.d150) ||
