@@ -1,0 +1,134 @@
+[
+  {
+    "id": "asalariado-renta-exenta-25",
+    "perfilIds": ["asalariado_privado", "asalariado_publico", "docente_colegio", "profesor_universitario"],
+    "nombre": "Optimización de rentas exentas laborales (25%)",
+    "objetivo": "Optimizar la depuración de ingresos laborales sin inventar costos personales.",
+    "fundamento": "Art. 206 num. 10 y Art. 336 E.T.",
+    "comoImplementarla": "1) Solicitar certificado anual de ingresos y retenciones. 2) Separar salarios, primas, comisiones y vacaciones. 3) Descontar INCR. 4) Calcular renta exenta 25% con límite anual 790 UVT. 5) Aplicar límite general cédula general (40% / 1.340 UVT).",
+    "beneficio": "Reduce la renta líquida gravable y el impuesto de renta.",
+    "soportes": "Certificado de ingresos y retenciones (F220), desprendibles de nómina.",
+    "riesgos": "No duplicar beneficios ni exceder límites generales; no imputar costos comerciales a salarios."
+  },
+  {
+    "id": "asalariado-dependientes",
+    "perfilIds": ["asalariado_privado", "asalariado_publico", "trabajador_independiente", "profesional_independiente", "docente_colegio", "profesor_universitario"],
+    "nombre": "Deducción por dependientes económicos (10% y adicional 72 UVT)",
+    "objetivo": "Aprovechar legalmente las deducciones por dependientes según el art. 387 y Ley 2277/2022.",
+    "fundamento": "Arts. 336 y 387 E.T.; Ley 2277 de 2022; Concepto DIAN 17001 de 2026.",
+    "comoImplementarla": "1) Identificar dependientes legales (hijos, cónyuge, padres según edad/incapacidad/ingresos). 2) Verificar que no sean tomados por otro contribuyente. 3) Diferenciar deducción del 10% (1 dependiente dentro de 40%/1.340 UVT) vs. deducción adicional de 72 UVT por dependiente (máx. 4).",
+    "beneficio": "Disminución directa de la base gravable dentro de requisitos y límites legales.",
+    "soportes": "Registros civiles, certificaciones de estudio o dependencia, cédulas.",
+    "riesgos": "No asumir que todo familiar es automáticamente dependiente tributario."
+  },
+  {
+    "id": "asalariado-afc-fpv",
+    "perfilIds": ["asalariado_privado", "asalariado_publico", "profesional_independiente", "trabajador_independiente"],
+    "nombre": "Planeación de aportes voluntarios (FPV) y cuentas AFC",
+    "objetivo": "Optimizar retención en la fuente e impuesto anual mediante ahorro de largo plazo.",
+    "fundamento": "Arts. 126-1 y 126-4 E.T.",
+    "comoImplementarla": "1) Medir capacidad de ahorro real. 2) Simular aportes sin superar 30% del ingreso ni 3.800 UVT anuales. 3) Verificar condiciones de permanencia y retiro antes de aportar.",
+    "beneficio": "Disminuye base de retención e impuesto y fortalece patrimonio.",
+    "soportes": "Extractos y certificaciones anuales de fondos FPV o entidad AFC.",
+    "riesgos": "Retirar incumpliendo condiciones genera pérdida del beneficio tributario."
+  },
+  {
+    "id": "independiente-costos-vs-25",
+    "perfilIds": ["trabajador_independiente", "profesional_independiente", "contratista_servicios", "profesor_universitario", "creador_contenido"],
+    "nombre": "Comparación excluyente: costos reales vs. renta exenta del 25%",
+    "objetivo": "Elegir la alternativa legal más favorable sobre los mismos ingresos de trabajo no laboral.",
+    "fundamento": "Arts. 103, 107, 206 num. 10 y 336 E.T.; Decreto 1625 de 2016; Concepto DIAN 14281 de 2026.",
+    "comoImplementarla": "Construir Escenario A (costos y gastos procedentes con factura electrónica y relación de causalidad/necesidad/proporcionalidad) vs. Escenario B (renta exenta 25% máx. 790 UVT) y elegir uno solo para los mismos ingresos.",
+    "beneficio": "Evita tributar sobre ingresos brutos cuando hay costos operativos altos.",
+    "soportes": "Facturas electrónicas, documentos soporte, contratos, extractos bancarios.",
+    "riesgos": "Son excluyentes respecto de los mismos ingresos; prohibido aplicar ambos a la vez."
+  },
+  {
+    "id": "independiente-pila",
+    "perfilIds": ["trabajador_independiente", "profesional_independiente", "contratista_servicios", "comisionista", "creador_contenido"],
+    "nombre": "Conciliación PILA e ingresos independientes",
+    "objetivo": "Alinear aportes a seguridad social (IBC) con ingresos declarados y contratos.",
+    "fundamento": "Normativa PILA vigente y Art. 107 E.T. (Concepto DIAN 19350 de 2026).",
+    "comoImplementarla": "Conciliar planillas PILA con ingresos percibidos y contratos; separar INCR de seguridad social obligatoria.",
+    "beneficio": "Previene inconsistencias y requerimientos UGPP/DIAN.",
+    "soportes": "Planillas PILA pagadas y certificaciones de contratos.",
+    "riesgos": "No convertir cualquier pago de seguridad social en costo deducible sin verificar su clasificación."
+  },
+  {
+    "id": "docente-separacion-fuentes",
+    "perfilIds": ["profesor_universitario", "docente_colegio"],
+    "nombre": "Separación de ingresos docentes (salarios vs. honorarios académicos)",
+    "objetivo": "Evitar errores cuando el docente tiene varios pagadores y vínculos mixtos.",
+    "fundamento": "Arts. 103, 206 y 336 E.T.",
+    "comoImplementarla": "Separar certificados laborales de honorarios por conferencias, consultorías o derechos de autor y consolidar retenciones de todas las instituciones.",
+    "beneficio": "Evita saldos altos sorpresa al final del año y errores de clasificación.",
+    "soportes": "Certificados F220, contratos de honorarios y licencias editoriales.",
+    "riesgos": "Las retenciones individuales de cada institución pueden no reflejar la tarifa global real."
+  },
+  {
+    "id": "pensionado-exencion-1000uvt",
+    "perfilIds": ["pensionado"],
+    "nombre": "Aplicación correcta de la exención de pensiones (1.000 UVT/mes)",
+    "objetivo": "Separar la cédula de pensiones de otros ingresos adicionales (arriendos, dividendos, honorarios).",
+    "fundamento": "Art. 206 num. 5 E.T.",
+    "comoImplementarla": "Conciliar certificado anual de pensión, aplicar exención específica de pensiones hasta 1.000 UVT mensuales y declarar por separado ingresos adicionales.",
+    "beneficio": "Evita gravar mesadas exentas y previene omisiones.",
+    "soportes": "Certificado anual de la administradora de pensiones.",
+    "riesgos": "No confundir la exención de pensiones con la renta exenta laboral del 25%."
+  },
+  {
+    "id": "comerciante-ordinario-vs-simple",
+    "perfilIds": ["comerciante", "empresario", "transportador", "constructor", "artesano"],
+    "nombre": "Diagnóstico comparativo: Régimen Ordinario vs. Régimen SIMPLE",
+    "objetivo": "Evaluar la carga tributaria total (no solo la tarifa nominal) antes de elegir régimen.",
+    "fundamento": "Arts. 903 y siguientes E.T.",
+    "comoImplementarla": "Comparar impuesto ordinario (con costos, gastos, nómina e ICA) frente al impuesto unificado SIMPLE + anticipos bimestrales + obligaciones de IVA y facturación electrónica.",
+    "beneficio": "Optimiza el flujo de caja y la carga global del negocio.",
+    "soportes": "Balances, facturación electrónica, RUT, nómina y recibos ICA.",
+    "riesgos": "El SIMPLE no es más barato para todos los negocios, especialmente con márgenes estrechos."
+  },
+  {
+    "id": "arrendador-depuracion-inmueble",
+    "perfilIds": ["arrendador", "rentista_capital"],
+    "nombre": "Depuración de rentas de capital por arrendamiento",
+    "objetivo": "Reconocer costos y gastos procedentes asociados directamente a cada inmueble.",
+    "fundamento": "Arts. 335, 336 y 107 E.T.",
+    "comoImplementarla": "Llevar expediente por inmueble (cánones, administración, reparaciones, seguros, predial asumido contractualmente) y separar depósitos reembolsables.",
+    "beneficio": "Evita tributar sobre ingresos brutos cuando existen gastos soportados.",
+    "soportes": "Contratos de arrendamiento, facturas de reparación, recibos de administración y predial.",
+    "riesgos": "En venta de inmuebles, verificar si es renta ordinaria o ganancia ocasional según tiempo y naturaleza."
+  },
+  {
+    "id": "inversionista-dividendos-exterior",
+    "perfilIds": ["inversionista", "socio_accionista", "ingresos_exterior"],
+    "nombre": "Clasificación de dividendos, rendimientos y activos del exterior",
+    "objetivo": "Separar correctamente cédula de dividendos, rendimientos financieros, ganancia ocasional y renta mundial.",
+    "fundamento": "Art. 10 E.T. (residencia fiscal), normas de dividendos y activos en el exterior.",
+    "comoImplementarla": "Verificar residencia fiscal, separar utilidades gravadas vs. no gravadas en certificados de dividendos y revisar convenios/descuentos por impuestos pagados en el exterior.",
+    "beneficio": "Previene doble tributación y omisiones de activos en el exterior.",
+    "soportes": "Certificados de dividendos, extractos internacionales y soportes de retención.",
+    "riesgos": "Residentes fiscales en Colombia tributan sobre renta mundial y deben reportar activos en el exterior."
+  },
+  {
+    "id": "agro-costos-produccion",
+    "perfilIds": ["agricultor_ganadero"],
+    "nombre": "Matriz de costos de producción agropecuaria",
+    "objetivo": "Sustentar costos fiscales por cultivo, lote o unidad productiva y clasificar IVA correctamente.",
+    "fundamento": "Normas de IVA (bienes exentos/excluidos) y Art. 107 E.T.",
+    "comoImplementarla": "Registrar semillas, fertilizantes, mano de obra, maquinaria, combustible y transporte por ciclo productivo, proyectando liquidez entre cosechas.",
+    "beneficio": "Evita sobreestimar utilidades fiscales en actividades estacionales.",
+    "soportes": "Facturas electrónicas y documentos soporte de compras a no obligados.",
+    "riesgos": "Revisar qué productos son excluidos vs. exentos para no tomar IVA descontable improcedente."
+  },
+  {
+    "id": "transversal-factura-1pct",
+    "perfilIds": ["asalariado_privado", "asalariado_publico", "trabajador_independiente", "profesional_independiente", "contratista_servicios", "pensionado", "comerciante", "arrendador", "inversionista", "estudiante_ingresos", "otra"],
+    "nombre": "Deducción del 1% por compras con factura electrónica",
+    "objetivo": "Aprovechar la deducción adicional del 1% en adquisiciones personales que cumplan requisitos legales.",
+    "fundamento": "Art. 336 E.T. (Ley 2277 de 2022).",
+    "comoImplementarla": "Exigir factura electrónica válida a nombre propio, pagar por medios bancarizados/electrónicos y verificar tope vigente.",
+    "beneficio": "Deducción adicional que reduce la base gravable sin requerir relación de causalidad empresarial.",
+    "soportes": "Facturas electrónicas y comprobantes de pago electrónico.",
+    "riesgos": "No aplica si el pago fue en efectivo o si la compra ya fue llevada como costo/gasto."
+  }
+]

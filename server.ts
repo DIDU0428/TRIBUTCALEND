@@ -1007,6 +1007,36 @@ Entrega el análisis en JSON estructurado con:
       .replace(/[\u0300-\u036f]/g, '');
   }
 
+  function retrieveTaxStrategiesContext(query: string, topK = 3): string {
+    try {
+      const catFile = path.resolve(process.cwd(), 'src', 'data', 'didu_strategies_catalog.json');
+      if (!fs.existsSync(catFile)) return '';
+      const raw = JSON.parse(fs.readFileSync(catFile, 'utf-8'));
+      if (!Array.isArray(raw) || !raw.length) return '';
+      const normQ = normalizeRagText(query);
+      const scored = raw
+        .map((s: any) => {
+          let score = 0;
+          const haystack = normalizeRagText(`${s.nombre} ${s.objetivo} ${(s.perfilIds || []).join(' ')} ${s.fundamento}`);
+          for (const tok of (normQ.match(/[a-z0-9]{4,}/g) || [])) {
+            if (haystack.includes(tok)) score += 2;
+          }
+          return { s, score };
+        })
+        .filter((x: any) => x.score > 0)
+        .sort((a: any, b: any) => b.score - a.score)
+        .slice(0, topK);
+      if (!scored.length) return '';
+      return scored
+        .map(
+          ({ s }: any) =>
+            `- ESTRATEGIA [${s.nombre}] (${s.fundamento}): Objetivo: ${s.objetivo} | Cómo implementarla: ${s.comoImplementarla} | Soportes: ${s.soportes} | Riesgo: ${s.riesgos}`
+        )
+        .join('\n');
+    } catch {
+      return '';
+    }
+  }
   function loadDiduRagChunks(): DiduRagChunk[] {
     if (diduRagCache) return diduRagCache;
     try {
@@ -1099,7 +1129,8 @@ Entrega el análisis en JSON estructurado con:
             .join('\n')
         : '';
       const localRagContext = retrieveLocalTaxRagContext(message, 4);
-      const combinedKbText = [safeKbText, localRagContext ? '\nBase Documental Local (PDF Indexado):\n' + localRagContext : ''].filter(Boolean).join('\n');
+      const localStratContext = retrieveTaxStrategiesContext(message, 3);
+      const combinedKbText = [safeKbText, localStratContext ? '\nBiblioteca Maestra de Estrategias DIDU IA:\n' + localStratContext : '', localRagContext ? '\nBase Documental Local (PDF Indexado):\n' + localRagContext : ''].filter(Boolean).join('\n');
 
       const ai = getGeminiClient();
       const ctx =
@@ -4491,7 +4522,8 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
             .join('\n')
         : '';
       const localRagContext = retrieveLocalTaxRagContext(message, 4);
-      const combinedKbText = [safeKbText, localRagContext ? '\nBase Documental Local (PDF Indexado):\n' + localRagContext : ''].filter(Boolean).join('\n');
+      const localStratContext = retrieveTaxStrategiesContext(message, 3);
+      const combinedKbText = [safeKbText, localStratContext ? '\nBiblioteca Maestra de Estrategias DIDU IA:\n' + localStratContext : '', localRagContext ? '\nBase Documental Local (PDF Indexado):\n' + localRagContext : ''].filter(Boolean).join('\n');
 
       const safeTrainingDocsText = Array.isArray(trainingDocuments)
         ? trainingDocuments
