@@ -1,2 +1,28 @@
 @import "tailwindcss";
 @import "./styles/theme.css";
+
+/* === DIDU IA Iris Executive Motion === */
+@keyframes diduIrisBreath {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.03); filter: brightness(1.06); }
+}
+@keyframes diduIrisPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); border-radius: 9999px; }
+  50% { transform: scale(1.045); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); border-radius: 9999px; }
+}
+@keyframes diduIrisOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes diduIrisSpeak {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+.didu-iris-idle { animation: diduIrisBreath 4.5s ease-in-out infinite; }
+.didu-iris-listening { animation: diduIrisPulse 1.6s ease-out infinite; }
+.didu-iris-thinking::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 9999px;
+  border: 2px solid transparent; border-top-color: #D4AF37; border-right-color: #8B5CF6;
+  animation: diduIrisOrbit 1.4s linear infinite; pointer-events: none;
+}
+.didu-iris-speaking { animation: diduIrisSpeak 0.9s ease-in-out infinite; }
