@@ -985,6 +985,88 @@ Entrega el análisis en JSON estructurado con:
   });
 
   // 3. Chat Asesor Tributario Inteligente
+  // === DIDU IA — RAG HÍBRIDO LOCAL ($0 por búsqueda, multi-año) ===
+  interface DiduRagChunk {
+    id: string;
+    anioGravable: number;
+    vigencia: string;
+    vigente: boolean;
+    fuente: string;
+    pagina: number;
+    tema: string;
+    keywords: string[];
+    texto: string;
+  }
+
+  let diduRagCache: DiduRagChunk[] | null = null;
+
+  function normalizeRagText(input: string): string {
+    return input
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function loadDiduRagChunks(): DiduRagChunk[] {
+    if (diduRagCache) return diduRagCache;
+    try {
+      const kbFile = path.resolve(process.cwd(), 'src', 'data', 'didu_knowledge_base.json');
+      if (!fs.existsSync(kbFile)) {
+        diduRagCache = [];
+        return diduRagCache;
+      }
+      const parsed = JSON.parse(fs.readFileSync(kbFile, 'utf-8'));
+      diduRagCache = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      diduRagCache = [];
+    }
+    return diduRagCache;
+  }
+
+  function retrieveLocalTaxRagContext(query: string, topK = 4): string {
+    const chunks = loadDiduRagChunks();
+    if (!chunks.length || !query.trim()) return '';
+
+    const normQ = normalizeRagText(query);
+    const yearMatch = normQ.match(/\b(202[0-9]|203[0-9])\b/);
+    const requestedYear = yearMatch ? Number(yearMatch[1]) : null;
+    const tokens = Array.from(new Set(normQ.match(/[a-z0-9]{3,}/g) || [])).filter(
+      (t) => !['para', 'como', 'cuando', 'donde', 'cual', 'sobre', 'esta', 'este', 'tengo', 'debo', 'renta', 'dian'].includes(t)
+    );
+    if (!tokens.length) return '';
+
+    const scored = chunks
+      .map((chunk) => {
+        let score = 0;
+        const normText = normalizeRagText(chunk.texto);
+        const normTema = normalizeRagText(chunk.tema || '');
+        const kwSet = new Set(chunk.keywords || []);
+
+        for (const tok of tokens) {
+          if (kwSet.has(tok)) score += 3;
+          else if (normText.includes(tok)) score += 1.5;
+          if (normTema.includes(tok)) score += 2;
+        }
+        if (score <= 0) return { chunk, score: 0 };
+
+        if (requestedYear && chunk.anioGravable === requestedYear) score += 5;
+        else if (!requestedYear && chunk.vigente) score += 1.5;
+
+        return { chunk, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, topK);
+
+    if (!scored.length) return '';
+
+    return scored
+      .map(
+        ({ chunk }) =>
+          `- [${chunk.fuente} | AG ${chunk.anioGravable} | Vigencia ${chunk.vigencia} | Pág. ${chunk.pagina} | ${chunk.tema}]: ${chunk.texto.slice(0, 650)}`
+      )
+      .join('\n');
+  }
   app.post('/api/ai/tax-chat', async (req, res) => {
     try {
       const { message, history, profileContext, knowledgeBase, preferredModel } = req.body as {
@@ -1016,6 +1098,8 @@ Entrega el análisis en JSON estructurado con:
             )
             .join('\n')
         : '';
+      const localRagContext = retrieveLocalTaxRagContext(message, 4);
+      const combinedKbText = [safeKbText, localRagContext ? '\nBase Documental Local (PDF Indexado):\n' + localRagContext : ''].filter(Boolean).join('\n');
 
       const ai = getGeminiClient();
       const ctx =
@@ -1077,7 +1161,7 @@ Entrega el análisis en JSON estructurado con:
                 '- Sanciones DIAN: Extemporaneidad Art. 641 (5%/mes) y Art. 642 (10%/mes), No declarar Art. 643 (20%), Corrección Art. 644, Inexactitud Art. 647-648 (100%/200%), Sanción mínima Art. 639 = 10 UVT (UVT 2026 = $52.374 COP -> $524.000 COP; Proyección UVT 2027 = $55.673 COP -> $557.000 COP), Intereses moratorios Arts. 634-635. ' +
                 `Contexto real del usuario: ${ctx}. ` +
                 (safeKbText
-                  ? `Base de conocimiento entrenada en TRIBUTCALEND (prioriza estas disposiciones):\n${safeKbText}\n`
+                  ? `Base de conocimiento entrenada en TRIBUTCALEND (prioriza estas disposiciones):\n${combinedKbText}\n`
                   : '') +
                 'Aclara brevemente que las cifras son orientativas y cuando haya múltiples cédulas, patrimonio alto o duda puntual invita a agendar una Cita Única con nuestro Contador Público desde TRIBUTCALEND ($75.000 COP).',
             },
@@ -4406,6 +4490,8 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
             .map((k) => `- ${k.title.slice(0, 120)} (${k.legalReference || 'E.T.'}): ${k.summary.slice(0, 360)}`)
             .join('\n')
         : '';
+      const localRagContext = retrieveLocalTaxRagContext(message, 4);
+      const combinedKbText = [safeKbText, localRagContext ? '\nBase Documental Local (PDF Indexado):\n' + localRagContext : ''].filter(Boolean).join('\n');
 
       const safeTrainingDocsText = Array.isArray(trainingDocuments)
         ? trainingDocuments
@@ -4467,7 +4553,7 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
           : 'MODO RÁPIDO ACTIVO: Responde con calidez, estructura visual impecable (párrafos claros + viñetas con cifras en $COP y UVT), diferenciando lo deducible de lo no deducible sin rodeos.',
         vault.pdfGuideText ? `GUÍA OFICIAL CARGADA POR TRIBUTCALEND (${vault.pdfGuideName}):\n${vault.pdfGuideText.slice(0, 10000)}` : '',
         safeTrainingDocsText ? `DOCUMENTOS NORMATIVOS Y GUÍAS DE ENTRENAMIENTO ACTIVAS (PRIORIDAD ALTA):\n${safeTrainingDocsText}` : '',
-        safeKbText ? `ENCICLOPEDIA TRIBUTARIA ACTIVA:\n${safeKbText}` : '',
+        safeKbText ? `ENCICLOPEDIA TRIBUTARIA ACTIVA:\n${combinedKbText}` : '',
         `PERFIL DEL CONTRIBUYENTE: ${typeof profileContext === 'object' && profileContext !== null ? JSON.stringify(profileContext).slice(0, 1500) : '{}'}`,
         'IMPORTANTE: Nunca menciones marcas de proveedores de IA externos. Identifícate únicamente como DIDU IA de TRIBUTCALEND. Devuelve JSON estricto con { "reply": string, "normRefs": string[], "savingsTip": string, "supportDoc": string, "followUpSuggestions": string[] }.',
       ]
