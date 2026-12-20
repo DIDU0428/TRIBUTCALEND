@@ -1,4 +1,4 @@
-import { DiduProfileWizard } from './DiduProfileWizard';
+import { DiduProfileWizard, ACTIVITY_OPTIONS } from './DiduProfileWizard';
 import { TaxProfileRecord, evaluateFilingObligation } from '../utils/taxProfileEngine';
 import { DiduMarkdown } from './DiduMarkdown';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -303,6 +303,7 @@ export function DiduFlagshipAssistant({
   const [showProfileWizard, setShowProfileWizard] = useState(false);
   const [showInactivityPrompt, setShowInactivityPrompt] = useState(false);
   const [showFarewell, setShowFarewell] = useState(false);
+  const [profileJustConfirmed, setProfileJustConfirmed] = useState(false);
   const [savedTaxProfile, setSavedTaxProfile] = useState<TaxProfileRecord | null>(() => {
     try {
       const raw = localStorage.getItem('tributcalend_tax_profile_2025');
@@ -1287,6 +1288,7 @@ export function DiduFlagshipAssistant({
                       } catch {}
                       setShowProfileWizard(false);
                       setShowFarewell(false);
+                      setProfileJustConfirmed(true);
                     }}
                   />
                 </div>
@@ -1334,22 +1336,30 @@ export function DiduFlagshipAssistant({
                   </button>
                 </div>
               )}
-
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => { setShowProfileWizard((v) => !v); setShowFarewell(false); }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border transition-all ${
-                    savedTaxProfile
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                      : 'border-violet-300 bg-violet-50 text-[#4C1D95] hover:bg-violet-100'
-                  }`}
-                >
-                  {savedTaxProfile
-                    ? `Perfil AG 2025 · ${evaluateFilingObligation(savedTaxProfile).status}`
-                    : 'Configurar Mi Perfil Tributario'}
-                </button>
-              </div>
+              {savedTaxProfile && !showProfileWizard && (
+                <div className="mb-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {profileJustConfirmed
+                      ? '¡Listo! Tu perfil tributario quedó configurado como: '
+                      : 'Perfil activo en DIDU IA: '}
+                    <strong>
+                      {savedTaxProfile.primaryActivities
+                        .map((id) => ACTIVITY_OPTIONS.find((o) => o.id === id)?.label || id)
+                        .join(', ')}
+                    </strong>
+                    {profileJustConfirmed
+                      ? '. Desde ahora todas mis respuestas, beneficios y estrategias se adaptarán a tu perfil.'
+                      : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowProfileWizard(true)}
+                    className="rounded-full border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                  >
+                    Editar perfil
+                  </button>
+                </div>
+              )}
               <form
                 onSubmit={handleSendForm}
                 className="p-4 border-t border-[#E2E8F0] bg-white flex items-center gap-3"
