@@ -1,11 +1,4 @@
-/* TRIBUTCALEND Dynamic Sound Engine — Pure Web Audio API (Zero External Audio Files)
- * - Gentle realistic lub-dub heartbeat on opening "Mis Vencimientos"
- * - Automatic urgency escalation when daysRemaining <= 2 (faster, more intense, louder)
- * - Distinctive alert chime when a new in-app notification arrives
- * - Respects browser/Android autoplay rules (auto-unlocks on first user gesture)
- */
-
-const SOUND_PREF_STORAGE_KEY = 'tributcalend_sound_enabled_v1';
+const SOUND_PREF_STORAGE_KEY = 'tributcalend_sound_enabled';
 
 let sharedAudioCtx: AudioContext | null = null;
 let unlocked = false;
@@ -15,7 +8,7 @@ export function isSoundEnabled(): boolean {
   if (typeof window === 'undefined') return true;
   try {
     const saved = window.localStorage.getItem(SOUND_PREF_STORAGE_KEY);
-    if (saved === null) return true; // Enabled by default
+    if (saved === null) return true;
     return saved === '1' || saved === 'true';
   } catch {
     return true;
@@ -40,6 +33,7 @@ function getOrCreateAudioContext(): AudioContext | null {
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return null;
+
   if (!sharedAudioCtx) {
     sharedAudioCtx = new AudioCtx();
   }
@@ -50,140 +44,186 @@ function getOrCreateAudioContext(): AudioContext | null {
 }
 
 export function unlockAudioOnFirstGesture(): void {
-  if (typeof window === 'undefined' || unlocked) return;
+  if (typeof window === 'undefined') return;
   const unlock = () => {
     const ctx = getOrCreateAudioContext();
-    if (ctx && ctx.state === 'suspended') {
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
       void ctx.resume().catch(() => {});
     }
-    unlocked = true;
-    window.removeEventListener('pointerdown', unlock);
-    window.removeEventListener('keydown', unlock);
-    window.removeEventListener('touchstart', unlock);
+    if (!unlocked) {
+      try {
+        const buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ctx.destination);
+        src.start(0);
+        unlocked = true;
+      } catch {
+        // ignore unlock errors
+      }
+    }
   };
-  window.addEventListener('pointerdown', unlock, { passive: true });
-  window.addEventListener('keydown', unlock, { passive: true });
-  window.addEventListener('touchstart', unlock, { passive: true });
+  window.addEventListener('pointerdown', unlock, { passive: true, once: true });
+  window.addEventListener('touchstart', unlock, { passive: true, once: true });
+  window.addEventListener('click', unlock, { passive: true, once: true });
 }
 
-function triggerSingleHeartbeatCycle(ctx: AudioContext, startTime: number, gainLevel: number, urgent: boolean): void {
-  // "Lub" (S1) — warm low-frequency thump
-  const lubOsc = ctx.createOscillator();
-  const lubGain = ctx.createGain();
-  const lubFilter = ctx.createBiquadFilter();
-  lubFilter.type = 'lowpass';
-  lubFilter.frequency.setValueAtTime(urgent ? 185 : 145, startTime);
+function createMasterBus(ctx: AudioContext): AudioNode {
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.setValueAtTime(-14, ctx.currentTime);
+  compressor.knee.setValueAtTime(18, ctx.currentTime);
+  compressor.ratio.setValueAtTime(6, ctx.currentTime);
+  compressor.attack.setValueAtTime(0.004, ctx.currentTime);
+  compressor.release.setValueAtTime(0.14, ctx.currentTime);
+  compressor.connect(ctx.destination);
+  return compressor;
+}
 
-  lubOsc.type = 'sine';
-  lubOsc.frequency.setValueAtTime(urgent ? 94 : 78, startTime);
-  lubOsc.frequency.exponentialRampToValueAtTime(38, startTime + 0.13);
+function triggerPulseLayer(
+  ctx: AudioContext,
+  destination: AudioNode,
+  startTime: number,
+  startFreq: number,
+  endFreq: number,
+  duration: number,
+  peakGain: number
+): void {
+  // Capa grave (cuerpo del latido)
+  const oscSub = ctx.createOscillator();
+  const gainSub = ctx.createGain();
+  oscSub.type = 'sine';
+  oscSub.frequency.setValueAtTime(startFreq, startTime);
+  oscSub.frequency.exponentialRampToValueAtTime(Math.max(28, endFreq), startTime + duration);
 
-  lubGain.gain.setValueAtTime(0.0001, startTime);
-  lubGain.gain.linearRampToValueAtTime(gainLevel, startTime + 0.022);
-  lubGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.17);
+  // Capa media-grave (audible y envolvente en parlantes pequeños de celular)
+  const oscBody = ctx.createOscillator();
+  const gainBody = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  oscBody.type = 'triangle';
+  oscBody.frequency.setValueAtTime(startFreq * 1.95, startTime);
+  oscBody.frequency.exponentialRampToValueAtTime(Math.max(48, endFreq * 1.85), startTime + duration);
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(340, startTime);
+  filter.Q.setValueAtTime(1.8, startTime);
 
-  lubOsc.connect(lubFilter);
-  lubFilter.connect(lubGain);
-  lubGain.connect(ctx.destination);
-  lubOsc.start(startTime);
-  lubOsc.stop(startTime + 0.19);
+  gainSub.gain.setValueAtTime(0.0001, startTime);
+  gainSub.gain.linearRampToValueAtTime(peakGain, startTime + 0.018);
+  gainSub.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
-  // "Dub" (S2) — crisp secondary cardiac pulse ~170ms (urgent) or ~215ms (normal) later
-  const dubOffset = urgent ? 0.165 : 0.215;
-  const dubTime = startTime + dubOffset;
-  const dubOsc = ctx.createOscillator();
-  const dubGain = ctx.createGain();
-  const dubFilter = ctx.createBiquadFilter();
-  dubFilter.type = 'lowpass';
-  dubFilter.frequency.setValueAtTime(urgent ? 220 : 170, dubTime);
+  gainBody.gain.setValueAtTime(0.0001, startTime);
+  gainBody.gain.linearRampToValueAtTime(peakGain * 0.62, startTime + 0.014);
+  gainBody.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.9);
 
-  dubOsc.type = 'triangle';
-  dubOsc.frequency.setValueAtTime(urgent ? 115 : 92, dubTime);
-  dubOsc.frequency.exponentialRampToValueAtTime(46, dubTime + 0.11);
+  oscSub.connect(gainSub);
+  gainSub.connect(destination);
 
-  dubGain.gain.setValueAtTime(0.0001, dubTime);
-  dubGain.gain.linearRampToValueAtTime(gainLevel * 0.78, dubTime + 0.018);
-  dubGain.gain.exponentialRampToValueAtTime(0.0001, dubTime + 0.14);
+  oscBody.connect(filter);
+  filter.connect(gainBody);
+  gainBody.connect(destination);
 
-  dubOsc.connect(dubFilter);
-  dubFilter.connect(dubGain);
-  dubGain.connect(ctx.destination);
-  dubOsc.start(dubTime);
-  dubOsc.stop(dubTime + 0.16);
+  oscSub.start(startTime);
+  oscBody.start(startTime);
+  oscSub.stop(startTime + duration + 0.03);
+  oscBody.stop(startTime + duration + 0.03);
+}
+
+function triggerSingleHeartbeatCycle(
+  ctx: AudioContext,
+  startTime: number,
+  gainLevel: number,
+  urgent: boolean
+): void {
+  const master = createMasterBus(ctx);
+  const lubDuration = urgent ? 0.2 : 0.24;
+  const dubOffset = urgent ? 0.19 : 0.23;
+  const dubDuration = urgent ? 0.18 : 0.21;
+
+  // LUB (primer impacto fuerte)
+  triggerPulseLayer(ctx, master, startTime, urgent ? 96 : 86, 40, lubDuration, gainLevel);
+  // DUB (segundo impacto envolvente)
+  triggerPulseLayer(
+    ctx,
+    master,
+    startTime + dubOffset,
+    urgent ? 82 : 72,
+    34,
+    dubDuration,
+    gainLevel * 0.78
+  );
 }
 
 export function stopHeartbeatSequence(): void {
-  if (activeHeartbeatTimer !== null && typeof window !== 'undefined') {
+  if (activeHeartbeatTimer !== null) {
     window.clearTimeout(activeHeartbeatTimer);
     activeHeartbeatTimer = null;
   }
 }
 
-/**
- * Plays a realistic heartbeat sequence for a few seconds when opening "Mis Vencimientos".
- * - Normal mode (> 2 days remaining): gentle ~68 BPM for 3 beats (~2.7s), soft volume
- * - Urgent mode (<= 2 days remaining or overdue): accelerated ~112 BPM for 6 beats (~3.4s), noticeably stronger
- */
 export function playDeadlineHeartbeat(
   daysRemaining: number,
   options?: { force?: boolean; isFiled?: boolean }
 ): boolean {
   if (!options?.force && !isSoundEnabled()) return false;
-  if (options?.isFiled && !options?.force) return false;
+  if (options?.isFiled && !options?.force) {
+    stopHeartbeatSequence();
+    return false;
+  }
 
   const ctx = getOrCreateAudioContext();
   if (!ctx) return false;
 
   stopHeartbeatSequence();
 
-  const isUrgent = daysRemaining <= 2;
-  const beats = isUrgent ? 6 : 3;
-  const intervalSec = isUrgent ? 0.54 : 0.92;
-  const gainLevel = isUrgent ? 0.42 : 0.2;
+  const isDueTodayOrUrgent = daysRemaining <= 2 && daysRemaining >= 0;
+  const isDueMonth = daysRemaining >= 0 && daysRemaining <= 31;
+
+  const beats = isDueTodayOrUrgent ? 10 : isDueMonth ? 7 : 4;
+  const intervalSec = isDueTodayOrUrgent ? 0.56 : isDueMonth ? 0.78 : 0.92;
+  const gainLevel = isDueTodayOrUrgent ? 0.95 : isDueMonth ? 0.78 : 0.58;
 
   const now = ctx.currentTime + 0.04;
   for (let i = 0; i < beats; i++) {
-    triggerSingleHeartbeatCycle(ctx, now + i * intervalSec, gainLevel, isUrgent);
+    const fadeFactor = i === beats - 1 ? 0.65 : i === beats - 2 ? 0.85 : 1;
+    triggerSingleHeartbeatCycle(
+      ctx,
+      now + i * intervalSec,
+      gainLevel * fadeFactor,
+      isDueTodayOrUrgent
+    );
   }
 
-  // Subtle vibration on supported mobile phones in urgent mode
-  if (isUrgent && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-    try {
-      navigator.vibrate([120, 80, 140, 180, 120, 80, 140]);
-    } catch {
-      // ignore vibrate restrictions
-    }
-  }
+  const totalMs = Math.ceil((beats * intervalSec + 0.5) * 1000);
+  activeHeartbeatTimer = window.setTimeout(() => {
+    activeHeartbeatTimer = null;
+  }, totalMs);
 
   return true;
 }
 
-/**
- * Plays a distinctive royal crystal alert chime when a new in-app notification arrives.
- */
 export function playNotificationChime(options?: { force?: boolean }): boolean {
   if (!options?.force && !isSoundEnabled()) return false;
   const ctx = getOrCreateAudioContext();
   if (!ctx) return false;
 
-  const now = ctx.currentTime + 0.02;
-  const notes = [659.25, 880.0, 1174.66]; // E5 -> A5 -> D6 executive chime
-  notes.forEach((freq, idx) => {
-    const start = now + idx * 0.11;
+  try {
+    const now = ctx.currentTime + 0.02;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, start);
+    osc.frequency.setValueAtTime(660, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
 
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(0.16, start + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.36);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.28, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + 0.38);
-  });
-
-  return true;
+    osc.start(now);
+    osc.stop(now + 0.4);
+    return true;
+  } catch {
+    return false;
+  }
 }
