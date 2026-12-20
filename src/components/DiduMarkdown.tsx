@@ -159,7 +159,7 @@ export function DiduMarkdown({ text, className = '' }: DiduMarkdownProps) {
       blocks.push(
         <ul key={`ul-${i}`} className="my-1.5 space-y-1 pl-4 list-disc marker:text-[#6D28D9]">
           {items.map((item, idx) => (
-            <li key={idx} className="text-[13px] leading-relaxed text-slate-700">
+            <li key={idx} className="text-[13px] leading-relaxed text-slate-700 text-justify">
               {renderInline(item, `ul-${i}-${idx}`)}
             </li>
           ))}
@@ -178,7 +178,7 @@ export function DiduMarkdown({ text, className = '' }: DiduMarkdownProps) {
       blocks.push(
         <ol key={`ol-${i}`} className="my-1.5 space-y-1 pl-4 list-decimal marker:font-semibold marker:text-[#5B21B6]">
           {items.map((item, idx) => (
-            <li key={idx} className="text-[13px] leading-relaxed text-slate-700">
+            <li key={idx} className="text-[13px] leading-relaxed text-slate-700 text-justify">
               {renderInline(item, `ol-${i}-${idx}`)}
             </li>
           ))}
@@ -189,7 +189,7 @@ export function DiduMarkdown({ text, className = '' }: DiduMarkdownProps) {
 
     // Párrafo normal
     blocks.push(
-      <p key={`p-${i}`} className="text-[13px] leading-relaxed text-slate-700">
+      <p key={`p-${i}`} className="text-[13px] leading-relaxed text-slate-700 text-justify">
         {renderInline(line, `p-${i}`)}
       </p>
     );
