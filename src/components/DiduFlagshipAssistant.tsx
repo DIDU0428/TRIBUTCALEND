@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { DiduAvatar } from './DiduAvatar';
 import { sendDiduFlagshipMessage, requestAiTaxDiagnosis } from '../utils/aiClient';
+import { tryLocalZeroCostAnswer, saveCachedAiAnswer } from '../utils/aiCostOptimizer';
 import { DIDU_TAXPAYER_PROFILES } from '../utils/diduCognitiveEngine';
 import {
   DEFAULT_AI_KNOWLEDGE_BASE,
@@ -541,20 +542,54 @@ export function DiduFlagshipAssistant({
             .join('\n'),
         }));
 
-      const res = await sendDiduFlagshipMessage({
-        message: contextualPrompt,
-        mode: aiMode,
-        history: chatHistory,
-        fiscalProfile,
-        taxYear: selectedTaxYear,
-        masterPrompt: appConfig?.diduMasterPrompt,
-        trainingDocuments: activeTrainingDocs,
-        knowledgeBase: effectiveKnowledge.map((k) => ({
-          title: k.title,
-          legalReference: k.legalReference,
-          summary: k.summary,
-        })),
-      });
+      const cacheProfileKey =
+        savedTaxProfile?.primaryActivities?.join(',') ||
+        fiscalProfile?.regime ||
+        'general';
+      const zeroCostHit = tryLocalZeroCostAnswer(
+        contextualPrompt,
+        cacheProfileKey,
+        selectedTaxYear
+      );
+
+      const res = zeroCostHit
+        ? {
+            reply: zeroCostHit.answer,
+            mode: aiMode,
+            normRefs:
+              zeroCostHit.source === 'faq_local'
+                ? ['Estatuto Tributario · Art. 592, 594-3 y 868', 'TRIBUTCALEND · Caché local (0 tokens)']
+                : ['DIDU IA · Respuesta en caché local (0 tokens)'],
+            modelUsed: zeroCostHit.source === 'faq_local' ? 'local-faq' : 'local-cache',
+            savingsTip: undefined,
+            supportDoc: undefined,
+            followUpSuggestions: [] as string[],
+            shouldEscalate: false,
+            requiresAccountant: false,
+          }
+        : await sendDiduFlagshipMessage({
+            message: contextualPrompt,
+            mode: aiMode,
+            history: chatHistory,
+            fiscalProfile,
+            taxYear: selectedTaxYear,
+            masterPrompt: appConfig?.diduMasterPrompt,
+            trainingDocuments: activeTrainingDocs,
+            knowledgeBase: effectiveKnowledge.map((k) => ({
+              title: k.title,
+              legalReference: k.legalReference,
+              summary: k.summary,
+            })),
+          });
+
+      if (!zeroCostHit && res.reply) {
+        saveCachedAiAnswer(
+          contextualPrompt,
+          cacheProfileKey,
+          selectedTaxYear,
+          res.reply
+        );
+      }
 
       const replyMessage: AiChatMessage = {
         role: 'model',
