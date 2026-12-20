@@ -50,6 +50,7 @@ import {
 } from '../utils/taxEngine';
 import {
   getGooglePlayManageSubscriptionUrl,
+  isGooglePlayTwaOrAndroidApp,
   PLAY_BILLING_PRODUCTS,
   startGooglePlaySubscription,
   verifyFirestoreSubscriptionStatus,
@@ -262,6 +263,19 @@ export function SubscriptionPage({
   const [playBillingFeedback, setPlayBillingFeedback] = useState<string | null>(null);
 
   const handlePlaySubscriptionAction = async (planKey: 'monthly' | 'annual') => {
+    if (!isGooglePlayTwaOrAndroidApp()) {
+      const baseWompiUrl =
+        planKey === 'annual'
+          ? appConfig?.annualWompiUrl || 'https://checkout.wompi.co/l/PlOGIH'
+          : appConfig?.monthlyWompiUrl || 'https://checkout.wompi.co/l/7owNkD';
+      const checkoutUrl = userProfile?.email
+        ? `${baseWompiUrl}${baseWompiUrl.includes('?') ? '&' : '?'}email=${encodeURIComponent(userProfile.email)}`
+        : baseWompiUrl;
+      setPlayBillingFeedback('Abriendo pasarela segura Wompi Colombia en una nueva pestaña...');
+      window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
     setPlayBillingBusy(planKey);
     setPlayBillingFeedback(null);
     try {
