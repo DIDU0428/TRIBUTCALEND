@@ -20,7 +20,7 @@ export function setSoundEnabled(enabled: boolean): void {
   try {
     window.localStorage.setItem(SOUND_PREF_STORAGE_KEY, enabled ? '1' : '0');
   } catch {
-    // ignorar errores de almacenamiento
+    // ignorar
   }
   if (!enabled) {
     stopHeartbeatSequence();
@@ -71,16 +71,16 @@ export function unlockAudioOnFirstGesture(): void {
 
 function createMasterBus(ctx: AudioContext): AudioNode {
   const compressor = ctx.createDynamicsCompressor();
-  compressor.threshold.setValueAtTime(-16, ctx.currentTime);
-  compressor.knee.setValueAtTime(22, ctx.currentTime);
-  compressor.ratio.setValueAtTime(5, ctx.currentTime);
-  compressor.attack.setValueAtTime(0.006, ctx.currentTime);
-  compressor.release.setValueAtTime(0.18, ctx.currentTime);
+  compressor.threshold.setValueAtTime(-12, ctx.currentTime);
+  compressor.knee.setValueAtTime(14, ctx.currentTime);
+  compressor.ratio.setValueAtTime(8, ctx.currentTime);
+  compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+  compressor.release.setValueAtTime(0.14, ctx.currentTime);
   compressor.connect(ctx.destination);
   return compressor;
 }
 
-function triggerWarmPulse(
+function triggerPocketPulse(
   ctx: AudioContext,
   destination: AudioNode,
   startTime: number,
@@ -89,44 +89,40 @@ function triggerWarmPulse(
   duration: number,
   peakGain: number
 ): void {
-  // 1) Capa profunda organica (sensacion de pecho)
   const oscSub = ctx.createOscillator();
   const gainSub = ctx.createGain();
   oscSub.type = 'sine';
   oscSub.frequency.setValueAtTime(baseFreq, startTime);
-  oscSub.frequency.exponentialRampToValueAtTime(Math.max(38, endFreq), startTime + duration);
+  oscSub.frequency.exponentialRampToValueAtTime(Math.max(48, endFreq), startTime + duration);
 
-  // 2) Capa calida presente (audible en parlantes pequeños y dentro del bolsillo)
-  const oscPocket = ctx.createOscillator();
-  const gainPocket = ctx.createGain();
-  const lowpass = ctx.createBiquadFilter();
-  oscPocket.type = 'triangle';
-  oscPocket.frequency.setValueAtTime(baseFreq * 2.15, startTime);
-  oscPocket.frequency.exponentialRampToValueAtTime(Math.max(75, endFreq * 2.0), startTime + duration);
-  lowpass.type = 'lowpass';
-  lowpass.frequency.setValueAtTime(420, startTime);
-  lowpass.Q.setValueAtTime(1.2, startTime);
+  const oscMid = ctx.createOscillator();
+  const gainMid = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  oscMid.type = 'sawtooth';
+  oscMid.frequency.setValueAtTime(baseFreq * 2.4, startTime);
+  oscMid.frequency.exponentialRampToValueAtTime(Math.max(115, endFreq * 2.1), startTime + duration);
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(580, startTime);
+  filter.Q.setValueAtTime(1.5, startTime);
 
-  // Envolvente suave y agradable (sin golpes bruscos)
   gainSub.gain.setValueAtTime(0.0001, startTime);
-  gainSub.gain.linearRampToValueAtTime(peakGain, startTime + 0.022);
+  gainSub.gain.linearRampToValueAtTime(peakGain, startTime + 0.015);
   gainSub.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
-  gainPocket.gain.setValueAtTime(0.0001, startTime);
-  gainPocket.gain.linearRampToValueAtTime(peakGain * 0.72, startTime + 0.018);
-  gainPocket.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.88);
+  gainMid.gain.setValueAtTime(0.0001, startTime);
+  gainMid.gain.linearRampToValueAtTime(peakGain * 0.62, startTime + 0.012);
+  gainMid.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.85);
 
   oscSub.connect(gainSub);
   gainSub.connect(destination);
-
-  oscPocket.connect(lowpass);
-  lowpass.connect(gainPocket);
-  gainPocket.connect(destination);
+  oscMid.connect(filter);
+  filter.connect(gainMid);
+  gainMid.connect(destination);
 
   oscSub.start(startTime);
-  oscPocket.start(startTime);
+  oscMid.start(startTime);
   oscSub.stop(startTime + duration + 0.04);
-  oscPocket.stop(startTime + duration + 0.04);
+  oscMid.stop(startTime + duration + 0.04);
 }
 
 function triggerSingleHeartbeatCycle(
@@ -136,21 +132,19 @@ function triggerSingleHeartbeatCycle(
   urgent: boolean
 ): void {
   const master = createMasterBus(ctx);
-  const lubDuration = urgent ? 0.22 : 0.26;
-  const dubOffset = urgent ? 0.2 : 0.25;
+  const lubDuration = urgent ? 0.22 : 0.25;
+  const dubOffset = urgent ? 0.19 : 0.24;
   const dubDuration = urgent ? 0.19 : 0.22;
 
-  // LUB (calido y claro)
-  triggerWarmPulse(ctx, master, startTime, urgent ? 102 : 92, 46, lubDuration, gainLevel);
-  // DUB (eco suave y envolvente)
-  triggerWarmPulse(
+  triggerPocketPulse(ctx, master, startTime, urgent ? 122 : 108, 56, lubDuration, gainLevel);
+  triggerPocketPulse(
     ctx,
     master,
     startTime + dubOffset,
-    urgent ? 88 : 78,
-    40,
+    urgent ? 104 : 92,
+    48,
     dubDuration,
-    gainLevel * 0.82
+    gainLevel * 0.88
   );
 }
 
@@ -158,6 +152,47 @@ export function stopHeartbeatSequence(): void {
   if (activeHeartbeatTimer !== null) {
     window.clearTimeout(activeHeartbeatTimer);
     activeHeartbeatTimer = null;
+  }
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(0);
+    }
+  } catch {
+    // ignorar
+  }
+}
+
+export function playStartupChime(options?: { force?: boolean }): boolean {
+  if (!options?.force && !isSoundEnabled()) return false;
+  const ctx = getOrCreateAudioContext();
+  if (!ctx) return false;
+
+  try {
+    const master = createMasterBus(ctx);
+    const now = ctx.currentTime + 0.03;
+    const notes = [
+      { freq: 523.25, offset: 0.0, dur: 0.42, gain: 0.36 }, // C5
+      { freq: 659.25, offset: 0.09, dur: 0.48, gain: 0.34 }, // E5
+      { freq: 783.99, offset: 0.18, dur: 0.65, gain: 0.38 }, // G5
+      { freq: 1046.5, offset: 0.28, dur: 0.8, gain: 0.24 }, // C6
+    ];
+
+    notes.forEach((n) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(n.freq, now + n.offset);
+      gain.gain.setValueAtTime(0.0001, now + n.offset);
+      gain.gain.linearRampToValueAtTime(n.gain, now + n.offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.offset + n.dur);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(now + n.offset);
+      osc.stop(now + n.offset + n.dur + 0.03);
+    });
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -180,12 +215,24 @@ export function playDeadlineHeartbeat(
   const isDueMonth = daysRemaining >= 0 && daysRemaining <= 31;
 
   const beats = isDueTodayOrUrgent ? 10 : isDueMonth ? 7 : 4;
-  const intervalSec = isDueTodayOrUrgent ? 0.58 : isDueMonth ? 0.8 : 0.94;
-  const gainLevel = isDueTodayOrUrgent ? 0.98 : isDueMonth ? 0.86 : 0.68;
+  const intervalSec = isDueTodayOrUrgent ? 0.56 : isDueMonth ? 0.78 : 0.92;
+  const gainLevel = isDueTodayOrUrgent ? 1.0 : isDueMonth ? 0.92 : 0.78;
+
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      const pattern: number[] = [];
+      for (let i = 0; i < Math.min(beats, 6); i++) {
+        pattern.push(120, 85, 165, isDueTodayOrUrgent ? 260 : 420);
+      }
+      navigator.vibrate(pattern);
+    }
+  } catch {
+    // ignorar
+  }
 
   const now = ctx.currentTime + 0.04;
   for (let i = 0; i < beats; i++) {
-    const fadeFactor = i === beats - 1 ? 0.6 : i === beats - 2 ? 0.85 : 1;
+    const fadeFactor = i === beats - 1 ? 0.65 : i === beats - 2 ? 0.88 : 1;
     triggerSingleHeartbeatCycle(
       ctx,
       now + i * intervalSec,
@@ -204,27 +251,5 @@ export function playDeadlineHeartbeat(
 
 export function playNotificationChime(options?: { force?: boolean }): boolean {
   if (!options?.force && !isSoundEnabled()) return false;
-  const ctx = getOrCreateAudioContext();
-  if (!ctx) return false;
-
-  try {
-    const now = ctx.currentTime + 0.02;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(660, now);
-    osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.32, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.4);
-    return true;
-  } catch {
-    return false;
-  }
+  return playStartupChime({ force: true });
 }

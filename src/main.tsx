@@ -7,7 +7,7 @@ import App from './App.tsx';
 import './index.css';
 import { initNativePushNotifications } from './utils/nativePush';
 import {
-  playDeadlineHeartbeat,
+  playStartupChime,
   unlockAudioOnFirstGesture,
 } from './utils/soundEngine';
 
@@ -85,14 +85,14 @@ if (Capacitor.isNativePlatform()) {
 
   // Latido envolvente al iniciar la app
   window.setTimeout(() => {
-    playDeadlineHeartbeat(45);
+    playStartupChime();
   }, 1200);
 } else {
   // En Web, reproducir latido suave tras el primer gesto del usuario
   window.addEventListener(
     'pointerdown',
     () => {
-      playDeadlineHeartbeat(45);
+      playStartupChime();
     },
     { once: true, passive: true }
   );
