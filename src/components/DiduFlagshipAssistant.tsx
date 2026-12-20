@@ -1,3 +1,5 @@
+import { DiduProfileWizard } from './DiduProfileWizard';
+import { TaxProfileRecord, evaluateFilingObligation } from '../utils/taxProfileEngine';
 import { DiduMarkdown } from './DiduMarkdown';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
@@ -298,6 +300,23 @@ export function DiduFlagshipAssistant({
     'Contribuyente';
 
   const officialWhatsapp = appConfig?.whatsappNumber || '573004267449';
+  const [showProfileWizard, setShowProfileWizard] = useState(false);
+  const [showInactivityPrompt, setShowInactivityPrompt] = useState(false);
+  const [showFarewell, setShowFarewell] = useState(false);
+  const [savedTaxProfile, setSavedTaxProfile] = useState<TaxProfileRecord | null>(() => {
+    try {
+      const raw = localStorage.getItem('tributcalend_tax_profile_2025');
+      return raw ? (JSON.parse(raw) as TaxProfileRecord) : null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (!showProfileWizard && !showFarewell) setShowInactivityPrompt(true);
+    }, 120000);
+    return () => window.clearTimeout(timer);
+  }, [showProfileWizard, showFarewell]);
 
   const buildGreetingText = (name: string) => {
     const dueReminder = nextDeadline
@@ -1254,6 +1273,83 @@ export function DiduFlagshipAssistant({
                 )}
               </div>
 
+              {showProfileWizard && (
+                <div className="mb-3">
+                  <DiduProfileWizard
+                    taxYear={2025}
+                    initialProfile={savedTaxProfile}
+                    whatsappUrl={buildAccountantWhatsappHref('Revisión personalizada de mi perfil tributario AG 2025')}
+                    onClose={() => setShowProfileWizard(false)}
+                    onComplete={(profile) => {
+                      setSavedTaxProfile(profile);
+                      try {
+                        localStorage.setItem('tributcalend_tax_profile_2025', JSON.stringify(profile));
+                      } catch {}
+                      setShowProfileWizard(false);
+                      setShowFarewell(false);
+                    }}
+                  />
+                </div>
+              )}
+
+              {showInactivityPrompt && !showFarewell && (
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-[#2E1065]">
+                  <span className="font-semibold">¿Puedo ayudarte en algo más con tu declaración?</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowInactivityPrompt(false)}
+                      className="rounded-full bg-[#4C1D95] px-2.5 py-1 text-[11px] font-semibold text-white"
+                    >
+                      Sí, otra consulta
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setShowInactivityPrompt(false); setShowFarewell(true); }}
+                      className="rounded-full border border-violet-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4C1D95]"
+                    >
+                      No, gracias
+                    </button>
+                    <a
+                      href={buildAccountantWhatsappHref('No quedé conforme con la orientación automática y deseo hablar con un contador.')}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-full bg-[#059669] px-2.5 py-1 text-[11px] font-semibold text-white"
+                    >
+                      Hablar con Contador
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {showFarewell && (
+                <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                  <span>¡Gracias por confiar en <strong>TRIBUTCALEND</strong>! Aquí estaré cuando me necesites.</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowFarewell(false)}
+                    className="rounded-full bg-[#059669] px-2.5 py-1 text-[11px] font-semibold text-white"
+                  >
+                    Nueva consulta
+                  </button>
+                </div>
+              )}
+
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setShowProfileWizard((v) => !v); setShowFarewell(false); }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border transition-all ${
+                    savedTaxProfile
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                      : 'border-violet-300 bg-violet-50 text-[#4C1D95] hover:bg-violet-100'
+                  }`}
+                >
+                  {savedTaxProfile
+                    ? `Perfil AG 2025 · ${evaluateFilingObligation(savedTaxProfile).status}`
+                    : 'Configurar Mi Perfil Tributario'}
+                </button>
+              </div>
               <form
                 onSubmit={handleSendForm}
                 className="p-4 border-t border-[#E2E8F0] bg-white flex items-center gap-3"
