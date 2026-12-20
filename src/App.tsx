@@ -38,6 +38,7 @@ import {
 } from './utils/soundEngine';
 import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { AppStatusBanners } from './components/AppStatusBanners';
 import {
   CalendarPage,
   DeadlinesPage,
@@ -2396,6 +2397,14 @@ function MainApp() {
                   </span>
                 )}
               </div>
+            )}
+
+            {safeSection === 'inicio' && (
+              <AppStatusBanners
+                userProfile={displayUserProfile}
+                deadlines={calculatedDeadlines as Array<{ title?: string; name?: string; dueDate?: string; date?: string; description?: string; hasFiled?: boolean }>}
+                onGoToProfile={() => setActiveSection('configuracion')}
+              />
             )}
 
             {safeSection === 'inicio' && (
