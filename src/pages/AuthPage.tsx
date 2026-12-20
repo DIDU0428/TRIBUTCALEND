@@ -260,8 +260,7 @@ export function AuthPage({
 
   const enabledGoogle =
     liveSocialAuth?.googleEnabled ?? appConfig.socialAuthConfig?.googleEnabled ?? true;
-  const enabledApple =
-    liveSocialAuth?.appleEnabled ?? appConfig.socialAuthConfig?.appleEnabled ?? true;
+  const enabledApple = false; // Oculto hasta activar Apple Developer para iOS
   const enabledMicrosoft =
     liveSocialAuth?.microsoftEnabled ?? appConfig.socialAuthConfig?.microsoftEnabled ?? true;
   const enabledFacebook =
