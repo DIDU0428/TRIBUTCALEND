@@ -395,9 +395,10 @@ export function Topbar({
                 setShowNotifications(false);
                 setShowMobileSearch(false);
               }}
-              className="flex min-h-[40px] items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-1.5 hover:border-[#DDD6FE] hover:bg-[#F8FAFC] transition-colors shrink-0 whitespace-nowrap"
+              aria-label="Menú de usuario y cerrar sesión"
+              className="flex h-10 min-w-[40px] items-center justify-center gap-2 rounded-full md:rounded-xl border border-[#DDD6FE] bg-white px-1 md:px-2.5 py-1 hover:border-[#6D28D9] hover:bg-[#F8FAFC] transition-colors shrink-0 whitespace-nowrap shadow-sm"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#2E1065] to-[#6D28D9] text-xs font-bold text-white shrink-0">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#2E1065] to-[#6D28D9] text-[12px] font-bold tracking-tight text-white shrink-0 leading-none select-none">
                 {initials}
               </div>
               <div className="hidden md:block text-left max-w-[140px]">
