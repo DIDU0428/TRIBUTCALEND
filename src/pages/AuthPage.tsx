@@ -600,7 +600,23 @@ export function AuthPage({
             : providerKind === 'microsoft'
               ? createMicrosoftProvider(resolvedMsTenant)
               : facebookProvider;
-      if (Capacitor.isNativePlatform()) { throw new Error('En la app Android ingresa con tu correo electrónico y contraseña (el acceso con Google nativo se habilita con la firma de Google Play).'); }
+      if (Capacitor.isNativePlatform()) {
+        if (providerKind === 'google') {
+          const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+          const { GoogleAuthProvider, signInWithCredential } = await import('firebase/auth');
+          const nativeRes = await FirebaseAuthentication.signInWithGoogle();
+          const idToken = nativeRes.credential?.idToken;
+          if (!idToken) {
+            throw new Error('Google no devolvió un token válido. Intenta nuevamente.');
+          }
+          const googleCred = GoogleAuthProvider.credential(idToken);
+          const credential = await signInWithCredential(auth, googleCred);
+          await ensureUserProfile(credential.user);
+          onAuthenticated();
+          return;
+        }
+        throw new Error('En la app Android usa Continuar con Google o tu correo electrónico y contraseña.');
+      }
       const credential = await signInWithPopup(auth, provider);
       await ensureUserProfile(credential.user);
       onAuthenticated();
