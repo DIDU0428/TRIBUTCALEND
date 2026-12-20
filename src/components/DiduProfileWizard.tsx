@@ -23,7 +23,7 @@ interface DiduProfileWizardProps {
   onClose?: () => void;
 }
 
-const ACTIVITY_OPTIONS: { id: EconomicActivityId; label: string }[] = [
+export const ACTIVITY_OPTIONS: { id: EconomicActivityId; label: string }[] = [
   { id: 'asalariado_privado', label: 'Asalariado sector privado' },
   { id: 'asalariado_publico', label: 'Asalariado sector público' },
   { id: 'trabajador_independiente', label: 'Trabajador independiente' },
