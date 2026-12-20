@@ -1,3 +1,4 @@
+import { DiduMarkdown } from './DiduMarkdown';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
@@ -1031,7 +1032,7 @@ export function DiduFlagshipAssistant({
                                 </h3>
                               )}
                               <div className="text-xs sm:text-[13.5px] text-[#0F172A] leading-relaxed">
-                                {renderRichText(visibleText)}
+                                <DiduMarkdown text={visibleText} />
                                 {isCurrentlyStreaming && (
                                   <span className="inline-block ml-1 h-3.5 w-1.5 bg-[#6D28D9] animate-pulse align-middle rounded-full" />
                                 )}
