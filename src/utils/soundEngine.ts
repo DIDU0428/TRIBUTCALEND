@@ -20,7 +20,7 @@ export function setSoundEnabled(enabled: boolean): void {
   try {
     window.localStorage.setItem(SOUND_PREF_STORAGE_KEY, enabled ? '1' : '0');
   } catch {
-    // ignore storage errors
+    // ignorar errores de almacenamiento
   }
   if (!enabled) {
     stopHeartbeatSequence();
@@ -60,7 +60,7 @@ export function unlockAudioOnFirstGesture(): void {
         src.start(0);
         unlocked = true;
       } catch {
-        // ignore unlock errors
+        // ignorar
       }
     }
   };
@@ -71,61 +71,62 @@ export function unlockAudioOnFirstGesture(): void {
 
 function createMasterBus(ctx: AudioContext): AudioNode {
   const compressor = ctx.createDynamicsCompressor();
-  compressor.threshold.setValueAtTime(-14, ctx.currentTime);
-  compressor.knee.setValueAtTime(18, ctx.currentTime);
-  compressor.ratio.setValueAtTime(6, ctx.currentTime);
-  compressor.attack.setValueAtTime(0.004, ctx.currentTime);
-  compressor.release.setValueAtTime(0.14, ctx.currentTime);
+  compressor.threshold.setValueAtTime(-16, ctx.currentTime);
+  compressor.knee.setValueAtTime(22, ctx.currentTime);
+  compressor.ratio.setValueAtTime(5, ctx.currentTime);
+  compressor.attack.setValueAtTime(0.006, ctx.currentTime);
+  compressor.release.setValueAtTime(0.18, ctx.currentTime);
   compressor.connect(ctx.destination);
   return compressor;
 }
 
-function triggerPulseLayer(
+function triggerWarmPulse(
   ctx: AudioContext,
   destination: AudioNode,
   startTime: number,
-  startFreq: number,
+  baseFreq: number,
   endFreq: number,
   duration: number,
   peakGain: number
 ): void {
-  // Capa grave (cuerpo del latido)
+  // 1) Capa profunda organica (sensacion de pecho)
   const oscSub = ctx.createOscillator();
   const gainSub = ctx.createGain();
   oscSub.type = 'sine';
-  oscSub.frequency.setValueAtTime(startFreq, startTime);
-  oscSub.frequency.exponentialRampToValueAtTime(Math.max(28, endFreq), startTime + duration);
+  oscSub.frequency.setValueAtTime(baseFreq, startTime);
+  oscSub.frequency.exponentialRampToValueAtTime(Math.max(38, endFreq), startTime + duration);
 
-  // Capa media-grave (audible y envolvente en parlantes pequeños de celular)
-  const oscBody = ctx.createOscillator();
-  const gainBody = ctx.createGain();
-  const filter = ctx.createBiquadFilter();
-  oscBody.type = 'triangle';
-  oscBody.frequency.setValueAtTime(startFreq * 1.95, startTime);
-  oscBody.frequency.exponentialRampToValueAtTime(Math.max(48, endFreq * 1.85), startTime + duration);
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(340, startTime);
-  filter.Q.setValueAtTime(1.8, startTime);
+  // 2) Capa calida presente (audible en parlantes pequeños y dentro del bolsillo)
+  const oscPocket = ctx.createOscillator();
+  const gainPocket = ctx.createGain();
+  const lowpass = ctx.createBiquadFilter();
+  oscPocket.type = 'triangle';
+  oscPocket.frequency.setValueAtTime(baseFreq * 2.15, startTime);
+  oscPocket.frequency.exponentialRampToValueAtTime(Math.max(75, endFreq * 2.0), startTime + duration);
+  lowpass.type = 'lowpass';
+  lowpass.frequency.setValueAtTime(420, startTime);
+  lowpass.Q.setValueAtTime(1.2, startTime);
 
+  // Envolvente suave y agradable (sin golpes bruscos)
   gainSub.gain.setValueAtTime(0.0001, startTime);
-  gainSub.gain.linearRampToValueAtTime(peakGain, startTime + 0.018);
+  gainSub.gain.linearRampToValueAtTime(peakGain, startTime + 0.022);
   gainSub.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
-  gainBody.gain.setValueAtTime(0.0001, startTime);
-  gainBody.gain.linearRampToValueAtTime(peakGain * 0.62, startTime + 0.014);
-  gainBody.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.9);
+  gainPocket.gain.setValueAtTime(0.0001, startTime);
+  gainPocket.gain.linearRampToValueAtTime(peakGain * 0.72, startTime + 0.018);
+  gainPocket.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.88);
 
   oscSub.connect(gainSub);
   gainSub.connect(destination);
 
-  oscBody.connect(filter);
-  filter.connect(gainBody);
-  gainBody.connect(destination);
+  oscPocket.connect(lowpass);
+  lowpass.connect(gainPocket);
+  gainPocket.connect(destination);
 
   oscSub.start(startTime);
-  oscBody.start(startTime);
-  oscSub.stop(startTime + duration + 0.03);
-  oscBody.stop(startTime + duration + 0.03);
+  oscPocket.start(startTime);
+  oscSub.stop(startTime + duration + 0.04);
+  oscPocket.stop(startTime + duration + 0.04);
 }
 
 function triggerSingleHeartbeatCycle(
@@ -135,21 +136,21 @@ function triggerSingleHeartbeatCycle(
   urgent: boolean
 ): void {
   const master = createMasterBus(ctx);
-  const lubDuration = urgent ? 0.2 : 0.24;
-  const dubOffset = urgent ? 0.19 : 0.23;
-  const dubDuration = urgent ? 0.18 : 0.21;
+  const lubDuration = urgent ? 0.22 : 0.26;
+  const dubOffset = urgent ? 0.2 : 0.25;
+  const dubDuration = urgent ? 0.19 : 0.22;
 
-  // LUB (primer impacto fuerte)
-  triggerPulseLayer(ctx, master, startTime, urgent ? 96 : 86, 40, lubDuration, gainLevel);
-  // DUB (segundo impacto envolvente)
-  triggerPulseLayer(
+  // LUB (calido y claro)
+  triggerWarmPulse(ctx, master, startTime, urgent ? 102 : 92, 46, lubDuration, gainLevel);
+  // DUB (eco suave y envolvente)
+  triggerWarmPulse(
     ctx,
     master,
     startTime + dubOffset,
-    urgent ? 82 : 72,
-    34,
+    urgent ? 88 : 78,
+    40,
     dubDuration,
-    gainLevel * 0.78
+    gainLevel * 0.82
   );
 }
 
@@ -179,12 +180,12 @@ export function playDeadlineHeartbeat(
   const isDueMonth = daysRemaining >= 0 && daysRemaining <= 31;
 
   const beats = isDueTodayOrUrgent ? 10 : isDueMonth ? 7 : 4;
-  const intervalSec = isDueTodayOrUrgent ? 0.56 : isDueMonth ? 0.78 : 0.92;
-  const gainLevel = isDueTodayOrUrgent ? 0.95 : isDueMonth ? 0.78 : 0.58;
+  const intervalSec = isDueTodayOrUrgent ? 0.58 : isDueMonth ? 0.8 : 0.94;
+  const gainLevel = isDueTodayOrUrgent ? 0.98 : isDueMonth ? 0.86 : 0.68;
 
   const now = ctx.currentTime + 0.04;
   for (let i = 0; i < beats; i++) {
-    const fadeFactor = i === beats - 1 ? 0.65 : i === beats - 2 ? 0.85 : 1;
+    const fadeFactor = i === beats - 1 ? 0.6 : i === beats - 2 ? 0.85 : 1;
     triggerSingleHeartbeatCycle(
       ctx,
       now + i * intervalSec,
@@ -193,7 +194,7 @@ export function playDeadlineHeartbeat(
     );
   }
 
-  const totalMs = Math.ceil((beats * intervalSec + 0.5) * 1000);
+  const totalMs = Math.ceil((beats * intervalSec + 0.6) * 1000);
   activeHeartbeatTimer = window.setTimeout(() => {
     activeHeartbeatTimer = null;
   }, totalMs);
@@ -215,7 +216,7 @@ export function playNotificationChime(options?: { force?: boolean }): boolean {
     osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.28, now + 0.02);
+    gain.gain.linearRampToValueAtTime(0.32, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
 
     osc.connect(gain);
