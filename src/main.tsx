@@ -1,3 +1,4 @@
+import { ensureTributCalendNotifChannel, sendTestTributCalendNotification } from './utils/notifSound';
 import { initStartupChime } from './utils/startupChime';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
@@ -127,3 +128,5 @@ setTimeout(() => {
     }
   })();
 }, 1200);
+void ensureTributCalendNotifChannel();
+(window as unknown as { tcTestNotif?: () => Promise<void> }).tcTestNotif = sendTestTributCalendNotification;
