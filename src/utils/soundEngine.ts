@@ -162,7 +162,7 @@ export function stopHeartbeatSequence(): void {
   }
 }
 
-export function playStartupChime(options?: { force?: boolean }): boolean {
+export function playStartupChime(options?: { force?: boolean }): boolean { if (typeof window !== 'undefined') return false; // desactivado
   if (!options?.force && !isSoundEnabled()) return false;
   const ctx = getOrCreateAudioContext();
   if (!ctx) return false;
