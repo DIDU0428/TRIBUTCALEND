@@ -1,3 +1,4 @@
+import { PinLockCard } from '../components/PinLockCard';
 import { useState } from 'react';
 import { sendEmailVerification } from 'firebase/auth';
 import {
@@ -465,6 +466,7 @@ export function SettingsPage({
           </div>
         </div>
       )}
+      <PinLockCard />
     </div>
   );
 }
