@@ -1,3 +1,4 @@
+import { initStartupChime } from './utils/startupChime';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -99,3 +100,30 @@ if (Capacitor.isNativePlatform()) {
 }
 
 createRoot(document.getElementById('root')!).render(<App />);
+// === Sonido de encendido real (compatible con Android autoplay) + Solicitud de notificaciones ===
+initStartupChime();
+
+setTimeout(() => {
+  void (async () => {
+    try {
+      const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+      if (cap?.isNativePlatform?.()) {
+        const { LocalNotifications } = await import('@capacitor/local-notifications');
+        let perm = await LocalNotifications.checkPermissions();
+        if (perm.display !== 'granted') {
+          perm = await LocalNotifications.requestPermissions();
+        }
+        const granted = perm.display === 'granted';
+        try { localStorage.setItem('tc_notif_denied', granted ? '0' : '1'); } catch {}
+        window.dispatchEvent(new CustomEvent('tc:notifications-status', { detail: { granted } }));
+      } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        const res = await Notification.requestPermission();
+        const granted = res === 'granted';
+        try { localStorage.setItem('tc_notif_denied', granted ? '0' : '1'); } catch {}
+        window.dispatchEvent(new CustomEvent('tc:notifications-status', { detail: { granted } }));
+      }
+    } catch {
+      // silencioso si no hay soporte en este navegador
+    }
+  })();
+}, 1200);
