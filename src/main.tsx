@@ -87,14 +87,14 @@ if (Capacitor.isNativePlatform()) {
 
   // Latido envolvente al iniciar la app
   window.setTimeout(() => {
-    playStartupChime();
+// playStartupChime() desactivado: ahora suena solo initStartupChime() (Inicio v2)
   }, 1200);
 } else {
   // En Web, reproducir latido suave tras el primer gesto del usuario
   window.addEventListener(
     'pointerdown',
     () => {
-      playStartupChime();
+// playStartupChime() desactivado: ahora suena solo initStartupChime() (Inicio v2)
     },
     { once: true, passive: true }
   );
