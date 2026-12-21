@@ -1,3 +1,4 @@
+import { registerWompiRecurringRoutes } from './server/wompiRecurring';
 import 'dotenv/config';
 import express from 'express';
 import crypto from 'node:crypto';
@@ -1971,7 +1972,9 @@ Incluye cifras concretas en UVT y COP cuando aplique, un bloque claro llamado po
   });
 
   // 6. Verificación real de transacción Wompi Colombia vía API oficial (production + sandbox allowlist)
-  app.post('/api/wompi/verify-transaction', async (req, res) => {
+  registerWompiRecurringRoutes(app);
+
+app.post('/api/wompi/verify-transaction', async (req, res) => {
     try {
       const { transactionId, expectedAmountCop } = req.body as {
         transactionId?: unknown;
