@@ -26,3 +26,20 @@
   animation: diduIrisOrbit 1.4s linear infinite; pointer-events: none;
 }
 .didu-iris-speaking { animation: diduIrisSpeak 0.9s ease-in-out infinite; }
+/* === tc-home-polish: nitidez superior y scroll profesional === */
+html, body {
+  background-color: #FFFFFF;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+main {
+  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+}

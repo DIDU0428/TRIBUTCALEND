@@ -29,7 +29,7 @@ if (Capacitor.isNativePlatform()) {
   void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
   void StatusBar.setStyle({ style: Style.Light }).catch(() => {});
   void StatusBar.setBackgroundColor({ color: '#FFFFFF' }).catch(() => {});
-  void StatusBar.hide().catch(() => {});
+  void StatusBar.show().catch(() => {});
 
   CapApp.addListener('backButton', ({ canGoBack }) => {
     if (canGoBack) {
