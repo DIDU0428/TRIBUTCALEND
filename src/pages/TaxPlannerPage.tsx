@@ -1,20 +1,31 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Sparkles, ShieldAlert, TrendingDown, CheckCircle2, AlertTriangle,
-  BookOpen, ChevronDown, ChevronUp, Settings2, Printer, Layers, ArrowRight,
+  AlertTriangle,
+  BookOpen,
+  Calculator,
+  CheckCircle2,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  TrendingDown,
+  Users,
 } from 'lucide-react';
 import {
-  calculateTaxPlan, formatCOP, loadTaxPlannerConfig,
-  ProfileType, TaxPlanInput, TaxYearConfig,
+  ProfileType,
+  TaxPlanInput,
+  TaxYearConfig,
+  calculateTaxPlan,
+  formatCOP,
+  loadTaxPlannerConfig,
 } from '../utils/taxPlannerConfig';
 import { TaxPlannerAdminPanel } from '../components/TaxPlannerAdminPanel';
 
 const CONCEPTS = [
-  { lvl: 'Básico', q: '¿Qué es la declaración de renta?', a: 'Es el resumen anual de tus ingresos, bienes, deudas y gastos que presentas ante la DIAN. Declarar no siempre significa pagar impuesto.' },
-  { lvl: 'Básico', q: '¿Qué es la UVT?', a: 'La Unidad de Valor Tributario es la medida anual de la DIAN para calcular topes, deducciones y sanciones en pesos colombianos.' },
-  { lvl: 'Intermedio', q: '¿Qué significa el límite del 40% (Art. 336 E.T.)?', a: 'En la cédula general, la suma de rentas exentas y deducciones imputables no puede superar el 40% de tu ingreso neto ni el techo anual en UVT.' },
-  { lvl: 'Avanzado', q: 'Beneficios DENTRO vs. FUERA del 40%', a: 'DENTRO: exenta 25%, intereses de vivienda, medicina prepagada, dependientes laborales (32 UVT/mes), 50% GMF y AFC/FVP. FUERA: dependientes extra (máx. 4) y el 1% de compras con factura electrónica (hasta 240 UVT).' },
-  { lvl: 'Avanzado', q: '¿Cuándo dejar de aportar a AFC/FVP?', a: 'Cuando tu cupo del 40% ya llegó al 100%, aportar más no reduce tu renta este año. En ese punto enfócate en beneficios que suman por fuera del límite.' },
+  { lvl: 'Básico', q: '¿Qué es la declaración de renta?', a: 'Es el resumen anual de tus ingresos, patrimonio, deudas y gastos ante la DIAN. Estar obligado a declarar no siempre implica pagar impuesto.' },
+  { lvl: 'Básico', q: '¿Qué es la UVT?', a: 'La Unidad de Valor Tributario es la medida anual de la DIAN para calcular topes, deducciones, umbrales y sanciones en pesos colombianos.' },
+  { lvl: 'Intermedio', q: 'Límite global del 40% (Art. 336 ET)', a: 'En la cédula general, la suma de rentas exentas y deducciones imputables no puede superar el 40% de tu ingreso neto ni el techo anual en UVT.' },
+  { lvl: 'Avanzado', q: 'Beneficios DENTRO vs. FUERA del 40%', a: 'DENTRO: exenta 25%, intereses vivienda/ICETEX, medicina prepagada, 1.º dependiente laboral (32 UVT/mes), 50% GMF y AFC/FVP. FUERA: dependientes extra (máx. 4 solo asalariados) y 1% de compras con factura electrónica (hasta 240 UVT).' },
+  { lvl: 'Avanzado', q: '¿Cuándo detener aportes a AFC/FVP?', a: 'Cuando tu cupo del 40% ya llegó al 100%, aportar más no baja tu impuesto este año. En ese punto enfócate en 1% FE, dependientes extra y descuentos tributarios.' },
 ];
 
 const PRESETS: Record<ProfileType, Partial<TaxPlanInput>> = {
@@ -23,218 +34,406 @@ const PRESETS: Record<ProfileType, Partial<TaxPlanInput>> = {
   rentista: { profile: 'rentista', ingresosBrutos: 160000000, incrngo: 12000000, aplicaExenta25: false },
 };
 
+interface SliderRowProps {
+  label: string;
+  hint: string;
+  value: number;
+  max: number;
+  step?: number;
+  onChange: (val: number) => void;
+}
+
+function SliderRow({ label, hint, value, max, step = 1000000, onChange }: SliderRowProps) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-slate-800">{label}</span>
+        <span className="font-bold text-[#4C1D95]">{formatCOP(value)}</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={max}
+        step={step}
+        value={Math.min(value, max)}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-[#7C3AED] cursor-pointer"
+      />
+      <p className="text-[11px] text-slate-500">{hint}</p>
+    </div>
+  );
+}
+
 export function TaxPlannerPage({ isAdmin = false }: { isAdmin?: boolean }) {
   const [cfg, setCfg] = useState<TaxYearConfig>(loadTaxPlannerConfig);
   const [showAdmin, setShowAdmin] = useState(false);
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
   const [inp, setInp] = useState<TaxPlanInput>({
     profile: 'asalariado',
     ingresosBrutos: 120000000,
     incrngo: 9600000,
-    numDependientes: 1,
-    interesesVivienda: 12000000,
-    medicinaPrepagada: 6000000,
-    gmfAnual: 1200000,
+    numDependientes: 0,
+    interesesVivienda: 0,
+    interesesIcetex: 0,
+    medicinaPrepagada: 0,
+    gmfAnual: 0,
     afcFvp: 0,
-    comprasFacturaElectronica: 36000000,
-    patrimonioBruto: 180000000,
+    comprasFacturaElectronica: 0,
+    donacionesRte: 0,
+    patrimonioBruto: 150000000,
     aplicaExenta25: true,
   });
 
   const res = useMemo(() => calculateTaxPlan(inp, cfg), [inp, cfg]);
-  const set = <K extends keyof TaxPlanInput>(k: K, v: TaxPlanInput[K]) => setInp((p) => ({ ...p, [k]: v }));
+  const uvt = cfg.uvt;
 
-  const slider = (label: string, key: keyof TaxPlanInput, max: number, step = 1000000, hint?: string) => (
-    <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[#0F172A]">{label}</span>
-        <span className="font-bold text-[#6D28D9]">{formatCOP(Number(inp[key]))}</span>
-      </div>
-      <input
-        type="range" min={0} max={max} step={step} value={Number(inp[key])}
-        onChange={(e) => set(key, Number(e.target.value) as TaxPlanInput[typeof key])}
-        className="mt-2 h-2 w-full cursor-pointer appearance-none rounded-lg bg-[#EDE9FE] accent-[#6D28D9]"
-      />
-      {hint && <div className="mt-1 text-[11px] text-slate-500">{hint}</div>}
-    </div>
-  );
+  const setField = <K extends keyof TaxPlanInput>(key: K, value: TaxPlanInput[K]) => {
+    setInp((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const applyProfile = (profile: ProfileType) => {
+    setInp((prev) => ({ ...prev, ...PRESETS[profile], profile }));
+  };
+
+  const strategies = useMemo(() => {
+    const items: { zone: string; art: string; title: string; detail: string; potential: number }[] = [];
+    const maxFe = cfg.facturaElectronicaUvt * uvt;
+    if (res.facturaElec1Pct < maxFe) {
+      items.push({
+        zone: 'FUERA del 40%',
+        art: 'Art. 336 num. 5 ET',
+        title: 'Exige factura electrónica pagada por medio electrónico (1%)',
+        detail: `No compite con el límite del 40%. Te quedan ${formatCOP(maxFe - res.facturaElec1Pct)} de cupo adicional.`,
+        potential: maxFe - res.facturaElec1Pct,
+      });
+    }
+    if (inp.profile === 'asalariado' && inp.numDependientes < 5) {
+      const val = cfg.dependienteExtraUvt * uvt;
+      items.push({
+        zone: 'FUERA del 40%',
+        art: 'Art. 336 num. 3 ET · Dto. 2231/2025',
+        title: 'Certifica dependientes adicionales (hasta 4 extra)',
+        detail: `Exclusivo para rentas laborales. Cada dependiente adicional suma ${cfg.dependienteExtraUvt} UVT (${formatCOP(val)}) fuera del 40%.`,
+        potential: val,
+      });
+    }
+    if (res.cupoDisponibleDentro > 0) {
+      items.push({
+        zone: 'DENTRO del 40%',
+        art: 'Arts. 119, 126-1, 126-4 y 387 ET',
+        title: 'Aún tienes cupo libre dentro del límite global del 40%',
+        detail: `Puedes optimizar con vivienda, ICETEX, prepagada o AFC/FVP hasta ${formatCOP(res.cupoDisponibleDentro)}.`,
+        potential: res.cupoDisponibleDentro,
+      });
+    }
+    const maxDesc = Math.round(res.impuestoSinPlaneacion * 0.25);
+    if (res.impuestoConPlaneacion > 0 && res.descuentoDonaciones < maxDesc) {
+      items.push({
+        zone: 'DESCUENTO tributario',
+        art: 'Arts. 257 y 258 ET',
+        title: 'Donaciones a entidades RTE (descuento directo del 25%)',
+        detail: 'Reduce directamente el impuesto a cargo (límite conjunto del 25% del impuesto neto).',
+        potential: maxDesc - res.descuentoDonaciones,
+      });
+    }
+    if (res.excesoPerdidoDentro > 0) {
+      items.push({
+        zone: 'ALERTA tope 40%',
+        art: 'Art. 336 ET',
+        title: 'Exceso no deducible detectado',
+        detail: `Tienes ${formatCOP(res.excesoPerdidoDentro)} por encima del 40%. No aumentes aportes limitados; prioriza beneficios por fuera.`,
+        potential: 0,
+      });
+    }
+    return items;
+  }, [res, inp.profile, inp.numDependientes, cfg, uvt]);
+
+  const barTone =
+    res.excesoPerdidoDentro > 0
+      ? 'from-amber-400 via-orange-500 to-rose-500'
+      : res.cupoUsadoPct >= 85
+      ? 'from-[#7C3AED] via-[#A855F7] to-[#D4AF37]'
+      : 'from-[#4C1D95] via-[#7C3AED] to-[#A78BFA]';
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
-      <section className="relative overflow-hidden rounded-3xl border border-[#DDD6FE] bg-gradient-to-br from-[#2E1065] via-[#4C1D95] to-[#6D28D9] p-6 text-white shadow-xl">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+      <div className="rounded-2xl bg-gradient-to-br from-[#2E1065] via-[#4C1D95] to-[#7C3AED] text-white p-6 shadow-md space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-[#FDE68A]">
-              <Sparkles className="h-3.5 w-3.5" /> Planeador Tributario Estratégico · {cfg.label}
-            </span>
-            <h1 className="mt-3 text-2xl font-bold md:text-3xl">Optimiza tus impuestos con estrategia de ley</h1>
-            <p className="mt-1 text-sm text-purple-100">
-              UVT: <strong>{formatCOP(cfg.uvt)}</strong> · {cfg.statusNote} · Base metodológica: Guía definitiva DRPN AG2025 — Contadia.
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-white/15 text-[#FDE68A]">
+                <Calculator className="w-3.5 h-3.5" /> Planeador Fiscal Estratégico
+              </span>
+              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/30">
+                UVT {formatCOP(uvt)}
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold">{cfg.label}</h1>
+            <p className="text-sm text-violet-100">
+              Ajusta tu perfil con controles deslizantes para comparar tu impuesto antes y después de aprovechar todos los beneficios legales.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 print:hidden">
+          {isAdmin && (
             <button
-              type="button" onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/25"
+              onClick={() => setShowAdmin((v) => !v)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold"
             >
-              <Printer className="h-4 w-4" /> Imprimir / PDF
+              <Settings className="w-4 h-4" /> Configurar año / UVT
             </button>
-            {isAdmin && (
-              <button
-                type="button" onClick={() => setShowAdmin((s) => !s)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#D4AF37] px-3.5 py-2 text-xs font-bold text-[#0F172A] hover:brightness-105"
-              >
-                <Settings2 className="h-4 w-4" /> Admin Reforma
-              </button>
-            )}
-          </div>
+          )}
         </div>
 
-        <div className="mt-6 rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-purple-100">Progreso de aprovechamiento del límite global ({Math.round(cfg.limiteGlobalPct * 100)}% / {cfg.limiteGlobalUvt} UVT)</span>
-            <span className="font-bold text-[#FDE68A]">{res.cupoUsadoPct}% usado · {formatCOP(res.beneficiosDentroAplicados)} de {formatCOP(res.cupoGlobal40)}</span>
+        {cfg.useRescate9Bracket && (
+          <div className="inline-flex items-center gap-2 text-xs font-medium bg-amber-400/15 border border-amber-300/30 text-amber-100 px-3 py-2 rounded-xl">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-[#FDE68A]" />
+            <span>
+              Escenario con Ley de Rescate Fiscal (aprobada en Congreso 21 dic 2026, pendiente sanción presidencial) y UVT proyectada.{' '}
+              <strong>[VERIFICAR CON DIAN / TEXTO OFICIAL]</strong>
+            </span>
           </div>
-          <div className="relative mt-2.5 h-4 w-full overflow-hidden rounded-full bg-white/20">
+        )}
+
+        <div className="space-y-2 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+            <span>Uso del límite global del 40% ({formatCOP(res.cupoGlobal40)})</span>
+            <span>{res.cupoUsadoPct}% utilizado</span>
+          </div>
+          <div className="h-3.5 w-full rounded-full bg-white/20 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#C4B5FD] to-[#D4AF37] transition-all duration-700 ease-out"
-              style={{ width: `${res.cupoUsadoPct}%`, boxShadow: '0 0 18px rgba(212,175,55,0.65)' }}
+              className={`h-full rounded-full bg-gradient-to-r ${barTone} transition-all duration-500`}
+              style={{ width: `${Math.min(100, res.cupoUsadoPct)}%` }}
             />
           </div>
-          <div className="mt-1.5 flex justify-between text-[11px] text-purple-200">
-            <span>0%</span>
-            <span>{res.excesoPerdidoDentro > 0 ? `Exceso no deducible: ${formatCOP(res.excesoPerdidoDentro)}` : `Espacio libre: ${formatCOP(res.cupoDisponibleDentro)}`}</span>
-            <span>100% Tope</span>
-          </div>
         </div>
-      </section>
-
-      <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-        <span><strong>Aviso profesional:</strong> Este planeador es una herramienta educativa y de simulación basada en normas vigentes y parámetros configurables. <strong>No reemplaza la asesoría ni la firma de un Contador Público.</strong></span>
       </div>
 
-      {showAdmin && isAdmin && <TaxPlannerAdminPanel config={cfg} onChangeConfig={setCfg} onClose={() => setShowAdmin(false)} />}
+      {isAdmin && showAdmin && (
+        <TaxPlannerAdminPanel
+          config={cfg}
+          onChangeConfig={(next) => setCfg(next)}
+          onClose={() => setShowAdmin(false)}
+        />
+      )}
 
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-          <div className="text-xs font-semibold text-slate-500">Sin planeación estratégica</div>
-          <div className="mt-1 text-2xl font-bold text-slate-700">{formatCOP(res.impuestoSinPlaneacion)}</div>
-          <div className="mt-1 text-xs text-slate-500">Tasa efectiva: {res.tasaEfectivaAntes}%</div>
-        </div>
-        <div className="rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] p-5 shadow-sm">
-          <div className="text-xs font-semibold text-[#6D28D9]">Con planeación optimizada</div>
-          <div className="mt-1 text-2xl font-bold text-[#2E1065]">{formatCOP(res.impuestoConPlaneacion)}</div>
-          <div className="mt-1 text-xs text-[#6D28D9]">Tasa efectiva: {res.tasaEfectivaDespues}% · {res.obligadoDeclarar ? 'Obligado a declarar' : 'Bajo topes'}</div>
-        </div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700"><TrendingDown className="h-4 w-4" /> Ahorro fiscal estimado</div>
-          <div className="mt-1 text-2xl font-bold text-emerald-800">{formatCOP(res.ahorroCop)}</div>
-          <div className="mt-1 text-xs text-emerald-700">Reducción estimada del {res.ahorroPct}% frente al escenario base</div>
-        </div>
-      </section>
+      <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-2.5 text-xs text-amber-900">
+        <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+        <span>
+          <strong>Aviso importante:</strong> Este planeador es una herramienta de simulación y educación financiera. No reemplaza la asesoría, revisión ni firma de un <strong>Contador Público</strong>.
+        </span>
+      </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="space-y-4 rounded-3xl border border-[#E2E8F0] bg-white p-5 shadow-sm lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-[#0F172A]">1. Tu perfil tributario (mínima digitación)</h2>
-            <div className="flex gap-1.5">
-              {(['asalariado', 'independiente', 'rentista'] as ProfileType[]).map((p) => (
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4">
+          <div className="text-xs text-slate-500">Sin planeación</div>
+          <div className="text-xl font-extrabold text-slate-800 mt-0.5">{formatCOP(res.impuestoSinPlaneacion)}</div>
+          <div className="text-[11px] text-slate-500">Tasa efectiva: {res.tasaEfectivaAntes}%</div>
+        </div>
+        <div className="bg-white border border-violet-200 rounded-2xl p-4">
+          <div className="text-xs text-[#5B21B6] font-semibold">Con planeación</div>
+          <div className="text-xl font-extrabold text-[#2E1065] mt-0.5">{formatCOP(res.impuestoConPlaneacion)}</div>
+          <div className="text-[11px] text-slate-500">Tasa efectiva: {res.tasaEfectivaDespues}%</div>
+        </div>
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+          <div className="text-xs text-emerald-700 font-semibold inline-flex items-center gap-1">
+            <TrendingDown className="w-3.5 h-3.5" /> Ahorro estimado
+          </div>
+          <div className="text-xl font-extrabold text-emerald-800 mt-0.5">{formatCOP(res.ahorroCop)}</div>
+          <div className="text-[11px] text-emerald-700">Reducción del {res.ahorroPct}%</div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-2xl p-4">
+          <div className="text-xs text-slate-500">Fuera del 40% + Descuentos</div>
+          <div className="text-xl font-extrabold text-[#4C1D95] mt-0.5">
+            {formatCOP(res.beneficiosFueraTotal + res.descuentoDonaciones)}
+          </div>
+          <div className="text-[11px] text-slate-500">No consumen tu tope global</div>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
+          <div className="space-y-2">
+            <h2 className="text-base font-extrabold text-[#2E1065]">1. Perfil tributario</h2>
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                { id: 'asalariado', label: 'Asalariado' },
+                { id: 'independiente', label: 'Independiente' },
+                { id: 'rentista', label: 'Rentista' },
+              ] as { id: ProfileType; label: string }[]).map((p) => (
                 <button
-                  key={p} type="button"
-                  onClick={() => setInp((prev) => ({ ...prev, ...PRESETS[p] }))}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${inp.profile === p ? 'bg-[#6D28D9] text-white' : 'bg-slate-100 text-slate-600 hover:bg-[#F5F3FF]'}`}
+                  key={p.id}
+                  onClick={() => applyProfile(p.id)}
+                  className={`py-2 px-2 rounded-xl text-xs font-bold border transition ${
+                    inp.profile === p.id
+                      ? 'bg-[#4C1D95] text-white border-[#4C1D95]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-violet-50'
+                  }`}
                 >
-                  {p}
+                  {p.label}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {slider('Ingresos brutos anuales', 'ingresosBrutos', 600000000, 2000000)}
-            {slider('Aportes salud + pensión (INCRNGO)', 'incrngo', 80000000, 500000)}
-            {slider('Intereses de vivienda / leasing', 'interesesVivienda', cfg.viviendaUvt * cfg.uvt, 500000, `Tope: ${cfg.viviendaUvt} UVT`)}
-            {slider('Medicina prepagada / salud', 'medicinaPrepagada', cfg.medicinaPrepagadaUvt * cfg.uvt, 250000, `Tope: ${cfg.medicinaPrepagadaUvt} UVT`)}
-            {slider('Aportes voluntarios AFC / FVP', 'afcFvp', 120000000, 1000000, `Hasta 30% o ${cfg.afcFvpMaxUvt} UVT`)}
-            {slider('Compras con factura electrónica', 'comprasFacturaElectronica', 1500000000, 5000000, `El 1% suma FUERA del 40% (máx. ${cfg.facturaElectronicaUvt} UVT)`)}
-          </div>
+          <SliderRow
+            label="Ingresos brutos anuales"
+            hint="Total de salarios, honorarios o ingresos ordinarios del año."
+            value={inp.ingresosBrutos}
+            max={400000000}
+            step={2000000}
+            onChange={(v) => setField('ingresosBrutos', v)}
+          />
+          <SliderRow
+            label="INCRNGO (salud y pensión obligatoria)"
+            hint="Se restan antes del límite global del 40% (Arts. 55 y 56 ET)."
+            value={inp.incrngo}
+            max={60000000}
+            step={500000}
+            onChange={(v) => setField('incrngo', v)}
+          />
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
-            <div className="text-xs font-semibold text-[#0F172A]">Dependientes económicos (0–4)</div>
-            <div className="flex gap-1.5">
-              {[0, 1, 2, 3, 4].map((n) => (
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-[#7C3AED]" /> Dependientes económicos (0–5)
+              </span>
+              <span className="font-bold text-[#4C1D95]">{inp.numDependientes}</span>
+            </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {[0, 1, 2, 3, 4, 5].map((n) => (
                 <button
-                  key={n} type="button" onClick={() => set('numDependientes', n)}
-                  className={`h-8 w-8 rounded-xl text-xs font-bold ${inp.numDependientes === n ? 'bg-[#6D28D9] text-white' : 'bg-white text-slate-700 border border-slate-200'}`}
+                  key={n}
+                  onClick={() => setField('numDependientes', n)}
+                  className={`py-1.5 rounded-lg text-xs font-bold border ${
+                    inp.numDependientes === n
+                      ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-violet-50'
+                  }`}
                 >
                   {n}
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
-              <input type="checkbox" checked={inp.aplicaExenta25} onChange={(e) => set('aplicaExenta25', e.target.checked)} className="accent-[#6D28D9]" />
-              Aplica exenta 25% laboral
-            </label>
-          </div>
-        </section>
-
-        <section className="space-y-4 lg:col-span-5">
-          <div className="rounded-3xl border border-[#DDD6FE] bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 text-base font-bold text-[#0F172A]"><Layers className="h-4 w-4 text-[#6D28D9]" /> Dentro vs. Fuera del 40%</h2>
-            <div className="mt-3 space-y-2 text-xs">
-              <div className="flex justify-between rounded-xl bg-[#F5F3FF] px-3 py-2"><span>Beneficios DENTRO aplicados</span><strong className="text-[#4C1D95]">{formatCOP(res.beneficiosDentroAplicados)}</strong></div>
-              <div className="flex justify-between rounded-xl bg-slate-50 px-3 py-2"><span>Exenta 25% calculada</span><strong>{formatCOP(res.exenta25Calculada)}</strong></div>
-              {res.excesoPerdidoDentro > 0 && (
-                <div className="flex items-center justify-between rounded-xl bg-amber-50 px-3 py-2 text-amber-800">
-                  <span className="flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5" /> Exceso perdido</span><strong>{formatCOP(res.excesoPerdidoDentro)}</strong>
-                </div>
-              )}
-              <div className="flex justify-between rounded-xl bg-emerald-50 px-3 py-2 text-emerald-900"><span>Dependientes extra (FUERA)</span><strong>{formatCOP(res.dependientesExtra)}</strong></div>
-              <div className="flex justify-between rounded-xl bg-emerald-50 px-3 py-2 text-emerald-900"><span>1% Factura electrónica (FUERA)</span><strong>{formatCOP(res.facturaElec1Pct)}</strong></div>
-              <div className="flex justify-between border-t border-slate-100 pt-2 text-sm font-bold text-[#0F172A]"><span>Base gravable final</span><span>{formatCOP(res.baseConPlaneacion)}</span></div>
-            </div>
+            <p className="text-[11px] text-slate-500">
+              1.º en Art. 387 ET (dentro del 40%). Hasta 4 adicionales en Art. 336 num. 3 ET (fuera del 40%, <strong>solo asalariados</strong> según Decreto 2231/2025).
+            </p>
           </div>
 
-          <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-            <h2 className="text-base font-bold text-[#0F172A]">Estrategia recomendada</h2>
-            <div className="mt-3 space-y-2.5">
-              {res.actions.map((act, i) => (
-                <div key={i} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0F172A]">
-                    <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-[#6D28D9]" /> {act.title}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] ${act.zone === 'fuera_40' ? 'bg-emerald-100 text-emerald-800' : 'bg-[#EDE9FE] text-[#4C1D95]'}`}>
-                      {act.zone === 'fuera_40' ? 'Fuera 40%' : 'Dentro 40%'}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600">{act.detail}</p>
-                </div>
-              ))}
-            </div>
+          <label className="flex items-start gap-2.5 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={inp.aplicaExenta25}
+              onChange={(e) => setField('aplicaExenta25', e.target.checked)}
+              className="mt-0.5 accent-[#7C3AED]"
+            />
+            <span>
+              <strong>Aplicar renta exenta laboral 25% (Art. 206 num. 10 ET):</strong> recuerda restar el 100% de las cesantías antes de calcularla.
+            </span>
+          </label>
+        </div>
+
+        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <h2 className="text-base font-extrabold text-[#2E1065]">2. Deducciones, exentas y descuentos</h2>
+          <SliderRow
+            label="Intereses vivienda / leasing (Art. 119 ET)"
+            hint={`Dentro del 40% · Tope ${cfg.viviendaUvt} UVT (${formatCOP(cfg.viviendaUvt * uvt)}).`}
+            value={inp.interesesVivienda}
+            max={cfg.viviendaUvt * uvt}
+            onChange={(v) => setField('interesesVivienda', v)}
+          />
+          <SliderRow
+            label="Intereses ICETEX (Art. 119 ET)"
+            hint={`Dentro del 40% · Tope ${cfg.icetexUvt} UVT (${formatCOP(cfg.icetexUvt * uvt)}).`}
+            value={inp.interesesIcetex}
+            max={cfg.icetexUvt * uvt}
+            step={250000}
+            onChange={(v) => setField('interesesIcetex', v)}
+          />
+          <SliderRow
+            label="Salud adicional / prepagada (Art. 387 ET)"
+            hint={`Dentro del 40% · Tope ${cfg.medicinaPrepagadaUvt} UVT (${formatCOP(cfg.medicinaPrepagadaUvt * uvt)}).`}
+            value={inp.medicinaPrepagada}
+            max={cfg.medicinaPrepagadaUvt * uvt}
+            step={500000}
+            onChange={(v) => setField('medicinaPrepagada', v)}
+          />
+          <SliderRow
+            label="GMF 4×1000 pagado en el año (Art. 115 ET)"
+            hint="Se deduce el 50% dentro del límite global del 40%."
+            value={inp.gmfAnual}
+            max={12000000}
+            step={250000}
+            onChange={(v) => setField('gmfAnual', v)}
+          />
+          <SliderRow
+            label="Aportes AFC / FVP (Arts. 126-1 y 126-4 ET)"
+            hint="Dentro del 40% · Hasta 30% del ingreso bruto / 3.800 UVT."
+            value={inp.afcFvp}
+            max={80000000}
+            step={1000000}
+            onChange={(v) => setField('afcFvp', v)}
+          />
+          <div className="pt-2 border-t border-slate-200 space-y-4">
+            <SliderRow
+              label="Compras con factura electrónica (1% · Art. 336 num. 5 ET)"
+              hint={`FUERA del 40% · Tope ${cfg.facturaElectronicaUvt} UVT (${formatCOP(cfg.facturaElectronicaUvt * uvt)}) pagado por medio electrónico.`}
+              value={inp.comprasFacturaElectronica}
+              max={cfg.facturaElectronicaUvt * uvt * 100}
+              step={2000000}
+              onChange={(v) => setField('comprasFacturaElectronica', v)}
+            />
+            <SliderRow
+              label="Donaciones RTE (descuento 25% · Arts. 257 y 258 ET)"
+              hint="Descuento directo sobre el impuesto (máx. 25% del impuesto a cargo)."
+              value={inp.donacionesRte}
+              max={40000000}
+              step={500000}
+              onChange={(v) => setField('donacionesRte', v)}
+            />
           </div>
-        </section>
+        </div>
       </div>
 
-      <section className="rounded-3xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]"><BookOpen className="h-5 w-5 text-[#6D28D9]" /> Guía de conceptos: de básico a avanzado</h2>
-        <div className="mt-3 divide-y divide-slate-100">
-          {CONCEPTS.map((c, i) => (
-            <div key={i} className="py-2.5">
-              <button type="button" onClick={() => setOpenIdx(openIdx === i ? null : i)} className="flex w-full items-center justify-between gap-3 text-left">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-[#F5F3FF] px-2.5 py-0.5 text-[10px] font-bold text-[#6D28D9]">{c.lvl}</span>
-                  <span className="text-sm font-semibold text-[#0F172A]">{c.q}</span>
-                </div>
-                {openIdx === i ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
-              </button>
-              {openIdx === i && <p className="mt-2 pl-1 text-xs leading-relaxed text-slate-600">{c.a}</p>}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+        <h2 className="text-base font-extrabold text-[#2E1065] flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-[#D4AF37]" /> Plan de acción estratégico recomendado
+        </h2>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {strategies.map((st, idx) => (
+            <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-100 text-[#4C1D95]">
+                  {st.zone}
+                </span>
+                <span className="text-[11px] font-semibold text-slate-500">{st.art}</span>
+              </div>
+              <div className="text-sm font-bold text-[#0F172A]">{st.title}</div>
+              <p className="text-xs text-slate-600">{st.detail}</p>
             </div>
           ))}
         </div>
-        <div className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400">
-          <ArrowRight className="h-3 w-3" /> Metodología inspirada en la Guía definitiva DRPN AG2025 — Contadia.
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+        <h2 className="text-base font-extrabold text-[#2E1065] flex items-center gap-2">
+          <BookOpen className="w-5 h-5 text-[#7C3AED]" /> Guía rápida de conceptos
+        </h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {CONCEPTS.map((c, i) => (
+            <div key={i} className="rounded-xl border border-slate-200 p-3.5 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B21B6]">{c.lvl}</span>
+              <div className="text-xs font-bold text-[#0F172A]">{c.q}</div>
+              <p className="text-xs text-slate-600">{c.a}</p>
+            </div>
+          ))}
         </div>
-      </section>
+      </div>
+
+      <div className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+        <span className="inline-flex items-center gap-1.5">
+          <CheckCircle2 className="w-4 h-4 text-[#5B21B6] shrink-0" />
+          Cálculos en pesos colombianos (COP) basados en el Estatuto Tributario vigente y proyecciones sujetas a norma definitiva.
+        </span>
+        <span className="text-slate-500">Elaborado con base en la base de conocimiento de Contadia.</span>
+      </div>
     </div>
   );
 }
