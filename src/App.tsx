@@ -58,6 +58,9 @@ import {
   SubscriptionPage,
 } from './pages/SubscriptionAndSupportPages';
 import { SettingsPage } from './pages/SettingsPage';
+import { WelcomeTourModal } from './components/WelcomeTourModal';
+import { TrainingCenterPage } from './pages/TrainingCenterPage';
+import { TaxPlannerPage } from './pages/TaxPlannerPage';
 import { AdminPage } from './pages/AdminPage';
 import {
   activateTrial7dOnCompleteProfile,
@@ -2649,7 +2652,10 @@ function MainApp() {
               />
             )}
 
-            {safeSection === 'conocimiento' && (
+            <WelcomeTourModal onOpenTraining={() => setActiveSection('entrenamiento')} />
+          {safeSection === 'planeador' && <TaxPlannerPage isAdmin={isAdmin} />}
+          {safeSection === 'entrenamiento' && <TrainingCenterPage />}
+          {safeSection === 'conocimiento' && (
               <KnowledgeCenterPage
                 aiKnowledge={aiKnowledge}
                 selectedTaxYear={selectedTaxYear}

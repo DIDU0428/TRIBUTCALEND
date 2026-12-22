@@ -5,7 +5,7 @@ export type MenuSectionId =
   | 'noticias'
   | 'inteligencia'
   | 'asistente-ia'
-  | 'conocimiento'
+  | 'conocimiento' | 'planeador' | 'entrenamiento'
   | 'debo-declarar'
   | 'declaraciones'
   | 'documentos'
