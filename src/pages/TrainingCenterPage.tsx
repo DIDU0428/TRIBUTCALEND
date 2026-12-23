@@ -1,197 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft, BookOpen, CheckCircle2, ChevronRight, Clock,
-  GraduationCap, Lock, PartyPopper, PlayCircle, RotateCcw, ShieldCheck, Sparkles,
+  ArrowLeft, BookOpen, CheckCircle2, ChevronRight, FileText, GraduationCap,
+  Lightbulb, PartyPopper, RotateCcw, Scale, Search, ShieldCheck, Sparkles,
 } from 'lucide-react';
+import { TRAINING_CATEGORIES, TRAINING_TOPICS, TrainingTopic } from '../data/trainingCatalog';
 
-type ModuleStatus = 'not_started' | 'in_progress' | 'completed' | 'mastered';
-type RouteId = 'A' | 'B' | 'C';
-
-interface QuizQuestion { q: string; options: string[]; answer: number; ref: string; }
-interface AcademyModule {
-  id: string; code: string; route: RouteId; title: string; minutes: number;
-  summary: string; bullets: string[]; quiz: QuizQuestion[];
-}
-interface ModuleProgress { status: ModuleStatus; bestScore: number; attempts: number; updatedAt: string; }
-interface AcademyState { version: number; modules: Record<string, ModuleProgress>; }
-
-const STORAGE_KEY = 'tc_training_academy_v3';
-
-const ROUTES: { id: RouteId; label: string; subtitle: string; badge: string }[] = [
-  { id: 'A', label: 'Ruta A · Fundamentos', subtitle: 'M1–M7: Bases de la Declaración de Renta PN', badge: 'Base esencial' },
-  { id: 'B', label: 'Ruta B · Planeación y Beneficios', subtitle: 'M8–M13: Dentro y fuera del límite del 40%', badge: 'Optimización legal' },
-  { id: 'C', label: 'Ruta C · Avanzado y Reforma', subtitle: 'M14–M16: Cierre estratégico y Ley de Rescate Fiscal', badge: 'Especialización' },
-];
-
-const MODULES: AcademyModule[] = [
-  {
-    id: 'm1', code: 'M1', route: 'A', title: '¿Qué es la declaración de renta?', minutes: 6,
-    summary: 'Diferencia entre obligación de declarar y obligación de pagar impuesto.',
-    bullets: [
-      'Declarar es reportar patrimonio, ingresos, costos y retenciones a la DIAN; no siempre implica pagar.',
-      'La residencia fiscal (>183 días en 365 días, Art. 10 ET) define si usas Formulario 210 o 110.',
-      'Las retenciones en la fuente y saldos a favor pueden dejar el impuesto a pagar en $0 o generar devolución.',
-    ],
-    quiz: [{ q: '¿Qué formulario usa una persona natural residente fiscal?', options: ['Formulario 210', 'Formulario 110', 'Formulario 300'], answer: 0, ref: 'Art. 10 ET' }],
-  },
-  {
-    id: 'm2', code: 'M2', route: 'A', title: 'Topes para estar obligado a declarar', minutes: 7,
-    summary: 'Parámetros de patrimonio, ingresos, compras, consignaciones y tarjetas.',
-    bullets: [
-      'AG 2025 (Art. 592 ET): Patrimonio > 4.500 UVT ($224.096.000) o ingresos/compras/consignaciones > 1.400 UVT ($69.719.000).',
-      'UVT 2026: $52.374 (Res. DIAN 000238/2025). Proyecto UVT 2027: $55.673 [VERIFICAR CON DIAN / TEXTO OFICIAL].',
-      'Con la Ley de Rescate Fiscal (pendiente sanción), el umbral de ingresos brutos bajaría de 1.400 a 1.040 UVT [VERIFICAR CON DIAN / TEXTO OFICIAL].',
-    ],
-    quiz: [{ q: '¿Cuál es el tope de patrimonio bruto en AG 2025 para declarar?', options: ['1.400 UVT', '4.500 UVT', '3.800 UVT'], answer: 1, ref: 'Art. 592 ET' }],
-  },
-  {
-    id: 'm3', code: 'M3', route: 'A', title: 'Sistema cedular en personas naturales', minutes: 8,
-    summary: 'Cédula general, pensiones y dividendos/participaciones.',
-    bullets: [
-      'Cédula general agrupa rentas de trabajo, de capital y no laborales.',
-      'Pensiones y dividendos se depuran aparte y conservan reglas y tarifas propias.',
-      'Separar correctamente ingresos evita mezclar deducciones improcedentes.',
-    ],
-    quiz: [{ q: '¿Qué rentas conforman la cédula general?', options: ['Trabajo, capital y no laborales', 'Solo salarios y pensiones', 'Solo dividendos y rifas'], answer: 0, ref: 'Art. 330 ET' }],
-  },
-  {
-    id: 'm4', code: 'M4', route: 'A', title: 'Ingresos brutos vs. INCRNGO', minutes: 6,
-    summary: 'Qué aportes obligatorios se restan desde el inicio de la depuración.',
-    bullets: [
-      'Aportes obligatorios a salud y pensión se restan como INCRNGO antes del 40%.',
-      'Los ingresos recibidos para terceros no constituyen renta propia.',
-      'Una depuración limpia empieza separando ingreso real de ingreso no gravado.',
-    ],
-    quiz: [{ q: '¿Cómo se tratan los aportes obligatorios a salud y pensión?', options: ['Como INCRNGO antes del 40%', 'Como descuento tributario', 'Como ganancia ocasional'], answer: 0, ref: 'Art. 55 y 56 ET' }],
-  },
-  {
-    id: 'm5', code: 'M5', route: 'A', title: 'Renta líquida, exenta y deducciones', minutes: 7,
-    summary: 'Orden lógico para calcular la base gravable final.',
-    bullets: [
-      'Fórmula base: Ingresos brutos − INCRNGO − costos/gastos procedentes = Renta líquida.',
-      'Sobre ella se aplican rentas exentas y deducciones imputables (con sus topes).',
-      'El resultado gravable se lleva a la tabla progresiva del Art. 241 ET.',
-    ],
-    quiz: [{ q: '¿Qué se resta antes de aplicar rentas exentas?', options: ['Impuesto neto', 'INCRNGO y costos procedentes', 'Solo retenciones'], answer: 1, ref: 'Art. 336 ET' }],
-  },
-  {
-    id: 'm6', code: 'M6', route: 'A', title: 'Tarifa progresiva Art. 241 ET', minutes: 6,
-    summary: 'Cómo operan los tramos marginales en lugar de una tarifa plana.',
-    bullets: [
-      'Cada tramo grava únicamente la porción de renta líquida que cae dentro de ese rango.',
-      'En Ley 2277 la tarifa 0% llega hasta 1.090 UVT; la Ley de Rescate Fiscal propone un nuevo tramo del 9% desde 720 UVT [VERIFICAR CON DIAN / TEXTO OFICIAL].',
-      'Superar un umbral por $100.000 no aplica esa tasa a toda tu renta.',
-    ],
-    quiz: [{ q: 'Bajo Ley 2277, ¿hasta cuántas UVT es 0% la tarifa marginal?', options: ['720 UVT', '1.090 UVT', '1.400 UVT'], answer: 1, ref: 'Art. 241 ET' }],
-  },
-  {
-    id: 'm7', code: 'M7', route: 'A', title: 'Retenciones, anticipo y saldo a favor', minutes: 7,
-    summary: 'Cierre de liquidación privada y efecto en caja.',
-    bullets: [
-      'Las retenciones practicadas durante el año se restan del impuesto neto a cargo.',
-      'El anticipo de renta proyecta el pago del año siguiente (25%, 50% o 75% según año).',
-      'Si retenciones + anticipos superan el impuesto, surge saldo a favor.',
-    ],
-    quiz: [{ q: 'Si tus retenciones superan el impuesto neto, ¿qué se genera?', options: ['Sanción mínima', 'Saldo a favor', 'Mayor anticipo obligatorio'], answer: 1, ref: 'Art. 807 ET' }],
-  },
-  {
-    id: 'm8', code: 'M8', route: 'B', title: 'El límite global del 40% y UVT', minutes: 8,
-    summary: 'Comprende el techo de beneficios imputables en la cédula general.',
-    bullets: [
-      'Ley 2277: 40% de ingresos netos sin exceder 1.340 UVT al año.',
-      'Ley de Rescate Fiscal (a sanción): reduciría el tope anual a 1.180 UVT [VERIFICAR CON DIAN / TEXTO OFICIAL].',
-      'Saber si estás dentro o fuera del 40% define qué herramienta legal te genera ahorro real.',
-    ],
-    quiz: [{ q: '¿Cuál es el tope en UVT vigente bajo Ley 2277 para el 40%?', options: ['1.180 UVT', '1.340 UVT', '790 UVT'], answer: 1, ref: 'Art. 336 ET' }],
-  },
-  {
-    id: 'm9', code: 'M9', route: 'B', title: 'Dependientes: dentro y fuera del 40%', minutes: 9,
-    summary: 'Cómo combinar hasta 5 dependientes cumpliendo Decreto 2231/2025.',
-    bullets: [
-      '1.º dependiente (Art. 387 ET): 10% del ingreso, máx. 32 UVT/mes (384 UVT/año), DENTRO del 40%.',
-      'Hasta 4 dependientes distintos (Art. 336 num. 3 ET): 72 UVT vigente / 40 UVT reforma [VERIFICAR CON DIAN / TEXTO OFICIAL], FUERA del 40%.',
-      'Dto. 2231 del 22 dic 2025: el alivio adicional fuera del 40% aplica SOLO a rentas laborales (excluye honorarios con costos).',
-    ],
-    quiz: [{ q: 'Según Decreto 2231/2025, ¿quién puede aplicar los dependientes adicionales fuera del 40%?', options: ['Solo rentas laborales', 'Todos los no residentes', 'Solo dividendos'], answer: 0, ref: 'Dto. 2231/2025' }],
-  },
-  {
-    id: 'm10', code: 'M10', route: 'B', title: 'Vivienda, ICETEX, salud y GMF', minutes: 8,
-    summary: 'Deducciones tradicionales que caben dentro del 40%.',
-    bullets: [
-      'Intereses de vivienda o leasing habitacional: hasta 1.200 UVT/año (Art. 119 ET).',
-      'Intereses ICETEX: hasta 100 UVT/año. Salud adicional/prepagada: hasta 192 UVT/año (16 UVT/mes).',
-      'GMF (4×1000): 50% deducible dentro del límite global (Art. 115 ET).',
-    ],
-    quiz: [{ q: '¿Cuál es el tope anual de deducción por intereses ICETEX?', options: ['100 UVT', '192 UVT', '1.200 UVT'], answer: 0, ref: 'Art. 119 ET' }],
-  },
-  {
-    id: 'm11', code: 'M11', route: 'B', title: 'AFC, FVP y AVC (optimización legal)', minutes: 8,
-    summary: 'Ahorro tributario de mediano y largo plazo hasta 3.800 UVT.',
-    bullets: [
-      'Arts. 126-1 y 126-4 ET: hasta 30% del ingreso bruto sin exceder 3.800 UVT/año (dentro del 40%).',
-      'Requiere permanencia de 10 años, compra de vivienda o requisitos de pensión.',
-      'Retirar sin cumplir requisitos activa retención contingente del 7%.',
-    ],
-    quiz: [{ q: '¿Cuál es el tope porcentual sobre el ingreso para AFC/FVP?', options: ['25%', '30%', '40%'], answer: 1, ref: 'Arts. 126-1 y 126-4 ET' }],
-  },
-  {
-    id: 'm12', code: 'M12', route: 'B', title: 'Exenta laboral del 25% y cesantías', minutes: 7,
-    summary: 'Cálculo exacto para evitar sobreestimar la renta exenta.',
-    bullets: [
-      'Art. 206 num. 10 ET: se calcula restando primero el 100% de las cesantías (no solo la parte exenta).',
-      'Tope vigente: 790 UVT/año. Proyecto Ley de Rescate Fiscal: bajaría a 630 UVT [VERIFICAR CON DIAN / TEXTO OFICIAL].',
-      'Aplica automáticamente sobre pagos laborales y ciertos honorarios sin costos.',
-    ],
-    quiz: [{ q: 'Para calcular la exenta laboral del 25%, ¿qué debe restarse de las cesantías?', options: ['El 100% de las cesantías', 'Solo el 25%', 'No se restan'], answer: 0, ref: 'Art. 206 num. 10 ET' }],
-  },
-  {
-    id: 'm13', code: 'M13', route: 'B', title: '1% Factura electrónica y donaciones', minutes: 8,
-    summary: 'Beneficios que operan FUERA del límite del 40%.',
-    bullets: [
-      'Art. 336 num. 5 ET: 1% de compras con factura electrónica pagadas por medio electrónico, hasta 240 UVT, FUERA del 40%.',
-      'No puede solicitarse simultáneamente como costo, deducción ni IVA descontable.',
-      'Descuentos tributarios por donaciones RTE (25%, Art. 257 ET) e I+D+i (30%, Art. 256 ET): tope conjunto 25% del impuesto (Art. 258 ET).',
-    ],
-    quiz: [{ q: '¿Cuál es el límite máximo de la deducción del 1% en factura electrónica?', options: ['100 UVT', '240 UVT', '384 UVT'], answer: 1, ref: 'Art. 336 num. 5 ET' }],
-  },
-  {
-    id: 'm14', code: 'M14', route: 'C', title: 'Honorarios y tope indicativo 60%', minutes: 7,
-    summary: 'Cuándo conviene declarar con costos frente al 25% exento.',
-    bullets: [
-      'Art. 336-1 ET: la DIAN fija un tope indicativo de costos y gastos del 60% de los ingresos.',
-      'Si superas ese 60% debes marcar la Casilla 140 y conservar soportes contables plenos.',
-      'Recuerda que pedir costos en honorarios excluye la exenta del 25% y el extra de dependientes (Dto. 2231/2025).',
-    ],
-    quiz: [{ q: '¿Qué casilla debes marcar si tus costos en honorarios superan el 60% indicativo?', options: ['Casilla 140', 'Casilla 28', 'Ninguna'], answer: 0, ref: 'Art. 336-1 ET' }],
-  },
-  {
-    id: 'm15', code: 'M15', route: 'C', title: 'Ganancias ocasionales clave', minutes: 8,
-    summary: 'Venta de casa habitación, herencias y loterías.',
-    bullets: [
-      'Tarifa general de ganancias ocasionales: 15% (Art. 314 ET); loterías y rifas: 20% (Art. 317 ET).',
-      'Venta de casa habitación (≥2 años): exenta hasta 5.000 UVT si el dinero va a AFC o pago de crédito (Art. 311-1 ET).',
-      'Herencias: vivienda urbana exenta hasta 13.000 UVT, rural 6.500 UVT y asignaciones 3.250 UVT (Art. 307 ET).',
-    ],
-    quiz: [{ q: '¿Qué tarifa general aplica a las ganancias ocasionales?', options: ['10%', '15%', '20%'], answer: 1, ref: 'Art. 314 ET' }],
-  },
-  {
-    id: 'm16', code: 'M16', route: 'C', title: 'Ley de Rescate Fiscal AG 2027', minutes: 9,
-    summary: 'Mapa de riesgos y ajustes preventivos pendientes de sanción.',
-    bullets: [
-      'Cambios en trámite (21 dic 2026) [VERIFICAR CON DIAN / TEXTO OFICIAL]: umbral 0%→9% en 720 UVT y tope global 1.180 UVT.',
-      'Reducción proyectada en exenta laboral (790→630 UVT) y dependientes extra (72→40 UVT).',
-      'Derogatoria del impuesto al patrimonio desde 2027 y ajuste progresivo de aportes salud/PILA contratistas desde abril 2027.',
-    ],
-    quiz: [{ q: '¿Qué estado normativo tiene la Ley de Rescate Fiscal aprobada en diciembre de 2026?', options: ['Requiere verificación con texto sancionado', 'Vigencia cerrada desde 2024', 'Derogada totalmente'], answer: 0, ref: 'Congreso 21/12/2026' }],
-  },
-];
-
-const STATUS_META: Record<ModuleStatus, { label: string; cls: string }> = {
-  not_started: { label: 'No iniciado', cls: 'bg-slate-100 text-slate-600' },
-  in_progress: { label: 'En curso', cls: 'bg-amber-50 text-amber-700 border border-amber-200' },
-  completed: { label: 'Completado (≥80%)', cls: 'bg-violet-50 text-violet-700 border border-violet-200' },
-  mastered: { label: 'Dominado (≥90%)', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
-};
+const STORAGE_KEY = 'tc_academy_grid_v4';
 
 function shuffleIndices(len: number): number[] {
   const arr = Array.from({ length: len }, (_, i) => i);
@@ -202,128 +16,200 @@ function shuffleIndices(len: number): number[] {
   return arr;
 }
 
-function loadState(): AcademyState {
+function loadDone(): string[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as AcademyState;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    }
   } catch { /* ignore */ }
-  return { version: 3, modules: {} };
+  return [];
 }
 
 export function TrainingCenterPage() {
-  const [state, setState] = useState<AcademyState>(loadState);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [doneIds, setDoneIds] = useState<string[]>(loadDone);
+  const [selectedCat, setSelectedCat] = useState<string>('all');
+  const [query, setQuery] = useState<string>('');
+  const [activeTopic, setActiveTopic] = useState<TrainingTopic | null>(null);
   const [optionOrder, setOptionOrder] = useState<number[]>([]);
-  const [selectedOrigIdx, setSelectedOrigIdx] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState<{ ok: boolean; score: number; ref: string } | null>(null);
+  const [selectedOrig, setSelectedOrig] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<'ok' | 'retry' | null>(null);
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
-  }, [state]);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doneIds)); } catch { /* ignore */ }
+  }, [doneIds]);
 
-  const isDone = (id: string) => ['completed', 'mastered'].includes(state.modules[id]?.status ?? '');
-  const isUnlocked = (mod: AcademyModule) => {
-    const idx = MODULES.findIndex((m) => m.id === mod.id);
-    return idx === 0 || isDone(MODULES[idx - 1].id);
-  };
+  const catMap = useMemo(() => {
+    const m: Record<string, (typeof TRAINING_CATEGORIES)[number]> = {};
+    for (const c of TRAINING_CATEGORIES) m[c.id] = c;
+    return m;
+  }, []);
 
-  const stats = useMemo(() => {
-    const done = MODULES.filter((m) => isDone(m.id)).length;
-    const mastered = MODULES.filter((m) => state.modules[m.id]?.status === 'mastered').length;
-    const ab = MODULES.filter((m) => m.route === 'A' || m.route === 'B');
-    const abDone = ab.filter((m) => isDone(m.id)).length;
-    return { done, mastered, total: MODULES.length, abDone, abTotal: ab.length, pct: Math.round((done / MODULES.length) * 100) };
-  }, [state]);
-
-  const allCompleted = stats.done === stats.total;
-  const abCompleted = stats.abDone === stats.abTotal;
-  const activeMod = activeId ? MODULES.find((m) => m.id === activeId) ?? null : null;
-
-  const openModule = (mod: AcademyModule) => {
-    if (!isUnlocked(mod)) return;
-    setActiveId(mod.id);
-    setOptionOrder(shuffleIndices(mod.quiz[0].options.length));
-    setSelectedOrigIdx(null);
-    setFeedback(null);
-    setState((prev) => {
-      const cur = prev.modules[mod.id];
-      if (cur && ['completed', 'mastered'].includes(cur.status)) return prev;
-      return { ...prev, modules: { ...prev.modules, [mod.id]: { status: 'in_progress', bestScore: cur?.bestScore ?? 0, attempts: cur?.attempts ?? 0, updatedAt: new Date().toISOString() } } };
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return TRAINING_TOPICS.filter((t) => {
+      if (selectedCat !== 'all' && t.cat !== selectedCat) return false;
+      if (!q) return true;
+      return (
+        t.title.toLowerCase().includes(q) ||
+        t.summary.toLowerCase().includes(q) ||
+        t.norm.toLowerCase().includes(q) ||
+        t.whatIs.toLowerCase().includes(q)
+      );
     });
-  };
+  }, [selectedCat, query]);
 
-  const restartAll = () => {
-    setState({ version: 3, modules: {} });
-    setActiveId(null);
-    setSelectedOrigIdx(null);
+  const total = TRAINING_TOPICS.length;
+  const doneCount = doneIds.length;
+  const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+  const allDone = doneCount >= total;
+
+  const openTopic = (topic: TrainingTopic) => {
+    setActiveTopic(topic);
+    setOptionOrder(shuffleIndices(topic.quiz.options.length));
+    setSelectedOrig(null);
     setFeedback(null);
   };
 
-  const submitQuiz = (mod: AcademyModule) => {
-    if (selectedOrigIdx === null) return;
-    const q = mod.quiz[0];
-    const ok = selectedOrigIdx === q.answer;
-    const score = ok ? 100 : 40;
-    setFeedback({ ok, score, ref: q.ref });
-    if (!ok) {
-      setOptionOrder(shuffleIndices(q.options.length));
-      setSelectedOrigIdx(null);
+  const markComplete = (id: string) => {
+    setDoneIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
+
+  const checkAnswer = () => {
+    if (!activeTopic || selectedOrig === null) return;
+    if (selectedOrig === activeTopic.quiz.answer) {
+      setFeedback('ok');
+      markComplete(activeTopic.id);
+    } else {
+      setFeedback('retry');
+      setOptionOrder(shuffleIndices(activeTopic.quiz.options.length));
+      setSelectedOrig(null);
     }
-    setState((prev) => {
-      const cur = prev.modules[mod.id];
-      const bestScore = Math.max(cur?.bestScore ?? 0, score);
-      const status: ModuleStatus = bestScore >= 90 ? 'mastered' : bestScore >= 80 ? 'completed' : 'in_progress';
-      return {
-        ...prev,
-        modules: { ...prev.modules, [mod.id]: { status, bestScore, attempts: (cur?.attempts ?? 0) + 1, updatedAt: new Date().toISOString() } },
-      };
-    });
   };
 
-  if (activeMod) {
-    const q = activeMod.quiz[0];
+  const resetAll = () => {
+    setDoneIds([]);
+    setActiveTopic(null);
+    setFeedback(null);
+    setSelectedOrig(null);
+  };
+
+  if (activeTopic) {
+    const cat = catMap[activeTopic.cat];
+    const isCompleted = doneIds.includes(activeTopic.id);
     return (
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-5">
-        <button onClick={() => setActiveId(null)} className="inline-flex items-center gap-2 text-sm font-semibold text-[#5B21B6] hover:text-[#2E1065]">
-          <ArrowLeft className="w-4 h-4" /> Volver a TributCalend Academy
+      <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-5">
+        <button
+          onClick={() => setActiveTopic(null)}
+          className="inline-flex items-center gap-2 text-sm font-bold text-[#5B21B6] hover:text-[#2E1065] transition"
+        >
+          <ArrowLeft className="w-4 h-4" /> Volver a la cuadrícula de temas
         </button>
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-violet-100 text-[#4C1D95]">Ruta {activeMod.route} · {activeMod.code}</span>
-            <span className="inline-flex items-center gap-1 text-xs text-slate-500"><Clock className="w-3.5 h-3.5" /> {activeMod.minutes} min</span>
-          </div>
-          <div>
-            <h1 className="text-2xl font-extrabold text-[#2E1065]">{activeMod.title}</h1>
-            <p className="text-slate-600 mt-1">{activeMod.summary}</p>
-          </div>
-          <ul className="space-y-2.5 bg-slate-50 border border-slate-200 rounded-xl p-4">
-            {activeMod.bullets.map((b, i) => (
-              <li key={i} className="flex items-start gap-2.5 text-sm text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-[#7C3AED] mt-0.5 shrink-0" /><span>{b}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="border-t border-slate-200 pt-5 space-y-3">
-            <h2 className="text-base font-bold text-[#0F172A] flex items-center gap-2"><Sparkles className="w-4 h-4 text-[#D4AF37]" /> Validación rápida ({q.ref})</h2>
-            <p className="text-sm font-medium text-slate-800">{q.q}</p>
-            <div className="grid gap-2">
-              {optionOrder.map((origIdx) => (
-                <button
-                  key={origIdx}
-                  onClick={() => setSelectedOrigIdx(origIdx)}
-                  className={`text-left px-4 py-3 rounded-xl border text-sm font-medium transition ${
-                    selectedOrigIdx === origIdx
-                      ? 'border-[#7C3AED] bg-violet-50 text-[#2E1065]'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {q.options[origIdx]}
-                </button>
-              ))}
+
+        <div className="rounded-3xl overflow-hidden border border-slate-200 bg-white shadow-lg">
+          <div className={`bg-gradient-to-r ${cat?.color ?? 'from-[#2E1065] to-[#7C3AED]'} p-6 sm:p-8 text-white relative overflow-hidden`}>
+            <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+            <div className="relative space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm">
+                  {cat?.title}
+                </span>
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#D4AF37]/25 text-[#FEF3C7] border border-[#FDE68A]/40">
+                  {activeTopic.norm}
+                </span>
+                {isCompleted && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-400/25 text-emerald-100 border border-emerald-200/40">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Completado
+                  </span>
+                )}
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">{activeTopic.title}</h1>
+              <p className="text-sm text-white/90 max-w-3xl">{activeTopic.summary}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button onClick={() => submitQuiz(activeMod)} disabled={selectedOrigIdx === null} className="px-5 py-2.5 rounded-xl bg-[#4C1D95] text-white text-sm font-semibold hover:bg-[#2E1065] disabled:opacity-40">Calificar módulo</button>
-              {feedback && <span className={`text-sm font-semibold ${feedback.ok ? 'text-emerald-700' : 'text-rose-600'}`}>{feedback.ok ? `¡Excelente! Puntaje ${feedback.score}% — Dominado (${feedback.ref}).` : `Puntaje ${feedback.score}%. Las opciones cambiaron de lugar, inténtalo de nuevo.`}</span>}
+          </div>
+
+          <div className="p-6 sm:p-8 space-y-6">
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-5 space-y-2">
+                <h2 className="text-sm font-extrabold text-[#2E1065] flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[#7C3AED]" /> ¿Qué es y cómo funciona?
+                </h2>
+                <p className="text-sm text-slate-700 leading-relaxed">{activeTopic.whatIs}</p>
+              </div>
+              <div className="rounded-2xl border border-violet-200 bg-violet-50/60 p-5 space-y-2">
+                <h2 className="text-sm font-extrabold text-[#2E1065] flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-[#5B21B6]" /> ¿Dónde va en tu Declaración de Renta?
+                </h2>
+                <p className="text-sm text-slate-700 leading-relaxed">{activeTopic.whereGoes}</p>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2.5">
+                <h2 className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-[#5B21B6]" /> Soportes que debes conservar
+                </h2>
+                <ul className="space-y-1.5">
+                  {activeTopic.supports.map((s, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50/60 p-5 space-y-2">
+                <h2 className="text-sm font-extrabold text-amber-900 flex items-center gap-2">
+                  <Lightbulb className="w-4 h-4 text-amber-600" /> Tip estratégico de firma
+                </h2>
+                <p className="text-sm text-amber-950 leading-relaxed">{activeTopic.tip}</p>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-200 pt-6 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-extrabold text-[#2E1065] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#D4AF37]" /> Comprueba lo aprendido
+                </h2>
+                <button
+                  onClick={() => markComplete(activeTopic.id)}
+                  className="text-xs font-semibold text-[#5B21B6] hover:underline"
+                >
+                  Marcar tema como revisado
+                </button>
+              </div>
+              <p className="text-sm font-semibold text-slate-800">{activeTopic.quiz.q}</p>
+              <div className="grid gap-2">
+                {optionOrder.map((origIdx) => (
+                  <button
+                    key={origIdx}
+                    onClick={() => setSelectedOrig(origIdx)}
+                    className={`text-left px-4 py-3 rounded-xl border text-sm font-medium transition ${
+                      selectedOrig === origIdx
+                        ? 'border-[#7C3AED] bg-violet-50 text-[#2E1065] shadow-sm'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {activeTopic.quiz.options[origIdx]}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  onClick={checkAnswer}
+                  disabled={selectedOrig === null}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2E1065] to-[#7C3AED] text-white text-sm font-bold hover:opacity-95 disabled:opacity-40 transition shadow-sm"
+                >
+                  Verificar respuesta
+                </button>
+                {feedback === 'ok' && (
+                  <span className="text-sm font-bold text-emerald-700">¡Excelente! Tema dominado y guardado.</span>
+                )}
+                {feedback === 'retry' && (
+                  <span className="text-sm font-semibold text-rose-600">Las opciones cambiaron de lugar. Repasa e inténtalo de nuevo.</span>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -332,90 +218,162 @@ export function TrainingCenterPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      <div className="rounded-2xl bg-gradient-to-br from-[#2E1065] via-[#4C1D95] to-[#7C3AED] text-white p-6 shadow-md">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-white/15 text-[#FDE68A]"><GraduationCap className="w-3.5 h-3.5" /> TributCalend Academy</span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold">Centro de Entrenamiento Tributario</h1>
-            <p className="text-sm text-violet-100">Domina tu declaración de renta de personas naturales paso a paso: desde lo básico hasta la planeación fiscal bajo la Ley de Rescate Fiscal.</p>
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-5 space-y-6">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E0B4B] via-[#4C1D95] to-[#7C3AED] text-white p-6 sm:p-8 shadow-xl">
+        <div className="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-[#D4AF37]/20 blur-3xl pointer-events-none" />
+        <div className="absolute left-1/3 -bottom-24 w-80 h-80 rounded-full bg-fuchsia-400/15 blur-3xl pointer-events-none" />
+        <div className="relative space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-2 max-w-3xl">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-[#FDE68A] border border-[#FDE68A]/30">
+                <GraduationCap className="w-3.5 h-3.5" /> TributCalend Academy · Guía Integral PN
+              </span>
+              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">Centro de Entrenamiento Tributario</h1>
+              <p className="text-sm text-violet-100">
+                Selecciona libremente cualquier tema en la cuadrícula: desde exógena y residencia fiscal hasta bienes, ingresos, deducciones, bancos, fondos y rentas líquidas especiales.
+              </p>
+            </div>
+            <button
+              onClick={resetAll}
+              className="inline-flex items-center gap-2 text-xs font-bold px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Volver a iniciar
+            </button>
           </div>
-          <button onClick={restartAll} className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20"><RotateCcw className="w-3.5 h-3.5" /> Volver a iniciar</button>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5">
+              <div className="text-xs text-violet-200">Progreso total</div>
+              <div className="text-2xl font-extrabold">{pct}%</div>
+            </div>
+            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5">
+              <div className="text-xs text-violet-200">Temas completados</div>
+              <div className="text-2xl font-extrabold">{doneCount}/{total}</div>
+            </div>
+            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5">
+              <div className="text-xs text-violet-200">Categorías</div>
+              <div className="text-2xl font-extrabold">{TRAINING_CATEGORIES.length}</div>
+            </div>
+            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5">
+              <div className="text-xs text-violet-200">Acceso</div>
+              <div className="text-2xl font-extrabold text-[#FDE68A]">Libre</div>
+            </div>
+          </div>
+
+          <div className="h-3 w-full rounded-full bg-white/20 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] via-[#FDE68A] to-emerald-300 transition-all duration-700"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
         </div>
-        <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-xl bg-white/10 p-3"><div className="text-xs text-violet-200">Progreso global</div><div className="text-xl font-bold">{stats.pct}%</div></div>
-          <div className="rounded-xl bg-white/10 p-3"><div className="text-xs text-violet-200">Módulos aprobados</div><div className="text-xl font-bold">{stats.done}/{stats.total}</div></div>
-          <div className="rounded-xl bg-white/10 p-3"><div className="text-xs text-violet-200">Dominados (≥90%)</div><div className="text-xl font-bold">{stats.mastered}</div></div>
-          <div className="rounded-xl bg-white/10 p-3"><div className="text-xs text-violet-200">Rutas A + B</div><div className="text-xl font-bold">{stats.abDone}/{stats.abTotal}</div></div>
-        </div>
-        <div className="mt-4 h-2.5 w-full rounded-full bg-white/20 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] to-[#FDE68A] transition-all duration-500" style={{ width: `${stats.pct}%` }} /></div>
       </div>
 
-      {(abCompleted || allCompleted) && (
-        <div className="rounded-2xl border-2 border-[#D4AF37] bg-amber-50/80 p-5 flex flex-wrap items-center justify-between gap-4">
+      {allDone && (
+        <div className="rounded-2xl border-2 border-[#D4AF37] bg-gradient-to-r from-amber-50 to-yellow-50 p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
           <div className="flex items-center gap-3">
             <PartyPopper className="w-10 h-10 text-[#B45309] shrink-0" />
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#92400E]">
-                {allCompleted ? '¡Entrenamiento Completado al 100%!' : '¡Felicitaciones! Rutas A y B Completadas'}
-              </div>
-              <div className="text-lg font-extrabold text-[#2E1065]">
-                {allCompleted ? 'Dominaste las 3 rutas de TributCalend Academy' : 'Ya tienes una base sólida en Declaración de Renta PN'}
-              </div>
-              <div className="text-xs text-slate-600">
-                {allCompleted
-                  ? 'Puedes volver a iniciar el recorrido completo cuando quieras para repasar.'
-                  : 'Continúa con la Ruta C (especialización y reforma) o vuelve a iniciar cuando quieras.'}
-              </div>
+              <div className="text-xs font-bold uppercase tracking-wider text-[#92400E]">¡Felicitaciones!</div>
+              <div className="text-lg font-extrabold text-[#2E1065]">Completaste las {total} secciones de Declaración de Renta PN</div>
+              <div className="text-xs text-slate-600">Puedes repasar cualquier ficha o volver a iniciar tu recorrido cuando quieras.</div>
             </div>
           </div>
-          <button
-            onClick={restartAll}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4C1D95] text-white text-xs font-bold hover:bg-[#2E1065]"
-          >
+          <button onClick={resetAll} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4C1D95] text-white text-xs font-bold hover:bg-[#2E1065]">
             <RotateCcw className="w-4 h-4" /> Volver a iniciar
           </button>
         </div>
       )}
 
-      <div className="space-y-6">
-        {ROUTES.map((route) => (
-          <section key={route.id} className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-extrabold text-[#2E1065] flex items-center gap-2"><BookOpen className="w-5 h-5 text-[#7C3AED]" /> {route.label}</h2>
-                <p className="text-xs text-slate-500">{route.subtitle}</p>
-              </div>
-              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-violet-50 text-[#5B21B6] border border-violet-200">{route.badge}</span>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {MODULES.filter((m) => m.route === route.id).map((mod) => {
-                const unlocked = isUnlocked(mod);
-                const meta = STATUS_META[state.modules[mod.id]?.status ?? 'not_started'];
-                return (
-                  <button key={mod.id} onClick={() => openModule(mod)} disabled={!unlocked} className={`text-left rounded-2xl border p-4 transition flex flex-col justify-between gap-3 ${unlocked ? 'bg-white border-slate-200 hover:border-[#8B5CF6] hover:shadow-sm' : 'bg-slate-50 border-slate-200 opacity-65 cursor-not-allowed'}`}>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-[#4C1D95]">{mod.code}</span>
-                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${meta.cls}`}>{meta.label}</span>
-                      </div>
-                      <div className="text-sm font-bold text-[#0F172A]">{mod.title}</div>
-                      <p className="text-xs text-slate-600 line-clamp-2">{mod.summary}</p>
-                    </div>
-                    <div className="flex items-center justify-between text-xs font-semibold pt-1">
-                      <span className="text-slate-500 inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {mod.minutes} min</span>
-                      {unlocked ? <span className="text-[#5B21B6] inline-flex items-center gap-1"><PlayCircle className="w-4 h-4" /> Abrir <ChevronRight className="w-3.5 h-3.5" /></span> : <span className="text-slate-400 inline-flex items-center gap-1"><Lock className="w-3.5 h-3.5" /> Completa anterior</span>}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        ))}
+      <div className="flex flex-col md:flex-row md:items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar tema (ej. cripto, Mesfix, prepagada, ICETEX, exógena, Bancolombia, activos omitidos...)"
+            className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+          />
+        </div>
       </div>
 
-      <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
-        <span className="inline-flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-[#5B21B6] shrink-0" /> Herramienta educativa. No reemplaza la asesoría ni la firma de un Contador Público.</span>
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() => setSelectedCat('all')}
+          className={`px-3.5 py-2 rounded-full text-xs font-bold border transition ${
+            selectedCat === 'all' ? 'bg-[#2E1065] text-white border-[#2E1065] shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-[#7C3AED]'
+          }`}
+        >
+          Todos ({total})
+        </button>
+        {TRAINING_CATEGORIES.map((c) => {
+          const count = TRAINING_TOPICS.filter((t) => t.cat === c.id).length;
+          return (
+            <button
+              key={c.id}
+              onClick={() => setSelectedCat(c.id)}
+              className={`px-3.5 py-2 rounded-full text-xs font-bold border transition ${
+                selectedCat === c.id ? 'bg-[#5B21B6] text-white border-[#5B21B6] shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-[#7C3AED]'
+              }`}
+            >
+              {c.title} ({count})
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {filtered.map((topic) => {
+          const cat = catMap[topic.cat];
+          const done = doneIds.includes(topic.id);
+          return (
+            <button
+              key={topic.id}
+              onClick={() => openTopic(topic)}
+              className="group text-left rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#8B5CF6] transition-all duration-200 flex flex-col justify-between"
+            >
+              <div>
+                <div className={`h-2 w-full bg-gradient-to-r ${cat?.color ?? 'from-[#4C1D95] to-[#7C3AED]'}`} />
+                <div className="p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-violet-50 text-[#4C1D95] border border-violet-200">
+                      {topic.badge}
+                    </span>
+                    {done && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Listo
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="text-sm font-extrabold text-[#0F172A] group-hover:text-[#4C1D95] transition line-clamp-2">
+                    {topic.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">{topic.summary}</p>
+                </div>
+              </div>
+              <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between text-[11px] font-semibold">
+                <span className="text-slate-500 truncate max-w-[65%]">{topic.norm}</span>
+                <span className="text-[#5B21B6] inline-flex items-center gap-0.5 group-hover:translate-x-0.5 transition">
+                  Explorar <ChevronRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {filtered.length === 0 && (
+        <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 text-sm text-slate-500">
+          No se encontraron temas para "{query}". Prueba con otra palabra clave.
+        </div>
+      )}
+
+      <div className="rounded-2xl bg-slate-50 border border-slate-200 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+        <span className="inline-flex items-center gap-1.5">
+          <ShieldCheck className="w-4 h-4 text-[#5B21B6] shrink-0" />
+          Herramienta educativa. No reemplaza la asesoría ni la firma de un Contador Público.
+        </span>
         <span className="text-slate-500">Elaborado con base en la base de conocimiento de Contadia.</span>
       </div>
     </div>
