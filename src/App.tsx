@@ -197,6 +197,8 @@ function MainApp() {
         'declaraciones',
         'documentos',
         'asistente-ia',
+      'planeador',
+      'entrenamiento',
         'suscripcion',
         'contacto',
         'configuracion',
@@ -1927,6 +1929,8 @@ function MainApp() {
       'inteligencia',
       'debo-declarar',
       'asistente-ia',
+      'planeador',
+      'entrenamiento',
     ],
     []
   );
@@ -2652,7 +2656,7 @@ function MainApp() {
               />
             )}
 
-            <WelcomeTourModal onOpenTraining={() => setActiveSection('entrenamiento')} />
+            <WelcomeTourModal onOpenTraining={() => navigateSafely('entrenamiento')} />
           {safeSection === 'planeador' && <TaxPlannerPage isAdmin={isAdmin} />}
           {safeSection === 'entrenamiento' && <TrainingCenterPage />}
           {safeSection === 'conocimiento' && (
@@ -2927,7 +2931,7 @@ function MainApp() {
             </div>
 
             <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
-              En el Plan Gratuito cuentas con tu <strong>Tablero Principal</strong>, <strong>Noticias Tributarias</strong>, <strong>Centro de Conocimiento</strong> y <strong>Soporte</strong>. Para ingresar a Calendario DIAN, Checklist PDF, Mis Declaraciones, las 5 Herramientas Inteligentes y <strong>DIDU IA</strong>, activa tu Prueba Gratuita de 7 Días o suscríbete desde $5.000 COP/mes.
+              En el Plan Gratuito cuentas con tu <strong>Tablero Principal</strong>, <strong>Noticias Tributarias</strong>, <strong>Centro de Conocimiento</strong> y <strong>Soporte</strong>. Para ingresar a Calendario DIAN, Checklist PDF, Mis Declaraciones, las 5 Herramientas Inteligentes, el <strong>Planeador Fiscal</strong>, el <strong>Centro de Entrenamiento</strong> y <strong>DIDU IA</strong>, activa tu Prueba Gratuita de 7 Días o suscríbete desde $5.000 COP/mes.
             </p>
 
             <div className="rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] p-4 space-y-1.5 text-xs text-[#2E1065]">
