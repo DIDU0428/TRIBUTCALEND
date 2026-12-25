@@ -1,3 +1,4 @@
+import { initPushAndDeepLinks } from './utils/pushDeepLink';
 import { ensureTributCalendNotifChannel, sendTestTributCalendNotification } from './utils/notifSound';
 import { initStartupChime } from './utils/startupChime';
 import { createRoot } from 'react-dom/client';
@@ -130,3 +131,5 @@ setTimeout(() => {
 }, 1200);
 void ensureTributCalendNotifChannel();
 (window as unknown as { tcTestNotif?: () => Promise<void> }).tcTestNotif = sendTestTributCalendNotification;
+
+void initPushAndDeepLinks();
