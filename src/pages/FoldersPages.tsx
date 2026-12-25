@@ -1,3 +1,4 @@
+import { SmartChecklistWizard } from '../components/SmartChecklistWizard';
 import { useMemo, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import {
   AlertCircle,
@@ -99,7 +100,7 @@ function getDisplayYears(
   return Array.from(
     new Set([
       ...BASELINE_ARCHIVE_YEARS,
-      ...globalTaxYears.map((g) => g.year),
+      ...globalTaxYears.map((g) => g.year).filter((y) => y < new Date().getFullYear()),
       ...userAssignedFolders.map((u) => u.year),
       ...Object.keys(folders).map((k) => Number(k)),
     ])

@@ -198,7 +198,6 @@ function MainApp() {
         'documentos',
         'asistente-ia',
       'planeador',
-      'entrenamiento',
         'suscripcion',
         'contacto',
         'configuracion',
@@ -1930,7 +1929,6 @@ function MainApp() {
       'debo-declarar',
       'asistente-ia',
       'planeador',
-      'entrenamiento',
     ],
     []
   );
@@ -2656,11 +2654,12 @@ function MainApp() {
               />
             )}
 
-            <WelcomeTourModal onOpenTraining={() => navigateSafely('entrenamiento')} />
+            <WelcomeTourModal onOpenTraining={() => navigateSafely('conocimiento')} />
           {safeSection === 'planeador' && <TaxPlannerPage isAdmin={isAdmin} />}
-          {safeSection === 'entrenamiento' && <TrainingCenterPage />}
           {safeSection === 'conocimiento' && (
-              <KnowledgeCenterPage
+              <div className="space-y-8">
+<TrainingCenterPage />
+<KnowledgeCenterPage
                 aiKnowledge={aiKnowledge}
                 selectedTaxYear={selectedTaxYear}
                 globalTaxYears={globalTaxYears}
@@ -2671,6 +2670,7 @@ function MainApp() {
                   navigateSafely('asistente-ia');
                 }}
               />
+</div>
             )}
 
             {safeSection === 'ayuda' && (

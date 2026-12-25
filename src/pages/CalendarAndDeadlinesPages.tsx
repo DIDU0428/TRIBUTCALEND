@@ -1,3 +1,4 @@
+import { LastThreeDeadlinesCard } from '../components/LastThreeDeadlinesCard';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -867,6 +868,7 @@ export function DeadlinesPage({
   if (!isPremium) {
     return (
       <div className="space-y-6">
+      <div className="mb-5"><LastThreeDeadlinesCard /></div>
         <div className="tc-glass-card rounded-3xl p-6 sm:p-10 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-6">
             <div>

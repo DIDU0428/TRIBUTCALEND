@@ -67,7 +67,6 @@ const BASE_NAV_ITEMS: NavItem[] = [
   { id: 'noticias', label: 'Noticias', icon: Newspaper },
   { id: 'conocimiento', label: 'Conocimiento', icon: BookOpen },
       { id: 'planeador', label: 'Planeador Fiscal', icon: Sparkles },
-      { id: 'entrenamiento', label: 'Entrenamiento', icon: GraduationCap },
   { id: 'suscripcion', label: 'Planes', icon: CreditCard },
   { id: 'ayuda', label: 'Ayuda', icon: LifeBuoy },
   { id: 'quienes-somos', label: 'Nosotros', icon: Award },
