@@ -2091,6 +2091,7 @@ export function DocumentsPage({
 
   return (
     <div className="space-y-6 bg-white">
+      <SmartChecklistWizard />
       {/* Encabezado Principal: Checklist Personalizado con Guía Paso a Paso y Exportación PDF */}
       <div className="tc-glass-card rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="max-w-2xl">
