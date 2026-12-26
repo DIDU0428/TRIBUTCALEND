@@ -248,6 +248,25 @@ export function DashboardPage({
 
   return (
     <div className="space-y-6">
+      <div className="tc-dashboard-star-banner tc-star-glow">
+        <div className="rounded-[22px] bg-gradient-to-r from-[#1E0B4B] via-[#4C1D95] to-[#7C3AED] text-white p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 max-w-2xl">
+            <span className="inline-block rounded-full bg-[#D4AF37] text-[#1E0B4B] text-[10px] font-black uppercase px-2.5 py-0.5">
+              Producto Estrella · Nuevo
+            </span>
+            <h3 className="text-base sm:text-lg font-black">
+              Diagnóstico Inteligente de Exógena DIAN (AG 2025 disponible)
+            </h3>
+            <p className="text-xs text-violet-100">
+              Sube tus 3 carpetas por año (<strong>RUT</strong>, <strong>Mis Declaraciones</strong> y <strong>Exógena</strong>), valida topes exactos y detecta si tienes <strong>saldo a favor</strong> para recuperar.
+            </p>
+          </div>
+          <div className="rounded-xl bg-white/10 border border-white/25 px-4 py-2 text-right shrink-0">
+            <div className="text-[10px] font-bold text-[#FDE68A]">Premium: $5.000 / año</div>
+            <div className="text-xs font-black">Gratis: $10.000 / año</div>
+          </div>
+        </div>
+      </div>
       <HeroSection
         fiscalProfile={fiscalProfile}
         subscription={subscription}

@@ -1557,7 +1557,7 @@ export function AuthPage({
                   </div>
                   <h3 className="text-base font-bold text-[#0F172A]">
                     <span className="tc-tornazol-text font-black tracking-wider">TRIBUTCALEND</span>
-        <div className="tc-exogena-promo mt-4 rounded-2xl border border-[#D4AF37]/60 bg-gradient-to-r from-[#1E0B4B] via-[#4C1D95] to-[#6D28D9] text-white p-4 shadow-md text-left">
+        <div className="tc-exogena-promo tc-star-glow mt-5 text-white p-4 text-left">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="inline-block rounded-full bg-[#D4AF37] text-[#1E0B4B] text-[10px] font-black uppercase px-2.5 py-0.5 mb-1">
