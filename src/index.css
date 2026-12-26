@@ -57,3 +57,32 @@ main {
   animation: tcTornazolSweep 6.5s ease-in-out infinite;
   filter: drop-shadow(0 4px 18px rgba(109, 40, 217, 0.25));
 }
+/* === DIDU IA Next-Level Orbital Glow (Etapa 6) === */
+@keyframes tc-didu-orbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes tc-didu-breathe {
+  0%, 100% { box-shadow: 0 0 18px rgba(124, 58, 237, 0.32), 0 0 36px rgba(212, 175, 55, 0.14); }
+  50% { box-shadow: 0 0 28px rgba(139, 92, 246, 0.52), 0 0 48px rgba(212, 175, 55, 0.28); }
+}
+.tc-didu-next-wrap {
+  position: relative;
+  border-radius: 9999px;
+  animation: tc-didu-breathe 3.8s ease-in-out infinite;
+}
+.tc-didu-next-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, rgba(139,92,246,0.9), rgba(212,175,55,0.85), rgba(56,189,248,0.65), rgba(139,92,246,0.9));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  animation: tc-didu-orbit 6.5s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+.tc-didu-next-wrap[data-mood="thinking"]::before { animation-duration: 2.2s; }
+.tc-didu-next-wrap[data-mood="speaking"]::before { animation-duration: 3.0s; }
+.tc-didu-next-wrap[data-mood="listening"]::before { animation-duration: 4.0s; }

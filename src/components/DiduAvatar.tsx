@@ -55,6 +55,7 @@ export function DiduAvatar({
           : '';
 
   return (
+    <div data-mood={mood} className={'tc-didu-next-wrap inline-flex items-center justify-center rounded-full ' + className}>
     <div
       className={`relative inline-flex shrink-0 items-center justify-center select-none ${motionClass} ${className}`}
       style={{ width: px, height: px }}
@@ -140,6 +141,7 @@ export function DiduAvatar({
           ···
         </span>
       )}
+    </div>
     </div>
   );
 }

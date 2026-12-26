@@ -347,6 +347,18 @@ export function TrainingCenterPage() {
           className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
         />
       </div>
+          <div className="tc-quick-chips flex flex-wrap items-center gap-1.5 mt-2.5">
+            {['topes', 'dependientes', 'factura', 'prepagada', 'ICETEX', 'cripto', 'exógena', 'Bancolombia', 'activos omitidos', 'PILA'].map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setQuery(tag)}
+                className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-violet-50 text-[#5B21B6] border border-violet-200 hover:bg-[#4C1D95] hover:text-white transition cursor-pointer"
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
 
       <div className="flex flex-wrap gap-2">
         <button
