@@ -71,6 +71,34 @@ export function ExogenaDiagnosticCard({
   const [comprasTotales, setComprasTotales] = useState<number>(0);
   const [consignaciones, setConsignaciones] = useState<number>(0);
   const [saldoFavorAnterior, setSaldoFavorAnterior] = useState<number>(0);
+  const [showDianModal, setShowDianModal] = useState<boolean>(false);
+
+  const loadScenario = (kind: 'obligado' | 'no_obligado' | 'saldo_favor') => {
+    setTaxYear(2025);
+    setUnlockedYears((p) => ({ ...p, 2025: true }));
+    if (kind === 'obligado') {
+      setPatrimonio(180000000);
+      setIngresos(84000000);
+      setConsumosTc(22000000);
+      setComprasTotales(35000000);
+      setConsignaciones(92000000);
+      setSaldoFavorAnterior(0);
+    } else if (kind === 'no_obligado') {
+      setPatrimonio(60000000);
+      setIngresos(42000000);
+      setConsumosTc(8000000);
+      setComprasTotales(15000000);
+      setConsignaciones(40000000);
+      setSaldoFavorAnterior(0);
+    } else {
+      setPatrimonio(55000000);
+      setIngresos(48000000);
+      setConsumosTc(10000000);
+      setComprasTotales(14000000);
+      setConsignaciones(46000000);
+      setSaldoFavorAnterior(1850000);
+    }
+  };
 
   const meta = YEARS_META[taxYear];
   const curFolders: YearFolders = foldersByYear[taxYear] || {
@@ -246,14 +274,13 @@ export function ExogenaDiagnosticCard({
                 </button>
               ))}
             </div>
-            <a
-              href="https://muisca.dian.gov.co/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-[#4C1D95] px-3.5 py-2 text-xs font-bold transition"
+            <button
+              type="button"
+              onClick={() => setShowDianModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-[#4C1D95] px-3.5 py-2 text-xs font-bold transition cursor-pointer"
             >
-              <ExternalLink className="w-3.5 h-3.5" /> Abrir DIAN (Muisca) de forma segura
-            </a>
+              <ExternalLink className="w-3.5 h-3.5" /> Conectar DIAN (asistido en la app)
+            </button>
           </div>
 
           {/* Aviso cuando DIAN aun no ha publicado exogena (ej. AG 2026) */}
@@ -277,6 +304,54 @@ export function ExogenaDiagnosticCard({
               >
                 Ir a validar AG 2025
               </button>
+            </div>
+          )}
+
+          {/* Barra de pruebas rapidas AG 2025 */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-extrabold text-slate-600 mr-1">Pruebas rápidas AG 2025:</span>
+            <button type="button" onClick={() => loadScenario('obligado')} className="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold cursor-pointer">
+              Obligado
+            </button>
+            <button type="button" onClick={() => loadScenario('no_obligado')} className="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-bold cursor-pointer">
+              No obligado
+            </button>
+            <button type="button" onClick={() => loadScenario('saldo_favor')} className="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-bold cursor-pointer">
+              Con saldo a favor
+            </button>
+          </div>
+
+          {showDianModal && (
+            <div className="rounded-2xl border-2 border-[#4C1D95] bg-[#F5F3FF] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-sm font-black text-[#2E1065]">
+                  Conexión asistida DIAN (sin salir del flujo de TributCalend)
+                </h4>
+                <button type="button" onClick={() => setShowDianModal(false)} className="text-xs font-bold text-[#4C1D95] hover:underline cursor-pointer">
+                  Cerrar
+                </button>
+              </div>
+              <ol className="text-xs text-slate-700 list-decimal pl-5 space-y-1">
+                <li>Pulsa <strong>Abrir portal DIAN</strong> (se abre en ventana emergente sobre la app; tu clave nunca pasa por TributCalend).</li>
+                <li>Descarga para el <strong>AG {taxYear}</strong>: <strong>RUT</strong>, <strong>Declaración anterior (PDF)</strong> y <strong>Información Exógena</strong>.</li>
+                <li>Regresa a esta misma pantalla y súbelos en las 3 carpetas de abajo.</li>
+              </ol>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.open('https://muisca.dian.gov.co/', 'dian_popup', 'width=980,height=720')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#4C1D95] hover:bg-[#3B0764] text-white px-4 py-2 text-xs font-black cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Abrir portal DIAN (ventana sobre la app)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDianModal(false)}
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 cursor-pointer"
+                >
+                  Ya descargué mis archivos
+                </button>
+              </div>
             </div>
           )}
 
