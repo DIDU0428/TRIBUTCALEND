@@ -7022,7 +7022,55 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     app.get('/tributcalend/*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
-    app.get('*', (_req, res) => {
+    app.post('/api/admin/notify-news', async (req, res) => {
+  try {
+    const auth = await verifyAdminRequest(req.headers.authorization);
+    if (!auth || (typeof auth === 'object' && 'ok' in auth && !(auth as { ok?: boolean }).ok)) {
+      return res.status(401).json({ error: 'No autorizado' });
+    }
+    const title = String(req.body?.title || 'Nueva actualización TributCalend').slice(0, 120);
+    const body = String(req.body?.body || 'Revisa la novedad tributaria más reciente en la app.').slice(0, 300);
+    const newsId = req.body?.newsId ? String(req.body.newsId) : '';
+    const topic = String(req.body?.topic || 'tributcalend_news');
+
+    const rawSa = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (!rawSa) {
+      return res.status(503).json({
+        ok: false,
+        error: 'Falta el secreto FIREBASE_SERVICE_ACCOUNT_JSON para enviar push remotas con FCM.',
+      });
+    }
+
+    const { getApps, initializeApp, cert } = await import('firebase-admin/app');
+    const { getMessaging } = await import('firebase-admin/messaging');
+
+    if (getApps().length === 0) {
+      const serviceAccount = JSON.parse(rawSa);
+      initializeApp({
+        credential: cert(serviceAccount),
+      });
+    }
+
+    const messageId = await getMessaging().send({
+      topic,
+      notification: { title, body },
+      data: { type: 'news', newsId },
+      android: {
+        priority: 'high',
+        notification: {
+          channelId: 'tributcalend_alerts',
+          sound: 'tribucalend_notif',
+        },
+      },
+    });
+
+    return res.json({ ok: true, messageId, topic });
+  } catch (err) {
+    console.error('[FCM notify-news]', err);
+    return res.status(500).json({ ok: false, error: 'Error enviando notificación push FCM' });
+  }
+});
+app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
