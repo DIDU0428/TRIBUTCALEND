@@ -111,6 +111,7 @@ interface StrategyItem {
 export function TaxPlannerPage({ isAdmin = false }: { isAdmin?: boolean }) {
   const [cfg, setCfg] = useState<TaxYearConfig>(loadTaxPlannerConfig);
   const [showAdmin, setShowAdmin] = useState(false);
+  const [nombreContribuyente, setNombreContribuyente] = useState('');
   const [mode, setMode] = useState<'wizard' | 'simulator'>('wizard');
   const [step, setStep] = useState(0);
   const [ans, setAns] = useState<Answers>(EMPTY_ANS);
@@ -192,8 +193,74 @@ export function TaxPlannerPage({ isAdmin = false }: { isAdmin?: boolean }) {
         art: 'Arts. 55 y 56 ET',
       });
     }
+    items.push({
+      badge: 'ENERGÍA LIMPIA / EV',
+      title: 'Evalúa inversión en vehículo eléctrico o paneles solares',
+      what: 'Si planeas comprar paneles solares o un vehículo eléctrico/híbrido elegible, gestiona previamente la certificación UPME y conserva factura electrónica a tu nombre.',
+      when: 'Antes del cierre del año gravable en que realices la inversión.',
+      why: 'La Ley 1715 / 2099 contempla una deducción especial de hasta el 50% del valor invertido amortizable en hasta 15 años (ejemplo: en una inversión de $40.000.000, podrías deducir hasta $20.000.000 acumulados si cumples requisitos técnicos). [VERIFICAR CON DIAN / TEXTO OFICIAL — certificado UPME].',
+      art: 'Ley 1715 / Ley 2099',
+    });
     return items;
   }, [ans, cfg]);
+
+  const printStrategyPdf = () => {
+    const win = window.open('', '_blank', 'width=920,height=720');
+    if (!win) return;
+    const displayName = nombreContribuyente.trim() || 'Contribuyente';
+    const today = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' });
+    const rowsHtml = roadmap
+      .map(
+        (r, i) => `
+        <div class="card">
+          <div class="badge">${i + 1}. ${r.badge} · ${r.art}</div>
+          <div class="title">${r.title}</div>
+          <p><strong>Qué hacer:</strong> ${r.what}</p>
+          <p><strong>Cuándo hacerlo:</strong> ${r.when}</p>
+          <p><strong>Por qué hacerlo y ejemplo:</strong> ${r.why}</p>
+        </div>`
+      )
+      .join('');
+    win.document.write(`
+      <!doctype html><html lang="es"><head><meta charset="utf-8" />
+      <title>Estrategia Fiscal — ${displayName} · TRIBUTCALEND</title>
+      <style>
+        body{font-family:'Segoe UI',Arial,sans-serif;margin:32px;color:#0F172A;}
+        .head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #4C1D95;padding-bottom:14px;margin-bottom:18px;}
+        .brand{font-size:26px;font-weight:900;color:#2E1065;letter-spacing:0.06em;}
+        .greet{background:#F5F3FF;border:1px solid #DDD6FE;border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:13px;color:#2E1065;}
+        .card{border:1px solid #E2E8F0;border-left:4px solid #6D28D9;border-radius:10px;padding:12px 14px;margin-bottom:12px;page-break-inside:avoid;}
+        .badge{font-size:10px;font-weight:800;color:#6D28D9;text-transform:uppercase;letter-spacing:0.04em;}
+        .title{font-size:15px;font-weight:900;color:#0F172A;margin:4px 0 6px;}
+        p{margin:4px 0;font-size:12px;line-height:1.45;}
+        .foot{margin-top:18px;border-top:1px solid #CBD5E1;padding-top:10px;font-size:11px;color:#64748B;display:flex;justify-content:space-between;}
+        @media print{body{margin:16px;}}
+      </style></head><body>
+      <div class="head">
+        <div>
+          <div class="brand">TRIBUTCALEND</div>
+          <div style="font-size:12px;color:#6D28D9;font-weight:700;">Estrategia Fiscal Inteligente · ${today}</div>
+        </div>
+        <svg width="104" height="104" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="60" cy="60" r="55" fill="#F5F3FF" stroke="#4C1D95" stroke-width="4" />
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#D4AF37" stroke-width="2" stroke-dasharray="4 3" />
+          <text x="60" y="50" text-anchor="middle" font-size="9" font-weight="900" fill="#2E1065">ESTRATEGIA</text>
+          <text x="60" y="66" text-anchor="middle" font-size="11" font-weight="900" fill="#6D28D9">TRIBUTCALEND</text>
+          <text x="60" y="81" text-anchor="middle" font-size="8" font-weight="700" fill="#B45309">COLOMBIA</text>
+        </svg>
+      </div>
+      <div class="greet">
+        <strong>Estimado ${displayName}:</strong> vemos que aún tienes beneficios fiscales que no has aprovechado al 100%. Detectamos una oportunidad real para bajar tu impuesto en la próxima declaración aplicando estas ${roadmap.length} acciones antes del cierre del año gravable.
+      </div>
+      ${rowsHtml}
+      <div class="foot">
+        <span>Generado por TributCalend · Documento estratégico informativo.</span>
+        <span>Imprimir → Guardar como PDF</span>
+      </div>
+      <script>window.onload=function(){window.print();};</script></body></html>
+    `);
+    win.document.close();
+  };
 
   const answeredProgress = finished ? 100 : Math.round(((step + (canProceed ? 1 : 0)) / STEPS.length) * 100);
 
@@ -236,7 +303,32 @@ export function TaxPlannerPage({ isAdmin = false }: { isAdmin?: boolean }) {
       </div>
 
       {isAdmin && showAdmin && <TaxPlannerAdminPanel config={cfg} onChangeConfig={(n) => setCfg(n)} onClose={() => setShowAdmin(false)} />}
-
+      <div className="rounded-3xl border border-violet-200 bg-gradient-to-r from-[#F5F3FF] via-white to-[#FEFCE8] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div className="space-y-1 max-w-2xl">
+          <div className="text-sm font-black text-[#2E1065]">
+            Estimado {nombreContribuyente.trim() || 'Contribuyente'}, vemos que aún tienes beneficios que no has aprovechado al 100%
+          </div>
+          <p className="text-xs text-slate-600">
+            Detectamos una oportunidad real para bajar tu impuesto en la próxima declaración. Escribe tu nombre y descarga tu estrategia completa con el sello oficial <strong>TRIBUTCALEND</strong>.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={nombreContribuyente}
+            onChange={(e) => setNombreContribuyente(e.target.value)}
+            placeholder="Tu nombre (ej. ALDAIR)"
+            className="rounded-xl border border-violet-300 bg-white px-3 py-2 text-xs font-bold text-[#2E1065] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+          />
+          <button
+            type="button"
+            onClick={printStrategyPdf}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#D4AF37] hover:bg-[#eab308] text-[#1E0B4B] px-4 py-2 text-xs font-black shadow cursor-pointer"
+          >
+            Imprimir Estrategia PDF (Sello TRIBUTCALEND)
+          </button>
+        </div>
+      </div>
       {mode === 'wizard' ? (
         !finished ? (
           <div className="max-w-3xl mx-auto rounded-3xl border border-slate-200 bg-white shadow-lg p-6 sm:p-8 space-y-6">
