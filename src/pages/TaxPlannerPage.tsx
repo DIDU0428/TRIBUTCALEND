@@ -1,3 +1,4 @@
+import { TaxPlannerProCard } from '../components/TaxPlannerProCard';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Calculator, CheckCircle2,
@@ -236,6 +237,7 @@ export function TaxPlannerPage({ isAdmin = false }: { isAdmin?: boolean }) {
       </div>
 
       {isAdmin && showAdmin && <TaxPlannerAdminPanel config={cfg} onChangeConfig={(n) => setCfg(n)} onClose={() => setShowAdmin(false)} />}
+      <TaxPlannerProCard />
 
       {mode === 'wizard' ? (
         !finished ? (
