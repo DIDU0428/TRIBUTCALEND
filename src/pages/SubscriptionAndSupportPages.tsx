@@ -756,6 +756,31 @@ export function SubscriptionPage({
           </button>
         </div>
 
+        {/* Servicio adicional normal: Diagnóstico Inteligente de Exógena DIAN */}
+        <div className="tc-plan-exogena-normal rounded-3xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
+          <div className="space-y-1.5">
+            <span className="inline-block rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold uppercase px-2.5 py-0.5">
+              Consulta por año gravable
+            </span>
+            <h3 className="text-base font-extrabold text-[#0F172A]">
+              Diagnóstico de Exógena DIAN
+            </h3>
+            <p className="text-xs text-slate-600">
+              Análisis exacto de tus topes con tus 3 carpetas por año (RUT, Declaraciones y Exógena), alerta de saldo a favor y reporte PDF con sello.
+            </p>
+          </div>
+          <div className="pt-2 border-t border-slate-100 text-xs space-y-1">
+            <div className="flex justify-between">
+              <span className="text-slate-600">Usuario Gratis</span>
+              <span className="font-black text-slate-900">$10.000 COP / año</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#5B21B6] font-bold">Usuario Premium (50% OFF)</span>
+              <span className="font-black text-[#4C1D95]">$5.000 COP / año</span>
+            </div>
+          </div>
+        </div>
+
         {/* 3. Plan Premium Anual */}
         <div
           className={`tc-crystal-card rounded-3xl border-2 p-6 flex flex-col justify-between ${
