@@ -1,4 +1,3 @@
-import { HomeShowcaseSection } from '../components/HomeShowcaseSection';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
@@ -249,7 +248,6 @@ export function DashboardPage({
 
   return (
     <div className="space-y-6">
-      <HomeShowcaseSection />
       <HeroSection
         fiscalProfile={fiscalProfile}
         subscription={subscription}

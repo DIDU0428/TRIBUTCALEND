@@ -1556,7 +1556,7 @@ export function AuthPage({
                     <PlayCircle className="h-7 w-7" />
                   </div>
                   <h3 className="text-base font-bold text-[#0F172A]">
-                    TRIBUTCALEND · Calendario Tributario Inteligente {uvtCurrYear}
+                    <span className="tc-tornazol-text font-black tracking-wider">TRIBUTCALEND</span> · Calendario Tributario Inteligente {uvtCurrYear}
                   </h3>
                   <p className="text-xs text-[#334155] max-w-md leading-relaxed">
                     Calcula fechas exactas por los últimos 2 dígitos de tu cédula/NIT, verifica tus topes con Dual UVT y protege tu patrimonio todo el año.

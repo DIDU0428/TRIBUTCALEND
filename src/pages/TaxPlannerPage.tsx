@@ -1,4 +1,3 @@
-import { TaxPlannerProCard } from '../components/TaxPlannerProCard';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Calculator, CheckCircle2,
@@ -149,7 +148,7 @@ export function TaxPlannerPage({ isAdmin = false }: { isAdmin?: boolean }) {
         title: 'Adquiere un plan de medicina prepagada o póliza de salud voluntaria',
         what: 'Contrata medicina prepagada, póliza de salud o plan complementario para ti y tu núcleo familiar.',
         when: 'Durante este año (antes del 31 de diciembre) para aplicarlo en tu próxima declaración.',
-        why: `Te protege y reduce tu base gravable hasta ${cfg.medicinaPrepagadaUvt} UVT/año (${formatCOP(cfg.medicinaPrepagadaUvt * cfg.uvt)}) dentro del 40%.`,
+        why: `Protege tu salud y la de tu familia con acceso rápido a especialistas y hospitalización, y al mismo tiempo reduce tu base gravable hasta ${cfg.medicinaPrepagadaUvt} UVT/año (${formatCOP(cfg.medicinaPrepagadaUvt * cfg.uvt)}) dentro del límite del 40%. Ejemplo práctico: si pagas $450.000/mes ($5.400.000/año) y tu tarifa marginal en el Art. 241 ET es del 28% o 33%, te ahorras entre $1.512.000 y $1.782.000 en impuesto de renta: es como si el Estado te financiara entre 3 y 4 meses del plan cada año. Conserva el certificado tributario anual que emite tu EPS o prepagada.`,
         art: 'Art. 387 ET',
       });
     }
@@ -237,7 +236,6 @@ export function TaxPlannerPage({ isAdmin = false }: { isAdmin?: boolean }) {
       </div>
 
       {isAdmin && showAdmin && <TaxPlannerAdminPanel config={cfg} onChangeConfig={(n) => setCfg(n)} onClose={() => setShowAdmin(false)} />}
-      <TaxPlannerProCard />
 
       {mode === 'wizard' ? (
         !finished ? (

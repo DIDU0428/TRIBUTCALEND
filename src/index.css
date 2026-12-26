@@ -86,3 +86,29 @@ main {
 .tc-didu-next-wrap[data-mood="thinking"]::before { animation-duration: 2.2s; }
 .tc-didu-next-wrap[data-mood="speaking"]::before { animation-duration: 3.0s; }
 .tc-didu-next-wrap[data-mood="listening"]::before { animation-duration: 4.0s; }
+/* === TRIBUTCALEND Morado Intenso + Reflector Solar cada 3 min (180s) === */
+@keyframes tc-sun-sweep-3min {
+  0%   { background-position: -120% 50%; filter: drop-shadow(0 0 0px rgba(124, 58, 237, 0)); }
+  4%   { background-position: 120% 50%;  filter: drop-shadow(0 4px 18px rgba(139, 92, 246, 0.55)); }
+  7%   { background-position: 120% 50%;  filter: drop-shadow(0 0 0px rgba(124, 58, 237, 0)); }
+  100% { background-position: 120% 50%;  filter: drop-shadow(0 0 0px rgba(124, 58, 237, 0)); }
+}
+.tc-tornazol-text {
+  background: linear-gradient(
+    110deg,
+    #2E1065 0%,
+    #4C1D95 28%,
+    #5B21B6 44%,
+    #7C3AED 48%,
+    #FDE68A 50%,
+    #A78BFA 52%,
+    #5B21B6 56%,
+    #3B0764 78%,
+    #2E1065 100%
+  ) !important;
+  background-size: 260% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  animation: tc-sun-sweep-3min 180s ease-in-out infinite !important;
+}
