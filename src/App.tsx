@@ -951,8 +951,10 @@ function MainApp() {
       subscription.tier === 'trial_7d' ||
       subscription.tier === 'trial_15d'
     ) {
-      const remaining = getSubscriptionRemainingDays(subscription.expiresAt);
-      if (remaining <= 0 && !isSuperAdmin) {
+      const expMs = subscription.expiresAt ? new Date(subscription.expiresAt).getTime() : 0;
+      const isExpiredNow = !expMs || Number.isNaN(expMs) || Date.now() >= expMs;
+      const remaining = isExpiredNow ? 0 : Math.max(1, getSubscriptionRemainingDays(subscription.expiresAt));
+      if (isExpiredNow && !isSuperAdmin) {
         return {
           tier: 'free',
           isPremium: false,
@@ -971,8 +973,8 @@ function MainApp() {
     }
 
     if (subscription.isPremium && subscription.expiresAt && !isSuperAdmin) {
-      const remaining = getSubscriptionRemainingDays(subscription.expiresAt);
-      if (remaining <= 0) {
+      const paidExpMs = new Date(subscription.expiresAt).getTime();
+      if (!paidExpMs || Number.isNaN(paidExpMs) || Date.now() >= paidExpMs) {
         return {
           tier: 'free',
           isPremium: false,
