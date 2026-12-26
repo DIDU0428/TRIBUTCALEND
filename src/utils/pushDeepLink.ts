@@ -17,18 +17,33 @@ function dispatchOpenFromData(data?: Record<string, unknown>) {
 }
 
 export async function initPushAndDeepLinks(): Promise<void> {
-  if (initialized || !Capacitor.isNativePlatform()) return;
+  if (initialized) return;
   initialized = true;
 
+  // En Web: solicitar permiso de notificaciones del navegador si aun no ha respondido
+  if (!Capacitor.isNativePlatform()) {
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        void Notification.requestPermission().catch(() => {});
+      }
+    } catch { /* ignore */ }
+    return;
+  }
+
+  // En Android nativo: solicitar de inmediato permisos locales y push
   try {
+    const localPerm = await LocalNotifications.checkPermissions();
+    if (localPerm.display !== 'granted') {
+      await LocalNotifications.requestPermissions();
+    }
     await LocalNotifications.addListener('localNotificationActionPerformed', (ev) => {
       dispatchOpenFromData((ev.notification?.extra ?? {}) as Record<string, unknown>);
     });
   } catch { /* ignore */ }
 
   try {
-    const perm = await PushNotifications.checkPermissions();
-    if (perm.receive === 'prompt') {
+    const pushPerm = await PushNotifications.checkPermissions();
+    if (pushPerm.receive !== 'granted') {
       await PushNotifications.requestPermissions();
     }
     await PushNotifications.addListener('registration', (token) => {
