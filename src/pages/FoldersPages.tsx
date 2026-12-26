@@ -1,3 +1,4 @@
+import { ExogenaDiagnosticCard } from '../components/ExogenaDiagnosticCard';
 import { SmartChecklistWizard } from '../components/SmartChecklistWizard';
 import { useMemo, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import {
@@ -2092,6 +2093,7 @@ export function DocumentsPage({
   return (
     <div className="space-y-6 bg-white">
       <SmartChecklistWizard />
+      <ExogenaDiagnosticCard isPremium={Boolean((fiscalProfile as { isPremium?: boolean } | null)?.isPremium)} userName={fiscalProfile?.fullName || ''} />
       {/* Encabezado Principal: Checklist Personalizado con Guía Paso a Paso y Exportación PDF */}
       <div className="tc-glass-card rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="max-w-2xl">

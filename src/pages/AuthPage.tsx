@@ -1556,7 +1556,26 @@ export function AuthPage({
                     <PlayCircle className="h-7 w-7" />
                   </div>
                   <h3 className="text-base font-bold text-[#0F172A]">
-                    <span className="tc-tornazol-text font-black tracking-wider">TRIBUTCALEND</span> · Calendario Tributario Inteligente {uvtCurrYear}
+                    <span className="tc-tornazol-text font-black tracking-wider">TRIBUTCALEND</span>
+        <div className="tc-exogena-promo mt-4 rounded-2xl border border-[#D4AF37]/60 bg-gradient-to-r from-[#1E0B4B] via-[#4C1D95] to-[#6D28D9] text-white p-4 shadow-md text-left">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="inline-block rounded-full bg-[#D4AF37] text-[#1E0B4B] text-[10px] font-black uppercase px-2.5 py-0.5 mb-1">
+                Nuevo · Producto Estrella
+              </span>
+              <h3 className="text-sm sm:text-base font-black">
+                ¿No sabes si debes declarar renta? Analizamos tu Exógena DIAN
+              </h3>
+              <p className="text-[11px] text-violet-100 mt-0.5">
+                Sube tu exógena (sin entregar tu clave DIAN) y descubre al instante qué topes superaste con reporte PDF oficial.
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-right shrink-0">
+              <div className="text-[10px] font-bold text-[#FDE68A]">Premium: $5.000</div>
+              <div className="text-xs font-black">Estándar: $10.000</div>
+            </div>
+          </div>
+        </div> · Calendario Tributario Inteligente {uvtCurrYear}
                   </h3>
                   <p className="text-xs text-[#334155] max-w-md leading-relaxed">
                     Calcula fechas exactas por los últimos 2 dígitos de tu cédula/NIT, verifica tus topes con Dual UVT y protege tu patrimonio todo el año.
