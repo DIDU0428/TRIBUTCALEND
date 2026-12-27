@@ -1,5 +1,6 @@
 import { QuickTaxSimulator } from '../components/QuickTaxSimulator';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createDictamenTicketCloud, getDictamenUsageCloud, markPdfDownloadUsedCloud, markPremiumFreeYearUsedCloud, resetDictamenUsageAdminCloud } from '../services/dictamenCloud';
 import * as XLSX from 'xlsx';
 import {
   AlertTriangle,
@@ -128,6 +129,7 @@ const readJsonList = (key: string): string[] => {
 };
 
 const saveAdminTicket = (ticket: AdminTicket) => {
+  void createDictamenTicketCloud(ticket);
   try {
     const raw = localStorage.getItem(ADMIN_TICKETS_KEY);
     const list: AdminTicket[] = raw ? (JSON.parse(raw) as AdminTicket[]) : [];
@@ -193,6 +195,13 @@ export function MustDeclarePage({
     readJsonList(PREMIUM_FREE_USED_KEY)
   );
 
+  useEffect(() => {
+    void getDictamenUsageCloud().then((state) => {
+      setPremiumUsedYears(state.premiumFreeYears);
+      setPdfUsedKeys(state.usedPdfKeys);
+    });
+  }, []);
+
   // Estado del formulario manual (solo visible si falla la carga)
   const [manualForm, setManualForm] = useState({
     fullName: userName || '',
@@ -249,7 +258,7 @@ export function MustDeclarePage({
     setPremiumUsedYears([]);
     try {
       localStorage.removeItem(PDF_LOCK_KEY);
-      localStorage.removeItem(PREMIUM_FREE_USED_KEY);
+      localStorage.removeItem(PREMIUM_FREE_USED_KEY); void resetDictamenUsageAdminCloud();
     } catch {
       // ignore
     }
@@ -537,7 +546,7 @@ export function MustDeclarePage({
       const updated = Array.from(new Set([...premiumUsedYears, premiumYearKey]));
       setPremiumUsedYears(updated);
       try {
-        localStorage.setItem(PREMIUM_FREE_USED_KEY, JSON.stringify(updated));
+        localStorage.setItem(PREMIUM_FREE_USED_KEY, JSON.stringify(updated)); void markPremiumFreeYearUsedCloud(premiumYearKey);
       } catch {
         // ignore
       }
@@ -664,7 +673,7 @@ export function MustDeclarePage({
     const updated = Array.from(new Set([...pdfUsedKeys, pdfLockKey]));
     setPdfUsedKeys(updated);
     try {
-      localStorage.setItem(PDF_LOCK_KEY, JSON.stringify(updated));
+      localStorage.setItem(PDF_LOCK_KEY, JSON.stringify(updated)); void markPdfDownloadUsedCloud(pdfLockKey);
     } catch {
       // ignore
     }
