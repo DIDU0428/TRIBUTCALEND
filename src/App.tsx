@@ -2658,7 +2658,7 @@ function MainApp() {
             )}
 
             <WelcomeTourModal onOpenTraining={() => navigateSafely('conocimiento')} />
-          {safeSection === 'debo-declarar' && <MustDeclarePage isPremium={effectiveIsPremium} isAdmin={isAdmin} userName={fiscalProfile?.fullName || ''} />}
+          {safeSection === 'debo-declarar' && <MustDeclarePage isPremium={isPaidPremium} isTrial={isTrialActive} isAdmin={isAdmin} userName={fiscalProfile?.fullName || ''} userDocumentId={fiscalProfile?.documentNumber || ''} />}
         {safeSection === 'planeador' && <TaxPlannerPage isAdmin={isAdmin} />}
           {safeSection === 'conocimiento' && (
               <div className="space-y-8">
