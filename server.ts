@@ -7070,7 +7070,47 @@ Devuelve JSON estricto con { "entries": [ { "title": "...", "category": "benefic
     return res.status(500).json({ ok: false, error: 'Error enviando notificación push FCM' });
   }
 });
-app.get('*', (_req, res) => {
+// Checkout seguro Wompi para Dictamen Fiscal IA ($5.000 COP) — firma SHA-256 en servidor
+  app.post('/api/wompi/dictamen-checkout', async (req, res) => {
+    try {
+      const publicKey = process.env.WOMPI_PUBLIC_KEY || '';
+      const integritySecret = process.env.WOMPI_INTEGRITY_SECRET || '';
+      if (!publicKey || !integritySecret) {
+        res.status(503).json({
+          error:
+            'Faltan WOMPI_PUBLIC_KEY o WOMPI_INTEGRITY_SECRET en los secretos del servidor.',
+        });
+        return;
+      }
+
+      const amountInCents = 500000; // $5.000 COP exactos (no confiar en el monto del cliente)
+      const currency = 'COP';
+      const bodyRef = typeof req.body?.reference === 'string' ? req.body.reference : '';
+      const reference = bodyRef.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || `TC-DICT-${Date.now()}`;
+
+      const { createHash } = await import('node:crypto');
+      const signature = createHash('sha256')
+        .update(`${reference}${amountInCents}${currency}${integritySecret}`)
+        .digest('hex');
+
+      const params = new URLSearchParams({
+        'public-key': publicKey,
+        currency,
+        'amount-in-cents': String(amountInCents),
+        reference,
+        'signature:integrity': signature,
+      });
+
+      const checkoutUrl = `https://checkout.wompi.co/p/?${params.toString()}`;
+      res.json({ checkoutUrl, reference, env: process.env.WOMPI_ENV || 'sandbox' });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Error generando checkout Wompi.',
+      });
+    }
+  });
+
+  app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
