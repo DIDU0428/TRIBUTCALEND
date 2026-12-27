@@ -1,3 +1,4 @@
+import { NotificationTestButton } from '../components/NotificationTestButton';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
@@ -470,7 +471,7 @@ export function DashboardPage({
               </div>
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#047857]">
-                  Motor Omnicanal · Correo, WhatsApp y Push del Dispositivo
+                  Estado de tus alertas
                 </p>
                 <h3 className="text-sm sm:text-base font-bold text-[#0F172A]">
                   {allCompleted
@@ -479,40 +480,12 @@ export function DashboardPage({
                       ? 'Alertas pausadas manualmente (puedes reactivarlas arriba)'
                       : isOverdueFeatured
                         ? `Seguimiento prioritario activo · Fecha vencida (${featuredDeadline.formattedDate})`
-                        : `Tus alertas omnicanal están listas en todos tus dispositivos`}
+                        : `Verifica y prueba tus alertas en un solo toque`}
                 </h3>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={pushBusy}
-                onClick={() => void handleEnableDevicePush()}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition-all whitespace-nowrap shadow-sm ${
-                  pushStatus?.permission === 'granted'
-                    ? 'border border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
-                    : 'bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white hover:brightness-105'
-                }`}
-              >
-                <Smartphone className="h-3.5 w-3.5" />
-                <span>
-                  {pushBusy
-                    ? 'Activando...'
-                    : pushStatus?.permission === 'granted'
-                      ? 'Alertas Push Activas en este Dispositivo'
-                      : 'Activar Alertas en este Dispositivo'}
-                </span>
-              </button>
-              {pushStatus?.permission === 'granted' && (
-                <button
-                  type="button"
-                  disabled={pushBusy}
-                  onClick={() => void handleSendSelfTestPush()}
-                  className="tc-btn-3d-secondary px-3 py-2 text-xs whitespace-nowrap"
-                >
-                  Probar Push
-                </button>
-              )}
+              <NotificationTestButton label="Probar mis notificaciones" />
               <button
                 type="button"
                 onClick={() => {
