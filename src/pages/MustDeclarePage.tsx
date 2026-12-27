@@ -107,49 +107,83 @@ export function MustDeclarePage({
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
-    setConnectionStatus('Analizando archivo de Exógena dentro de TributCalend...');
+    setConnectionStatus('Leyendo formato oficial de Exógena DIAN dentro de TributCalend...');
     try {
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(buf, { type: 'array' });
-      const sheetName = wb.SheetNames[0];
+      const sheetName = wb.SheetNames.includes('Reporte') ? 'Reporte' : wb.SheetNames[0];
       const ws = wb.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' });
-      setRowCount(rows.length);
+      const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
+      setRowCount(Math.max(0, matrix.length - 14));
 
+      let detectedYear: number | null = null;
+      let detectedName = '';
+      let detectedId = '';
       let sumPat = 0;
       let sumIng = 0;
       let sumTc = 0;
-      let sumComp = 0;
       let sumCons = 0;
-      let sumSaldo = 0;
+      let sumComp = 0;
+      let sumRet = 0;
+      let sumFe = 0;
+      let matchedTopes = 0;
 
-      rows.forEach((r) => {
-        const text = Object.values(r).join(' ').toLowerCase();
-        const numericVals = Object.values(r).map(parseNum).filter((n) => n > 0);
-        const maxVal = numericVals.length > 0 ? Math.max(...numericVals) : 0;
-        if (!maxVal) return;
+      for (let i = 0; i < matrix.length; i++) {
+        const row = matrix[i] || [];
+        const label = String(row[0] ?? '').toLowerCase();
+        const detail = String(row[4] ?? '').toLowerCase().trim();
+        const usoSug = String(row[6] ?? '').toLowerCase();
+        const val = parseNum(row[5]);
 
-        if (text.includes('saldo a favor') || text.includes('retenc')) sumSaldo += maxVal;
-        if (text.includes('patrimonio') || text.includes('saldo en cuenta') || text.includes('cdt') || text.includes('inmueble')) sumPat += maxVal;
-        if (text.includes('ingreso') || text.includes('salario') || text.includes('honorario') || text.includes('pension') || text.includes('pago laboral')) sumIng += maxVal;
-        if (text.includes('tarjeta') || text.includes('consumo')) sumTc += maxVal;
-        if (text.includes('compra') || text.includes('factura')) sumComp += maxVal;
-        if (text.includes('consignaci') || text.includes('deposito') || text.includes('depósito') || text.includes('abono')) sumCons += maxVal;
-      });
+        if (label.includes('año al que se refiere')) {
+          const y = parseInt(String(row[2] ?? '').replace(/[^0-9]/g, ''), 10);
+          if (y >= 2020 && y <= 2030) detectedYear = y;
+        }
+        if (label.startsWith('identificación:') || label.startsWith('identificacion:')) {
+          const idRaw = String(row[2] ?? '').trim();
+          if (idRaw) detectedId = idRaw;
+        }
+        if (label.includes('nombres / razón social') || label.includes('nombres / razon social')) {
+          const nm = String(row[2] ?? '').trim();
+          if (nm) detectedName = nm;
+        }
 
+        // Topes exactos del encabezado DIAN (filas 15-19)
+        if (detail.includes('tope 1') && detail.includes('ingreso')) { sumIng = val; matchedTopes++; continue; }
+        if (detail.includes('tope 2') && detail.includes('patrimonio')) { sumPat = val; matchedTopes++; continue; }
+        if (detail.includes('tope 3') && detail.includes('consumo')) { sumTc = val; matchedTopes++; continue; }
+        if (detail.includes('tope 4') && detail.includes('movimiento')) { sumCons = val; matchedTopes++; continue; }
+        if (detail.includes('tope 5') && detail.includes('compra')) { sumComp = val; matchedTopes++; continue; }
+
+        // Retenciones (R132) -> posible saldo a favor
+        if (usoSug.includes('r132') || detail.includes('retención') || detail.includes('retencion')) {
+          sumRet += val;
+        }
+        // Facturacion electronica susceptible de beneficio 1%
+        if (detail.includes('facturación electrónica susceptible') || detail.includes('facturacion electronica susceptible')) {
+          sumFe += val;
+        }
+      }
+
+      if (detectedYear && YEAR_SPECS[detectedYear]) setTaxYear(detectedYear);
+      if (detectedName) setNombre(detectedName);
+      if (detectedId) setNit(detectedId);
       if (sumPat > 0) setPatrimonio(Math.round(sumPat));
       if (sumIng > 0) setIngresos(Math.round(sumIng));
       if (sumTc > 0) setConsumosTc(Math.round(sumTc));
-      if (sumComp > 0) setComprasTotales(Math.round(sumComp));
       if (sumCons > 0) setConsignaciones(Math.round(sumCons));
-      if (sumSaldo > 0) setSaldoFavor(Math.round(sumSaldo));
+      if (sumComp > 0) setComprasTotales(Math.round(sumComp));
+      if (sumRet > 0) setSaldoFavor(Math.round(sumRet));
 
-      setConnectionStatus(`✓ Archivo leído sin salir de la app (${rows.length} registros clasificados). Revisa los totales antes de desbloquear tu Dictamen.`);
+      const feMsg = sumFe > 0 ? ` · Facturación electrónica 1% detectada: ${formatCOP(sumFe)}` : '';
+      const retMsg = sumRet > 0 ? ` · Retenciones R132 detectadas: ${formatCOP(sumRet)} (evalúa saldo a favor)` : '';
+      setConnectionStatus(
+        `✓ Exógena DIAN leída con precisión (${matchedTopes}/5 topes oficiales extraídos${detectedYear ? ` · AG ${detectedYear}` : ''}${feMsg}${retMsg}).`
+      );
     } catch {
-      setConnectionStatus('No fue posible leer ese archivo. Verifica que sea .xlsx, .xls o .csv válido de la DIAN.');
+      setConnectionStatus('No fue posible leer ese archivo. Verifica que sea el Excel (.xlsx) oficial descargado de la DIAN.');
     }
   };
-
   const handleDianConnectRequest = () => {
     if (!spec.exogenaAvailable) {
       setConnectionStatus(`La DIAN aún no ha publicado la información exógena del AG ${taxYear}. Selecciona AG 2025 para validar.`);
