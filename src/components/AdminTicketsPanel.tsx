@@ -1,67 +1,53 @@
 import React, { useEffect, useState } from 'react';
 import {
   Bug,
+  CalendarClock,
   CheckCircle2,
   Clock,
+  Cloud,
   Inbox,
   RefreshCw,
   Send,
   Trash2,
 } from 'lucide-react';
-
-export interface AdminTicketItem {
-  id: string;
-  type: 'elaboracion' | 'problema';
-  createdAt: string;
-  userName: string;
-  identification: string;
-  taxYear: number;
-  status: 'pendiente' | 'en_proceso' | 'finalizado';
-  summary: string;
-}
-
-const ADMIN_TICKETS_KEY = 'tc_admin_tickets_v1';
-
-const readTickets = (): AdminTicketItem[] => {
-  try {
-    const raw = localStorage.getItem(ADMIN_TICKETS_KEY);
-    return raw ? (JSON.parse(raw) as AdminTicketItem[]) : [];
-  } catch {
-    return [];
-  }
-};
+import {
+  deleteDictamenTicketCloud,
+  listDictamenTicketsCloud,
+  updateDictamenTicketStatusCloud,
+  type DictamenTicketRecord,
+  type DictamenTicketStatus,
+} from '../services/dictamenCloud';
 
 export function AdminTicketsPanel() {
-  const [tickets, setTickets] = useState<AdminTicketItem[]>(() => readTickets());
-  const [filter, setFilter] = useState<'todos' | 'elaboracion' | 'problema'>('todos');
+  const [tickets, setTickets] = useState<DictamenTicketRecord[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [filter, setFilter] = useState<'todos' | 'elaboracion' | 'problema' | 'otro_ano'>('todos');
 
-  useEffect(() => {
-    const onStorage = () => setTickets(readTickets());
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
-
-  const persist = (next: AdminTicketItem[]) => {
-    setTickets(next);
+  const refreshTickets = async () => {
+    setLoading(true);
     try {
-      localStorage.setItem(ADMIN_TICKETS_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
+      const data = await listDictamenTicketsCloud();
+      setTickets(data);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const cycleStatus = (id: string) => {
-    const order: AdminTicketItem['status'][] = ['pendiente', 'en_proceso', 'finalizado'];
-    const next = tickets.map((t) => {
-      if (t.id !== id) return t;
-      const idx = order.indexOf(t.status || 'pendiente');
-      return { ...t, status: order[(idx + 1) % order.length] };
-    });
-    persist(next);
+  useEffect(() => {
+    void refreshTickets();
+  }, []);
+
+  const cycleStatus = async (t: DictamenTicketRecord) => {
+    const order: DictamenTicketStatus[] = ['pendiente', 'en_proceso', 'finalizado'];
+    const idx = order.indexOf(t.status || 'pendiente');
+    const nextStatus = order[(idx + 1) % order.length];
+    setTickets((prev) => prev.map((x) => (x.id === t.id ? { ...x, status: nextStatus } : x)));
+    await updateDictamenTicketStatusCloud(t.id, nextStatus);
   };
 
-  const removeTicket = (id: string) => {
-    persist(tickets.filter((t) => t.id !== id));
+  const removeTicket = async (id: string) => {
+    setTickets((prev) => prev.filter((x) => x.id !== id));
+    await deleteDictamenTicketCloud(id);
   };
 
   const visible = tickets.filter((t) => (filter === 'todos' ? true : t.type === filter));
@@ -74,36 +60,44 @@ export function AdminTicketsPanel() {
             <Inbox className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-base font-extrabold text-[#0F172A]">
-              Bandeja de Tickets · ¿Debo declarar? ★
+            <h3 className="text-base font-extrabold text-[#0F172A] flex items-center gap-1.5">
+              Bandeja de Tickets · Dictamen Fiscal IA
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                <Cloud className="h-3 w-3" /> Firestore
+              </span>
             </h3>
             <p className="text-xs text-slate-500">
-              Solicitudes de elaboración de declaración y reportes de problemas.
+              Solicitudes recibidas en tiempo real desde Web y Android.
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(['todos', 'elaboracion', 'problema'] as const).map((f) => (
+          {(['todos', 'elaboracion', 'otro_ano', 'problema'] as const).map((f) => (
             <button
               key={f}
               type="button"
               onClick={() => setFilter(f)}
               className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                filter === f
-                  ? 'bg-[#2E1065] text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                filter === f ? 'bg-[#2E1065] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              {f === 'todos' ? `Todos (${tickets.length})` : f === 'elaboracion' ? 'Elaboración' : 'Problemas'}
+              {f === 'todos'
+                ? `Todos (${tickets.length})`
+                : f === 'elaboracion'
+                  ? 'Elaboración'
+                  : f === 'otro_ano'
+                    ? 'Otros años'
+                    : 'Problemas'}
             </button>
           ))}
           <button
             type="button"
-            onClick={() => setTickets(readTickets())}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            disabled={loading}
+            onClick={() => void refreshTickets()}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Actualizar
           </button>
         </div>
@@ -133,17 +127,15 @@ export function AdminTicketsPanel() {
                     <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#0F172A] border border-slate-200">
                       {t.type === 'elaboracion' ? (
                         <Send className="h-3 w-3 text-[#B45309]" />
+                      ) : t.type === 'otro_ano' ? (
+                        <CalendarClock className="h-3 w-3 text-[#5B21B6]" />
                       ) : (
                         <Bug className="h-3 w-3 text-rose-600" />
                       )}
                       {t.id}
                     </span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeClass}`}>
-                      {st === 'finalizado'
-                        ? 'Finalizado'
-                        : st === 'en_proceso'
-                          ? 'En proceso'
-                          : 'Pendiente'}
+                      {st === 'finalizado' ? 'Finalizado' : st === 'en_proceso' ? 'En proceso' : 'Pendiente'}
                     </span>
                     <span className="text-[11px] text-slate-500">
                       AG {t.taxYear} · {new Date(t.createdAt).toLocaleString('es-CO')}
@@ -158,19 +150,15 @@ export function AdminTicketsPanel() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => cycleStatus(t.id)}
+                    onClick={() => void cycleStatus(t)}
                     className="inline-flex items-center gap-1 rounded-xl bg-[#2E1065] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110"
                   >
-                    {st === 'finalizado' ? (
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                    ) : (
-                      <Clock className="h-3.5 w-3.5" />
-                    )}
+                    {st === 'finalizado' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
                     Cambiar estado
                   </button>
                   <button
                     type="button"
-                    onClick={() => removeTicket(t.id)}
+                    onClick={() => void removeTicket(t.id)}
                     className="rounded-xl border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
                     title="Eliminar ticket"
                   >
