@@ -573,7 +573,7 @@ export function SubscriptionPage({
       )}
 
       {/* Banner destacado recomendando el Plan Mensual (Google Play Billing) */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#2E1065] via-[#4C1D95] to-[#6D28D9] p-6 text-white shadow-[0_20px_42px_-20px_rgba(46,16,101,0.65)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="tc-aurora-bg tc-fade-up rounded-3xl p-6 text-white shadow-[0_20px_42px_-20px_rgba(46,16,101,0.65)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 border border-white/20 px-3 py-1 text-[11px] font-bold text-[#DDD6FE]">
             <Sparkles className="h-3.5 w-3.5" />
@@ -644,7 +644,7 @@ export function SubscriptionPage({
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch">
         {/* 1. Plan Gratuito */}
         <div
-          className={`tc-crystal-card rounded-3xl p-6 flex flex-col justify-between ${
+          className={`tc-crystal-card tc-card-float rounded-3xl p-6 flex flex-col justify-between ${
             !subscription.isPremium
               ? 'border-2 border-[#4C1D95]'
               : 'border border-[#E2E8F0]'
@@ -698,7 +698,7 @@ export function SubscriptionPage({
         </div>
 
         {/* 2. Plan Premium Mensual ($5.000 COP lanzamiento · INSIGNIA DORADA MÁS POPULAR · PRIMER PLAN PAGO) */}
-        <div className="tc-crystal-card tc-elven-gold-border rounded-3xl p-6 flex flex-col justify-between relative shadow-[0_24px_48px_-22px_rgba(191,149,63,0.45)] bg-gradient-to-b from-[#FFFDF7] to-white">
+        <div className="tc-crystal-card tc-elven-gold-border tc-card-float tc-pulse-gold rounded-3xl p-6 flex flex-col justify-between relative shadow-[0_24px_48px_-22px_rgba(191,149,63,0.45)] bg-gradient-to-b from-[#FFFDF7] to-white">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#BF953F] via-[#FBF5B7] to-[#AA771C] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#2E1065] shadow-sm">
@@ -757,22 +757,22 @@ export function SubscriptionPage({
         </div>
 
         {/* Servicio adicional normal: Diagnóstico Inteligente de Exógena DIAN */}
-        <div className="tc-plan-exogena-normal rounded-3xl border-2 border-teal-200 bg-gradient-to-br from-teal-50/70 via-white to-cyan-50/60 p-5 shadow-sm flex flex-col justify-between gap-3">
+        <div className="tc-plan-exogena-normal tc-card-float rounded-3xl border-2 border-teal-200 bg-gradient-to-br from-teal-50/70 via-white to-cyan-50/60 p-5 shadow-sm flex flex-col justify-between gap-3">
           <div className="space-y-1.5">
             <span className="inline-block rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold uppercase px-2.5 py-0.5">
               Consulta por año gravable
             </span>
             <h3 className="text-base font-extrabold text-[#0F172A]">
-              Diagnóstico de Exógena DIAN
+              Dictamen Fiscal IA
             </h3>
             <p className="text-xs text-slate-600">
-              Análisis exacto de tus topes con tus 3 carpetas por año (RUT, Declaraciones y Exógena), alerta de saldo a favor y reporte PDF con sello.
+              Análisis exacto de los 5 topes oficiales, Saldo a favor DIAN, retenciones R132, Simulador Rápido y reporte PDF formal desde AG 2025.
             </p>
           </div>
           <div className="pt-2 border-t border-slate-100 text-xs space-y-1">
             <div className="flex justify-between">
               <span className="text-slate-600">Usuario Gratis</span>
-              <span className="font-black text-slate-900">$10.000 COP / año</span>
+              <span className="font-black text-slate-900">$5.000 COP / consulta (1ra gratis/año en Premium pago)</span>
             </div>
             <div className="flex justify-between">
               <span className="text-[#5B21B6] font-bold">Usuario Premium (50% OFF)</span>
