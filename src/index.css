@@ -151,3 +151,28 @@ main {
 .tc-drop-glow {
   animation: tc-drop-breathe 3.6s ease-in-out infinite;
 }
+/* Efectos visuales avanzados TRIBUTCALEND (GPU-friendly) */
+@keyframes tcFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tcPulseGold {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.35); }
+  50% { box-shadow: 0 0 18px 2px rgba(212, 175, 55, 0.25); }
+}
+@keyframes tcShimmerSweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.tc-fade-up {
+  animation: tcFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tc-pulse-gold {
+  animation: tcPulseGold 3.2s ease-in-out infinite;
+}
+.tc-shimmer-border {
+  position: relative;
+  background-image: linear-gradient(120deg, rgba(46,16,101,0.06), rgba(139,92,246,0.16), rgba(212,175,55,0.18), rgba(46,16,101,0.06));
+  background-size: 200% 100%;
+  animation: tcShimmerSweep 8s linear infinite;
+}

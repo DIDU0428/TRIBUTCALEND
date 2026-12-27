@@ -1,3 +1,4 @@
+import { QuickTaxSimulator } from '../components/QuickTaxSimulator';
 import React, { useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
@@ -1022,6 +1023,16 @@ export function MustDeclarePage({
               </p>
             </div>
           </div>
+
+                    <QuickTaxSimulator
+            taxYear={result.taxYear}
+            uvt={yearCfg.uvt}
+            ingresos={result.ingresos}
+            retenciones={result.retenciones}
+            facturacionElectronica={result.facturacionElectronica}
+            isPremium={isPremium}
+            onRequestElaboration={handleRequestElaboration}
+          />
 
           {/* Acciones finales: PDF único + Ticket declaración + Reportar problema */}
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
