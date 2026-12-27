@@ -61,6 +61,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { WelcomeTourModal } from './components/WelcomeTourModal';
 import { TrainingCenterPage } from './pages/TrainingCenterPage';
 import { TaxPlannerPage } from './pages/TaxPlannerPage';
+import { MustDeclarePage } from './pages/MustDeclarePage';
 import { AdminPage } from './pages/AdminPage';
 import {
   activateTrial7dOnCompleteProfile,
@@ -2657,7 +2658,8 @@ function MainApp() {
             )}
 
             <WelcomeTourModal onOpenTraining={() => navigateSafely('conocimiento')} />
-          {safeSection === 'planeador' && <TaxPlannerPage isAdmin={isAdmin} />}
+          {safeSection === 'debo-declarar' && <MustDeclarePage isPremium={effectiveIsPremium} isAdmin={isAdmin} userName={fiscalProfile?.fullName || ''} />}
+        {safeSection === 'planeador' && <TaxPlannerPage isAdmin={isAdmin} />}
           {safeSection === 'conocimiento' && (
               <div className="space-y-8">
 <TrainingCenterPage />

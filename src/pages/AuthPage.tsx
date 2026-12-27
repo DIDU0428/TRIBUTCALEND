@@ -1561,7 +1561,7 @@ export function AuthPage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="inline-block rounded-full bg-[#D4AF37] text-[#1E0B4B] text-[10px] font-black uppercase px-2.5 py-0.5 mb-1">
-                Nuevo · Producto Estrella
+                Producto sugerido · Popular
               </span>
               <h3 className="text-sm sm:text-base font-black">
                 ¿No sabes si debes declarar renta? Analizamos tu Exógena DIAN

@@ -757,7 +757,7 @@ export function SubscriptionPage({
         </div>
 
         {/* Servicio adicional normal: Diagnóstico Inteligente de Exógena DIAN */}
-        <div className="tc-plan-exogena-normal rounded-3xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
+        <div className="tc-plan-exogena-normal rounded-3xl border-2 border-teal-200 bg-gradient-to-br from-teal-50/70 via-white to-cyan-50/60 p-5 shadow-sm flex flex-col justify-between gap-3">
           <div className="space-y-1.5">
             <span className="inline-block rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold uppercase px-2.5 py-0.5">
               Consulta por año gravable
