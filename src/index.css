@@ -136,3 +136,18 @@ main {
   transform: translateY(-2px);
   box-shadow: 0 26px 60px rgba(76, 29, 149, 0.24), 0 0 0 1px rgba(212, 175, 55, 0.35);
 }
+/* === Escaner Progresivo & Revelado Ejecutivo (MustDeclarePage Pro) === */
+@keyframes tc-card-enter {
+  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.tc-card-enter {
+  animation: tc-card-enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes tc-drop-breathe {
+  0%, 100% { box-shadow: 0 8px 26px rgba(76, 29, 149, 0.14); border-color: rgba(124, 58, 237, 0.55); }
+  50% { box-shadow: 0 14px 36px rgba(124, 58, 237, 0.28), 0 0 18px rgba(212, 175, 55, 0.22); border-color: rgba(212, 175, 55, 0.85); }
+}
+.tc-drop-glow {
+  animation: tc-drop-breathe 3.6s ease-in-out infinite;
+}
