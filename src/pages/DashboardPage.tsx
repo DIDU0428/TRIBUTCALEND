@@ -249,22 +249,22 @@ export function DashboardPage({
 
   return (
     <div className="space-y-6">
-      <div className="tc-dashboard-star-banner tc-star-glow">
+      <div className="tc-dashboard-star-banner tc-aurora-bg tc-glow-cta tc-star-glow">
         <div className="rounded-[22px] bg-gradient-to-r from-[#1E0B4B] via-[#4C1D95] to-[#7C3AED] text-white p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
             <span className="inline-block rounded-full bg-[#D4AF37] text-[#1E0B4B] text-[10px] font-black uppercase px-2.5 py-0.5">
-              Producto Estrella · Nuevo
+              Dictamen Fiscal IA · En 30 segundos
             </span>
             <h3 className="text-base sm:text-lg font-black">
-              Diagnóstico Inteligente de Exógena DIAN (AG 2025 disponible)
+              ¿Te toca declarar renta este año? No adivines, descúbrelo ahora →
             </h3>
             <p className="text-xs text-violet-100">
-              Sube tus 3 carpetas por año (<strong>RUT</strong>, <strong>Mis Declaraciones</strong> y <strong>Exógena</strong>), valida topes exactos y detecta si tienes <strong>saldo a favor</strong> para recuperar.
+              Sube únicamente tu <strong>Exógena DIAN</strong> y te decimos al instante si superas los <strong>5 topes legales</strong> o si tienes <strong>Saldo a Favor</strong> esperando por ti.
             </p>
           </div>
           <div className="rounded-xl bg-white/10 border border-white/25 px-4 py-2 text-right shrink-0">
-            <div className="text-[10px] font-bold text-[#FDE68A]">Premium: $5.000 / año</div>
-            <div className="text-xs font-black">Gratis: $10.000 / año</div>
+            <div className="text-[10px] font-bold text-[#FDE68A]">Premium pago: 1ra gratis/año</div>
+            <div className="text-xs font-black">Gratis / Prueba: $5.000 COP</div>
           </div>
         </div>
       </div>
