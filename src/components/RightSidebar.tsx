@@ -66,7 +66,7 @@ const BASE_NAV_ITEMS: NavItem[] = [
   { id: 'asistente-ia', label: 'DIDU IA', icon: Bot },
   { id: 'noticias', label: 'Noticias', icon: Newspaper },
   { id: 'conocimiento', label: 'Conocimiento', icon: BookOpen },
-      { id: 'debo-declarar', label: '¿Debo declarar?', icon: Sparkles },
+      { id: 'debo-declarar', label: '¿Debo declarar? ★', icon: Sparkles },
       { id: 'planeador', label: 'Planeador Fiscal', icon: Sparkles },
   { id: 'suscripcion', label: 'Planes', icon: CreditCard },
   { id: 'ayuda', label: 'Ayuda', icon: LifeBuoy },
