@@ -734,7 +734,7 @@ export function AuthPage({
             key="proposito"
             className="tc-glass-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch"
           >
-            <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-center space-y-4 bg-gradient-to-br from-white via-[#F8FAFC] to-[#F5F3FF]/60">
+            <div className="tc-fade-up lg:col-span-6 p-7 sm:p-10 flex flex-col justify-center space-y-4 bg-gradient-to-br from-white via-[#F8FAFC] to-[#F5F3FF]/60">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4C1D95]">
                 <HeartHandshake className="h-4 w-4 text-[#6D28D9] tc-icon-3d" />
                 <span>Nuestra Historia y Propósito</span>
@@ -946,7 +946,7 @@ export function AuthPage({
               ].map((tope) => (
                 <div
                   key={tope.label}
-                  className={`rounded-3xl p-5 space-y-2 border bg-gradient-to-br ${tope.cardBg} shadow-[0_14px_30px_-20px_rgba(46,16,101,0.28)] hover:-translate-y-1 transition-all`}
+                  className={`tc-card-float rounded-3xl p-5 space-y-2 border bg-gradient-to-br ${tope.cardBg} shadow-[0_14px_30px_-20px_rgba(46,16,101,0.28)] hover:-translate-y-1 transition-all`}
                   style={{ borderColor: tope.borderColor }}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -1280,7 +1280,7 @@ export function AuthPage({
               </div>
 
               {/* 2. Prueba Gratuita 7 Días Automática */}
-              <div className="rounded-3xl border border-[#60A5FA]/50 bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#3B82F6] p-6 flex flex-col justify-between space-y-5 text-white shadow-[0_22px_44px_-18px_rgba(30,58,138,0.55)] hover:-translate-y-1 transition-all">
+              <div className="tc-card-float rounded-3xl border border-[#60A5FA]/50 bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#3B82F6] p-6 flex flex-col justify-between space-y-5 text-white shadow-[0_22px_44px_-18px_rgba(30,58,138,0.55)] hover:-translate-y-1 transition-all">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-[#DBEAFE]">
@@ -1322,7 +1322,7 @@ export function AuthPage({
               </div>
 
               {/* 3. Plan Premium Mensual — MÁS POPULAR */}
-              <div className="tc-vip-sheen rounded-3xl border-2 border-[#7C3AED] bg-gradient-to-br from-[#2E1065] via-[#4C1D95] to-[#6D28D9] p-6 flex flex-col justify-between space-y-5 text-white relative shadow-[0_28px_56px_-18px_rgba(46,16,101,0.68)] hover:-translate-y-1.5 transition-all">
+              <div className="tc-vip-sheen tc-card-float tc-pulse-gold rounded-3xl border-2 border-[#7C3AED] bg-gradient-to-br from-[#2E1065] via-[#4C1D95] to-[#6D28D9] p-6 flex flex-col justify-between space-y-5 text-white relative shadow-[0_28px_56px_-18px_rgba(46,16,101,0.68)] hover:-translate-y-1.5 transition-all">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-[#EDE9FE]">
@@ -1372,7 +1372,7 @@ export function AuthPage({
               </div>
 
               {/* 4. Plan Premium Anual */}
-              <div className="rounded-3xl border border-[#C4B5FD] bg-gradient-to-b from-white via-[#FAF5FF] to-[#F5F3FF] p-6 flex flex-col justify-between space-y-5 shadow-[0_18px_38px_-20px_rgba(76,29,149,0.28)] hover:-translate-y-1 transition-all">
+              <div className="tc-card-float rounded-3xl border border-[#C4B5FD] bg-gradient-to-b from-white via-[#FAF5FF] to-[#F5F3FF] p-6 flex flex-col justify-between space-y-5 shadow-[0_18px_38px_-20px_rgba(76,29,149,0.28)] hover:-translate-y-1 transition-all">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-[#4C1D95]">
@@ -1416,7 +1416,7 @@ export function AuthPage({
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* 5. Elaboración Completa de Declaración de Renta */}
-              <div className="tc-glass-card rounded-3xl border-2 border-[#6D28D9]/45 bg-gradient-to-br from-white via-[#F5F3FF]/65 to-white p-6 flex flex-col justify-between space-y-5 lg:col-span-2 hover:-translate-y-1 transition-all">
+              <div className="tc-glass-card tc-card-float rounded-3xl border-2 border-[#6D28D9]/45 bg-gradient-to-br from-white via-[#F5F3FF]/65 to-white p-6 flex flex-col justify-between space-y-5 lg:col-span-2 hover:-translate-y-1 transition-all">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-[#2E1065]">
