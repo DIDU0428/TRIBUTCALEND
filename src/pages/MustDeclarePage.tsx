@@ -319,86 +319,54 @@ export function MustDeclarePage({
       return null;
     };
 
-    // Búsqueda 100% dinámica por conceptos (sin importar en qué fila aparezcan)
+    // Búsqueda 100% dinámica por concepto — cada fila se evalúa UNA SOLA VEZ (cero doble conteo)
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r] || [];
       const rowNorm = row.map((cell) => normalizeText(cell));
 
-      for (let c = 0; c < rowNorm.length; c++) {
-        const cell = rowNorm[c];
-        if (!cell) continue;
-
-        if (
-          !detectedYear &&
-          (cell.includes('refiere la consulta') || cell.includes('ano gravable') || cell.startsWith('ano'))
-        ) {
-          const adj = firstNonEmptyAfter(row, c);
-          const m = adj.match(/20\d{2}/) || cell.match(/20\d{2}/);
-          if (m) detectedYear = Number(m[0]);
-        }
-
-        if (
-          !detectedId &&
-          r < 18 &&
-          (cell.includes('identificacion:') || cell === 'identificacion' || cell.includes('numero de documento'))
-        ) {
-          const adj = firstNonEmptyAfter(row, c);
-          if (adj && onlyDigits(adj).length >= 5) detectedId = adj;
-        }
-
-        if (
-          !detectedName &&
-          r < 18 &&
-          (cell.includes('nombres / razon social') ||
-            cell.includes('nombre / razon social') ||
-            cell.includes('razon social:') ||
-            cell.includes('apellidos y nombres'))
-        ) {
-          const adj = firstNonEmptyAfter(row, c);
-          if (adj && adj.length >= 3 && !normalizeText(adj).includes('nit')) {
-            detectedName = adj;
+      // Metadatos del encabezado (primeras 14 filas, sin importar en qué columna estén)
+      if (r < 14) {
+        for (let c = 0; c < rowNorm.length; c++) {
+          const cell = rowNorm[c];
+          if (!cell) continue;
+          if (!detectedYear && (cell.includes('refiere la consulta') || cell.includes('ano gravable'))) {
+            const adj = firstNonEmptyAfter(row, c);
+            const m = adj.match(/20\d{2}/) || cell.match(/20\d{2}/);
+            if (m) detectedYear = Number(m[0]);
           }
-        }
-
-        // Topes oficiales por coincidencia de concepto (independiente del número de fila)
-        if (cell.includes('tope 1') && cell.includes('ingres')) {
-          const n = getRowAmount(row, c);
-          if (n !== null && ingresos === null) ingresos = n;
-        } else if (cell.includes('tope 2') && cell.includes('patrimon')) {
-          const n = getRowAmount(row, c);
-          if (n !== null && patrimonio === null) patrimonio = n;
-        } else if (cell.includes('tope 3') && cell.includes('consum')) {
-          const n = getRowAmount(row, c);
-          if (n !== null && consumosTC === null) consumosTC = n;
-        } else if (cell.includes('tope 4') && (cell.includes('movim') || cell.includes('consign'))) {
-          const n = getRowAmount(row, c);
-          if (n !== null && consignaciones === null) consignaciones = n;
-        } else if (cell.includes('tope 5') && cell.includes('compra')) {
-          const n = getRowAmount(row, c);
-          if (n !== null && compras === null) compras = n;
-        }
-
-        // Conceptos fiscales en cualquier fila de detalle
-        if (cell.includes('saldo a favor') && cell.includes('dian')) {
-          const n = getRowAmount(row, c);
-          if (n !== null) saldoAFavorExogena += n;
-        } else if (cell.includes('saldo a favor') || cell.includes('r131') || cell.includes('r133')) {
-          const n = getRowAmount(row, c);
-          if (n !== null) saldoAFavorExogena += n;
-        }
-
-        if (cell.includes('r132') || cell.includes('retenciones ano gravable') || cell.includes('retencion en la fuente')) {
-          const n = getRowAmount(row, c);
-          if (n !== null && !cell.startsWith('tope ')) retenciones += n;
-        }
-
-        if (cell.includes('facturacion electronica susceptible de beneficio')) {
-          const n = getRowAmount(row, c);
-          if (n !== null && n > facturacionElectronica) facturacionElectronica = n;
+          if (!detectedId && cell.startsWith('identificacion')) {
+            const adj = firstNonEmptyAfter(row, c);
+            if (adj && onlyDigits(adj).length >= 5) detectedId = adj;
+          }
+          if (!detectedName && (cell.includes('nombres') || cell.includes('razon social'))) {
+            const adj = firstNonEmptyAfter(row, c);
+            if (adj && adj.length >= 3 && !normalizeText(adj).includes('nit')) detectedName = adj;
+          }
         }
       }
 
-      // Agrupar terceros reportantes (cualquier fila que tenga NIT en Col A y Razón Social en Col B)
+      // Concepto y valor por fila: prioridad Col E (idx 4), Col F (idx 5), Col G (idx 6); si cambian, busca en toda la fila
+      const label = rowNorm[4] || rowNorm.find((x) => x.includes('tope ') || x.includes('saldo a favor') || x.includes('facturacion electronica')) || '';
+      const uso = rowNorm[6] || '';
+      const rowVal = parseNumericValue(row[5]) ?? getRowAmount(row, 4);
+
+      if (rowVal !== null) {
+        if (label.includes('tope 1') && ingresos === null) { ingresos = rowVal; continue; }
+        if (label.includes('tope 2') && patrimonio === null) { patrimonio = rowVal; continue; }
+        if (label.includes('tope 3') && consumosTC === null) { consumosTC = rowVal; continue; }
+        if (label.includes('tope 4') && consignaciones === null) { consignaciones = rowVal; continue; }
+        if (label.includes('tope 5') && compras === null) { compras = rowVal; continue; }
+
+        if (label.includes('total saldo a favor') || label.includes('saldo a favor') || uso.includes('r131') || uso.includes('r133')) {
+          saldoAFavorExogena += rowVal;
+        } else if (uso.includes('r132') || label.includes('retencion')) {
+          retenciones += rowVal;
+        } else if (label.includes('facturacion electronica susceptible de beneficio')) {
+          facturacionElectronica = Math.max(facturacionElectronica, rowVal);
+        }
+      }
+
+      // Terceros reportantes únicos (NIT en Col A y Razón Social en Col B)
       const colA = onlyDigits(row[0]);
       const colB = String(row[1] ?? '').trim();
       if (colA.length >= 5 && colB.length >= 2 && !normalizeText(colB).includes('nombre / razon social')) {
@@ -410,7 +378,6 @@ export function MustDeclarePage({
         entityMap.set(key, prev);
       }
     }
-
     if (!detectedYear) {
       const m = fileName.match(/20(2[0-9])/);
       if (m) detectedYear = Number(m[0]);
@@ -1006,7 +973,7 @@ export function MustDeclarePage({
             <div className="flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-900">
               <TrendingUp className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
               <div>
-                <p className="font-extrabold">Saldo a Favor DIAN / Retenciones detectadas</p>
+                <p className="font-extrabold">{evaluation.mustDeclare ? 'Saldo a Favor DIAN / Retenciones detectadas' : 'Recomendación: ¡Presenta tu declaración para recuperar tu Saldo a Favor!'}</p>
                 <p>Saldo a favor reportado: <strong>{formatCOP(result.saldoAFavorExogena)}</strong> · Retenciones R132: <strong>{formatCOP(result.retenciones)}</strong>.</p>
               </div>
             </div>
