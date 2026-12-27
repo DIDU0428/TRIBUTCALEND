@@ -1,3 +1,4 @@
+import { isAndroidNativeApp, startDictamenPayment } from '../services/dictamenPayments';
 import { QuickTaxSimulator } from '../components/QuickTaxSimulator';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createDictamenTicketCloud, getDictamenUsageCloud, markPdfDownloadUsedCloud, markPremiumFreeYearUsedCloud, resetDictamenUsageAdminCloud } from '../services/dictamenCloud';
@@ -224,7 +225,9 @@ export function MustDeclarePage({
   const isEligibleFreeThisQuery =
     freeTestMode || (isPaidPremium && !hasUsedFreeThisYear && !result?.isThirdParty);
   const priceCOP = 5000;
-  const requiresPayment = !isEligibleFreeThisQuery;
+  const [paymentPaid, setPaymentPaid] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const requiresPayment = !isEligibleFreeThisQuery && !paymentPaid;
 
   const yearCfg = YEAR_CONFIG[selectedYear];
   const limitPatrimonio = 4500 * yearCfg.uvt;
@@ -622,6 +625,28 @@ export function MustDeclarePage({
     setProblemText('');
     setShowProblemModal(false);
     setTicketNotice(`Reporte enviado al Administrador (Ticket ${ticket.id}).`);
+  };
+
+
+  const handlePayNow = async () => {
+    if (!result) return;
+    setPaymentBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await startDictamenPayment({
+        taxYear: result.taxYear,
+        identification: result.identification,
+        userName: result.fullName,
+      });
+      if (res.ok) {
+        if (res.channel === 'google_play') setPaymentPaid(true);
+        setTicketNotice(res.message);
+      } else {
+        setErrorMsg(res.message);
+      }
+    } finally {
+      setPaymentBusy(false);
+    }
   };
 
   const handleDownloadExecutivePdf = () => {
@@ -1032,9 +1057,9 @@ export function MustDeclarePage({
           />
 
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm flex flex-wrap items-center gap-3">
-            <button type="button" disabled={isPdfAlreadyUsed || requiresPayment} onClick={handleDownloadExecutivePdf} className={`inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold text-white shadow-md ${isPdfAlreadyUsed || requiresPayment ? 'bg-slate-400 cursor-not-allowed' : 'tc-glow-cta bg-gradient-to-r from-[#2E1065] to-[#6D28D9]'}`}>
+            <button type="button" disabled={isPdfAlreadyUsed || paymentBusy} onClick={() => (requiresPayment ? void handlePayNow() : handleDownloadExecutivePdf())} className={`inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold text-white shadow-md ${isPdfAlreadyUsed ? 'bg-slate-400 cursor-not-allowed' : requiresPayment ? 'tc-glow-cta bg-gradient-to-r from-[#047857] to-[#10B981]' : 'tc-glow-cta bg-gradient-to-r from-[#2E1065] to-[#6D28D9]'}`}>
               {isPdfAlreadyUsed || requiresPayment ? <Lock className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-              {requiresPayment ? `Pagar ${formatCOP(priceCOP)} COP para descargar PDF` : isPdfAlreadyUsed ? 'PDF ya descargado' : 'Descargar Dictamen PDF (1 descarga)'}
+              {requiresPayment ? paymentBusy ? 'Procesando pago...' : (isAndroidNativeApp() ? `Pagar ${formatCOP(priceCOP)} con Google Play` : `Pagar ${formatCOP(priceCOP)} con Wompi`) : isPdfAlreadyUsed ? 'PDF ya descargado' : 'Descargar Dictamen PDF (1 descarga)'}
             </button>
             <button type="button" onClick={handleRequestElaboration} className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#B45309] to-[#D4AF37] px-5 py-3 text-xs font-extrabold text-white shadow-md">
               <Send className="h-4 w-4" />
