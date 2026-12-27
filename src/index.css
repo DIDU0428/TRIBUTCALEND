@@ -176,3 +176,33 @@ main {
   background-size: 200% 100%;
   animation: tcShimmerSweep 8s linear infinite;
 }
+/* Efectos especiales avanzados: Login, Planes y Dictamen Fiscal IA */
+@keyframes tcAuroraShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.tc-aurora-bg {
+  background: linear-gradient(-45deg, #1E0A3C, #2E1065, #4C1D95, #1E1B4B, #3B0764);
+  background-size: 320% 320%;
+  animation: tcAuroraShift 16s ease infinite;
+}
+.tc-card-float {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+.tc-card-float:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px -15px rgba(46, 16, 101, 0.22);
+}
+.tc-glow-cta {
+  position: relative;
+  overflow: hidden;
+}
+.tc-glow-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.22) 50%, transparent 75%);
+  background-size: 220% 100%;
+  animation: tcShimmerSweep 4.5s linear infinite;
+  pointer-events: none;
+}

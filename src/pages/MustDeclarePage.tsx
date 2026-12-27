@@ -6,27 +6,41 @@ import {
   ArrowRight,
   BadgePercent,
   Bug,
+  CalendarClock,
   CheckCircle2,
   Clock,
+  CreditCard,
   Download,
   ExternalLink,
+  FileSpreadsheet,
   FileText,
+  Keyboard,
   Lock,
   RotateCcw,
   Send,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   Upload,
   X,
 } from 'lucide-react';
 
 interface MustDeclarePageProps {
   isPremium?: boolean;
+  isTrial?: boolean;
   isAdmin?: boolean;
   userName?: string;
+  userDocumentId?: string;
 }
 
 type TaxYear = 2025 | 2026;
+
+interface EntitySummary {
+  name: string;
+  count: number;
+  total: number;
+}
 
 interface ParsedExogena {
   taxYear: number;
@@ -38,24 +52,29 @@ interface ParsedExogena {
   consignaciones: number;
   compras: number;
   retenciones: number;
+  saldoAFavorExogena: number;
   facturacionElectronica: number;
   entitiesCount: number;
+  topEntities: EntitySummary[];
   fileName: string;
+  source: 'excel' | 'manual';
+  isThirdParty: boolean;
 }
 
 interface AdminTicket {
   id: string;
-  type: 'elaboracion' | 'problema';
+  type: 'elaboracion' | 'problema' | 'otro_ano';
   createdAt: string;
   userName: string;
   identification: string;
   taxYear: number;
-  status: 'pendiente';
+  status: 'pendiente' | 'en_proceso' | 'finalizado';
   summary: string;
 }
 
 const FREE_MODE_KEY = 'tc_must_declare_free_mode_v1';
 const PDF_LOCK_KEY = 'tc_must_declare_pdf_used_v1';
+const PREMIUM_FREE_USED_KEY = 'tc_dictamen_premium_free_used_v1';
 const ADMIN_TICKETS_KEY = 'tc_admin_tickets_v1';
 
 const YEAR_CONFIG: Record<TaxYear, { uvt: number; resolution: string }> = {
@@ -78,13 +97,15 @@ const normalizeText = (raw: unknown): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
+const onlyDigits = (raw: unknown): string => String(raw ?? '').replace(/[^\d]/g, '');
+
 const parseNumericValue = (raw: unknown): number | null => {
   if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
-  const s = String(raw ?? '').trim();
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
   if (!s) return null;
   const cleaned = s.replace(/\$/g, '').replace(/\s+/g, '');
   if (!cleaned || !/\d/.test(cleaned)) return null;
-  // Formato colombiano: 1.234.567,89 o estándar: 1234567.89
   if (/^\-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(cleaned)) {
     const n = Number(cleaned.replace(/\./g, '').replace(',', '.'));
     return Number.isFinite(n) ? n : null;
@@ -97,9 +118,9 @@ const parseNumericValue = (raw: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-const readUsedPdfKeys = (): string[] => {
+const readJsonList = (key: string): string[] => {
   try {
-    const raw = localStorage.getItem(PDF_LOCK_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as string[]) : [];
   } catch {
     return [];
@@ -113,50 +134,105 @@ const saveAdminTicket = (ticket: AdminTicket) => {
     list.unshift(ticket);
     localStorage.setItem(ADMIN_TICKETS_KEY, JSON.stringify(list));
   } catch {
-    // Silencioso en caso de cuota de almacenamiento
+    // ignore
   }
 };
 
+function checkIfDifferentTaxpayer(
+  detectedName: string,
+  detectedId: string,
+  userName: string,
+  userDocId: string
+): boolean {
+  const docA = onlyDigits(detectedId);
+  const docB = onlyDigits(userDocId);
+  if (docA && docB && docA.length >= 5 && docB.length >= 5) {
+    return docA !== docB;
+  }
+  const nameA = normalizeText(detectedName);
+  const nameB = normalizeText(userName);
+  if (nameA.length >= 6 && nameB.length >= 6) {
+    const tokensB = nameB.split(' ').filter((t) => t.length >= 3);
+    const matches = tokensB.filter((t) => nameA.includes(t));
+    if (tokensB.length >= 2 && matches.length === 0) return true;
+  }
+  return false;
+}
+
 export function MustDeclarePage({
   isPremium = false,
+  isTrial = false,
   isAdmin = false,
   userName = '',
+  userDocumentId = '',
 }: MustDeclarePageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedYear, setSelectedYear] = useState<TaxYear>(2025);
   const [freeTestMode, setFreeTestMode] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem(FREE_MODE_KEY);
-      return saved === null ? true : saved === 'true';
+      return localStorage.getItem(FREE_MODE_KEY) === 'true';
     } catch {
-      return true;
+      return false;
     }
   });
-  const [step, setStep] = useState<'upload' | 'scanning' | 'result'>('upload');
+  const [step, setStep] = useState<'upload' | 'scanning' | 'confirm' | 'result'>('upload');
   const [scanProgress, setScanProgress] = useState(0);
-  const [scanLabel, setScanLabel] = useState('Leyendo archivo oficial de la DIAN...');
+  const [scanLabel, setScanLabel] = useState('Escaneando conceptos oficiales DIAN...');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [uploadFailed, setUploadFailed] = useState(false);
+  const [showManualForm, setShowManualForm] = useState(false);
   const [result, setResult] = useState<ParsedExogena | null>(null);
+  const [thirdPartyAuthorized, setThirdPartyAuthorized] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [ticketNotice, setTicketNotice] = useState<string | null>(null);
   const [showProblemModal, setShowProblemModal] = useState(false);
   const [problemText, setProblemText] = useState('');
-  const [pdfUsedKeys, setPdfUsedKeys] = useState<string[]>(() => readUsedPdfKeys());
+  const [pdfUsedKeys, setPdfUsedKeys] = useState<string[]>(() => readJsonList(PDF_LOCK_KEY));
+  const [premiumUsedYears, setPremiumUsedYears] = useState<string[]>(() =>
+    readJsonList(PREMIUM_FREE_USED_KEY)
+  );
+
+  // Estado del formulario manual (solo visible si falla la carga)
+  const [manualForm, setManualForm] = useState({
+    fullName: userName || '',
+    identification: userDocumentId || '',
+    ingresos: '',
+    patrimonio: '',
+    consumosTC: '',
+    consignaciones: '',
+    compras: '',
+    retenciones: '',
+    saldoAFavor: '',
+  });
+
+  // Regla exacta de precios:
+  // - Premium PAGO (!isTrial): 1 consulta GRATIS por cada Año Gravable (si no es tercero).
+  // - Segunda consulta del mismo año, tercero, Plan Gratuito o Prueba (isTrial): $5.000 COP.
+  const isPaidPremium = Boolean(isPremium && !isTrial);
+  const premiumYearKey = `${normalizeText(userName || 'user')}_${selectedYear}`;
+  const hasUsedFreeThisYear = premiumUsedYears.includes(premiumYearKey);
+  const isEligibleFreeThisQuery =
+    freeTestMode || (isPaidPremium && !hasUsedFreeThisYear && !result?.isThirdParty);
+  const priceCOP = 5000;
+  const requiresPayment = !isEligibleFreeThisQuery;
 
   const yearCfg = YEAR_CONFIG[selectedYear];
   const limitPatrimonio = 4500 * yearCfg.uvt;
   const limit1400 = 1400 * yearCfg.uvt;
-  const priceLabel = freeTestMode
-    ? 'GRATIS (Modo Prueba)'
-    : isPremium
-      ? '$5.000 COP (Tarifa Premium)'
-      : '$10.000 COP (Tarifa Plan Gratuito)';
 
-  const pdfLockKey = result
-    ? `${result.taxYear}_${result.identification || 'sin_id'}`
-    : '';
+  const pdfLockKey = result ? `${result.taxYear}_${result.identification || 'sin_id'}_${result.source}` : '';
   const isPdfAlreadyUsed = Boolean(pdfLockKey && pdfUsedKeys.includes(pdfLockKey));
+
+  const priceBadge = freeTestMode
+    ? 'Admin · Modo Prueba: $0 COP'
+    : isPaidPremium && !hasUsedFreeThisYear
+      ? `GRATIS · 1ra consulta AG ${selectedYear} (Plan Premium)`
+      : isPaidPremium && hasUsedFreeThisYear
+        ? `${formatCOP(priceCOP)} COP · Ya usaste tu consulta gratis AG ${selectedYear}`
+        : isTrial
+          ? `${formatCOP(priceCOP)} COP · Usuarios en prueba deben pagar`
+          : `${formatCOP(priceCOP)} COP · Tarifa por consulta`;
 
   const toggleFreeMode = () => {
     const next = !freeTestMode;
@@ -168,23 +244,22 @@ export function MustDeclarePage({
     }
   };
 
-  const resetPdfLock = () => {
-    if (!pdfLockKey) return;
-    const next = pdfUsedKeys.filter((k) => k !== pdfLockKey);
-    setPdfUsedKeys(next);
+  const resetTestLocks = () => {
+    setPdfUsedKeys([]);
+    setPremiumUsedYears([]);
     try {
-      localStorage.setItem(PDF_LOCK_KEY, JSON.stringify(next));
+      localStorage.removeItem(PDF_LOCK_KEY);
+      localStorage.removeItem(PREMIUM_FREE_USED_KEY);
     } catch {
       // ignore
     }
-    setTicketNotice('Descarga única de PDF restablecida (modo Admin).');
+    setTicketNotice('Bloqueos de PDF y consulta gratis restablecidos (modo Admin).');
   };
 
   const parseDianExcel = (buffer: ArrayBuffer, fileName: string): ParsedExogena => {
     const wb = XLSX.read(buffer, { type: 'array' });
     const sheetName =
-      wb.SheetNames.find((n) => normalizeText(n).includes('reporte')) ||
-      wb.SheetNames[0];
+      wb.SheetNames.find((n) => normalizeText(n).includes('reporte')) || wb.SheetNames[0];
     if (!sheetName) {
       throw new Error('El archivo no contiene hojas de cálculo válidas.');
     }
@@ -197,7 +272,7 @@ export function MustDeclarePage({
     });
 
     if (!rows.length) {
-      throw new Error('La hoja del archivo está vacía.');
+      throw new Error(`La hoja "${sheetName}" está vacía.`);
     }
 
     let detectedYear = 0;
@@ -210,30 +285,29 @@ export function MustDeclarePage({
     let consignaciones: number | null = null;
     let compras: number | null = null;
     let retenciones = 0;
+    let saldoAFavorExogena = 0;
     let facturacionElectronica = 0;
-    const entities = new Set<string>();
+    const entityMap = new Map<string, EntitySummary>();
 
-    const findAdjacentValue = (row: unknown[], startIdx: number): string => {
-      for (let c = startIdx + 1; c < row.length; c++) {
-        const txt = String(row[c] ?? '').trim();
-        if (txt) return txt;
+    const firstNonEmptyAfter = (row: unknown[], idx: number): string => {
+      for (let c = idx + 1; c < row.length; c++) {
+        const s = String(row[c] ?? '').trim();
+        if (s) return s;
       }
       return '';
     };
 
-    const findRowNumeric = (row: unknown[], startIdx: number): number | null => {
-      for (let c = startIdx + 1; c < row.length; c++) {
-        const val = parseNumericValue(row[c]);
-        if (val !== null) return val;
-      }
-      for (let c = row.length - 1; c >= 0; c--) {
-        if (c === startIdx) continue;
-        const val = parseNumericValue(row[c]);
-        if (val !== null) return val;
+    const getRowAmount = (row: unknown[], labelIdx: number): number | null => {
+      const colF = parseNumericValue(row[5]);
+      if (colF !== null) return colF;
+      for (let c = labelIdx + 1; c < row.length; c++) {
+        const n = parseNumericValue(row[c]);
+        if (n !== null) return n;
       }
       return null;
     };
 
+    // Búsqueda 100% dinámica por conceptos (sin importar en qué fila aparezcan)
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r] || [];
       const rowNorm = row.map((cell) => normalizeText(cell));
@@ -242,143 +316,120 @@ export function MustDeclarePage({
         const cell = rowNorm[c];
         if (!cell) continue;
 
-        // 1. Año gravable
         if (
           !detectedYear &&
-          (cell.includes('ano al que se refiere') ||
-            cell.includes('ano gravable') ||
-            cell === 'ano')
+          (cell.includes('refiere la consulta') || cell.includes('ano gravable') || cell.startsWith('ano'))
         ) {
-          const rawAdj = findAdjacentValue(row, c);
-          const match = rawAdj.match(/20\d{2}/) || cell.match(/20\d{2}/);
-          if (match) detectedYear = Number(match[0]);
+          const adj = firstNonEmptyAfter(row, c);
+          const m = adj.match(/20\d{2}/) || cell.match(/20\d{2}/);
+          if (m) detectedYear = Number(m[0]);
         }
 
-        // 2. Identificación
         if (
           !detectedId &&
-          (cell.includes('identificacion') || cell.includes('numero de documento'))
+          r < 18 &&
+          (cell.includes('identificacion:') || cell === 'identificacion' || cell.includes('numero de documento'))
         ) {
-          const adj = findAdjacentValue(row, c);
-          if (adj && /\d{5,}/.test(adj.replace(/[^\d]/g, ''))) {
-            detectedId = adj;
-          }
+          const adj = firstNonEmptyAfter(row, c);
+          if (adj && onlyDigits(adj).length >= 5) detectedId = adj;
         }
 
-        // 3. Nombre / Razón social (solo en encabezado, antes de tabla detalle)
         if (
           !detectedName &&
-          r < 14 &&
+          r < 18 &&
           (cell.includes('nombres / razon social') ||
             cell.includes('nombre / razon social') ||
-            cell.includes('apellidos y nombres') ||
-            cell.startsWith('nombre'))
+            cell.includes('razon social:') ||
+            cell.includes('apellidos y nombres'))
         ) {
-          const adj = findAdjacentValue(row, c);
+          const adj = firstNonEmptyAfter(row, c);
           if (adj && adj.length >= 3 && !normalizeText(adj).includes('nit')) {
             detectedName = adj;
           }
         }
 
-        // 4. Los 5 topes oficiales de la DIAN
-        if (
-          cell.includes('tope 1') ||
-          (cell.includes('ingresos') && (cell.includes('tope') || r < 25))
-        ) {
-          const val = findRowNumeric(row, c);
-          if (val !== null && ingresos === null) ingresos = val;
-        }
-        if (
-          cell.includes('tope 2') ||
-          (cell.includes('patrimonio') && (cell.includes('tope') || r < 25))
-        ) {
-          const val = findRowNumeric(row, c);
-          if (val !== null && patrimonio === null) patrimonio = val;
-        }
-        if (
-          cell.includes('tope 3') ||
-          cell.includes('consumo tc') ||
-          cell.includes('consumos mediante tarjeta') ||
-          (cell.includes('tarjeta') && cell.includes('tope'))
-        ) {
-          const val = findRowNumeric(row, c);
-          if (val !== null && consumosTC === null) consumosTC = val;
-        }
-        if (
-          cell.includes('tope 4') ||
-          (cell.includes('movimiento') && cell.includes('tope')) ||
-          cell.includes('consignaciones') ||
-          cell.includes('depositos')
-        ) {
-          const val = findRowNumeric(row, c);
-          if (val !== null && consignaciones === null) consignaciones = val;
-        }
-        if (
-          cell.includes('tope 5') ||
-          (cell.includes('compras') && (cell.includes('tope') || r < 25))
-        ) {
-          const val = findRowNumeric(row, c);
-          if (val !== null && compras === null) compras = val;
+        // Topes oficiales por coincidencia de concepto (independiente del número de fila)
+        if (cell.includes('tope 1') && cell.includes('ingres')) {
+          const n = getRowAmount(row, c);
+          if (n !== null && ingresos === null) ingresos = n;
+        } else if (cell.includes('tope 2') && cell.includes('patrimon')) {
+          const n = getRowAmount(row, c);
+          if (n !== null && patrimonio === null) patrimonio = n;
+        } else if (cell.includes('tope 3') && cell.includes('consum')) {
+          const n = getRowAmount(row, c);
+          if (n !== null && consumosTC === null) consumosTC = n;
+        } else if (cell.includes('tope 4') && (cell.includes('movim') || cell.includes('consign'))) {
+          const n = getRowAmount(row, c);
+          if (n !== null && consignaciones === null) consignaciones = n;
+        } else if (cell.includes('tope 5') && cell.includes('compra')) {
+          const n = getRowAmount(row, c);
+          if (n !== null && compras === null) compras = n;
         }
 
-        // 5. Retenciones (R132) y Facturación Electrónica (1%)
-        if (cell.includes('r132') || cell.includes('retenciones ano gravable')) {
-          const val = findRowNumeric(row, c);
-          if (val !== null) retenciones += val;
+        // Conceptos fiscales en cualquier fila de detalle
+        if (cell.includes('saldo a favor') && cell.includes('dian')) {
+          const n = getRowAmount(row, c);
+          if (n !== null) saldoAFavorExogena += n;
+        } else if (cell.includes('saldo a favor') || cell.includes('r131') || cell.includes('r133')) {
+          const n = getRowAmount(row, c);
+          if (n !== null) saldoAFavorExogena += n;
         }
-        if (
-          cell.includes('facturacion electronica susceptible de beneficio') ||
-          cell.includes('facturacion electronica')
-        ) {
-          const val = findRowNumeric(row, c);
-          if (val !== null && val > facturacionElectronica) {
-            facturacionElectronica = val;
-          }
+
+        if (cell.includes('r132') || cell.includes('retenciones ano gravable') || cell.includes('retencion en la fuente')) {
+          const n = getRowAmount(row, c);
+          if (n !== null && !cell.startsWith('tope ')) retenciones += n;
+        }
+
+        if (cell.includes('facturacion electronica susceptible de beneficio')) {
+          const n = getRowAmount(row, c);
+          if (n !== null && n > facturacionElectronica) facturacionElectronica = n;
         }
       }
 
-      // Contar terceros reportantes únicos (NIT / Nombre en filas de detalle)
-      if (r >= 19) {
-        const nitCell = String(row[0] ?? '').trim();
-        if (nitCell && /\d{5,}/.test(nitCell.replace(/[^\d]/g, ''))) {
-          entities.add(nitCell);
-        }
+      // Agrupar terceros reportantes (cualquier fila que tenga NIT en Col A y Razón Social en Col B)
+      const colA = onlyDigits(row[0]);
+      const colB = String(row[1] ?? '').trim();
+      if (colA.length >= 5 && colB.length >= 2 && !normalizeText(colB).includes('nombre / razon social')) {
+        const val = parseNumericValue(row[5]) ?? 0;
+        const key = normalizeText(colB);
+        const prev = entityMap.get(key) || { name: colB, count: 0, total: 0 };
+        prev.count += 1;
+        prev.total += Math.abs(val);
+        entityMap.set(key, prev);
       }
     }
 
-    // Fallback secundario para año en el nombre del archivo si no vino en celda
     if (!detectedYear) {
       const m = fileName.match(/20(2[0-9])/);
       if (m) detectedYear = Number(m[0]);
     }
 
-    // Validación estricta de año gravable
     if (!detectedYear) {
       throw new Error(
-        'Archivo rechazado: no fue posible identificar el Año Gravable dentro de la Exógena. Asegúrate de subir el archivo oficial descargado de la DIAN sin editar.'
+        `No fue posible detectar el Año Gravable en "${sheetName}". Puedes intentar de nuevo o digitar manualmente los 5 topes.`
       );
     }
-
     if (detectedYear !== selectedYear) {
       throw new Error(
-        `Archivo rechazado: el documento corresponde al Año Gravable ${detectedYear}, pero seleccionaste AG ${selectedYear}. Por favor selecciona el año correcto o carga el archivo Exógena AG ${selectedYear} sin modificar.`
+        `El archivo corresponde al Año Gravable ${detectedYear}, pero seleccionaste AG ${selectedYear}. Cambia el año o sube el archivo correcto.`
       );
     }
 
-    // Validación estricta: exigir Nombre + los 5 topes oficiales
     const missing: string[] = [];
     if (!detectedName) missing.push('Nombre o Razón Social');
-    if (ingresos === null) missing.push('Tope 1 (Ingresos)');
-    if (patrimonio === null) missing.push('Tope 2 (Patrimonio)');
-    if (consumosTC === null) missing.push('Tope 3 (Consumos con Tarjeta)');
-    if (consignaciones === null) missing.push('Tope 4 (Consignaciones / Movimientos)');
-    if (compras === null) missing.push('Tope 5 (Compras)');
+    if (ingresos === null) missing.push('Tope 1 - Ingresos');
+    if (patrimonio === null) missing.push('Tope 2 - Patrimonio');
+    if (consumosTC === null) missing.push('Tope 3 - Consumo TC');
+    if (consignaciones === null) missing.push('Tope 4 - Movimiento');
+    if (compras === null) missing.push('Tope 5 - Compras');
 
     if (missing.length > 0) {
       throw new Error(
-        `Archivo rechazado: faltan campos obligatorios de la Exógena oficial (${missing.join(', ')}). Descarga el Excel original desde la DIAN sin eliminar filas ni columnas.`
+        `No se encontraron todos los conceptos obligatorios en la hoja "${sheetName}": ${missing.join(', ')}. Puedes digitar los valores manualmente.`
       );
     }
+
+    const isThirdParty = checkIfDifferentTaxpayer(detectedName, detectedId, userName, userDocumentId);
 
     return {
       taxYear: detectedYear,
@@ -390,249 +441,143 @@ export function MustDeclarePage({
       consignaciones: consignaciones ?? 0,
       compras: compras ?? 0,
       retenciones,
+      saldoAFavorExogena,
       facturacionElectronica,
-      entitiesCount: entities.size,
+      entitiesCount: entityMap.size,
+      topEntities: Array.from(entityMap.values()).sort((a, b) => b.total - a.total).slice(0, 6),
       fileName,
+      source: 'excel',
+      isThirdParty,
     };
   };
 
-  const handleFileProcess = (file: File) => {
+  const handleFileProcess = async (file: File) => {
     setErrorMsg(null);
     setTicketNotice(null);
+    setUploadFailed(false);
+    setShowManualForm(false);
+    setThirdPartyAuthorized(false);
 
     if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
-      setErrorMsg(
-        'Formato no permitido. Sube el archivo Excel oficial de Exógena descargado de la DIAN (.xlsx o .xls).'
-      );
+      setUploadFailed(true);
+      setErrorMsg('Formato no válido. Sube el Excel oficial (.xlsx / .xls) o digita tus topes manualmente.');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const buffer = ev.target?.result;
-      if (!(buffer instanceof ArrayBuffer)) {
-        setErrorMsg('No se pudo leer el archivo seleccionado.');
-        return;
-      }
+    setStep('scanning');
+    setScanProgress(22);
+    setScanLabel('Escaneando conceptos oficiales DIAN en todas las filas...');
 
-      setStep('scanning');
-      setScanProgress(18);
-      setScanLabel('Validando estructura oficial DIAN (hoja Reporte)...');
-
-      window.setTimeout(() => {
-        setScanProgress(55);
-        setScanLabel(`Verificando Año Gravable ${selectedYear} y los 5 topes legales...`);
-      }, 350);
+    try {
+      const buffer = await file.arrayBuffer();
+      setScanProgress(64);
+      setScanLabel(`Validando titular, AG ${selectedYear}, 5 topes y saldo a favor DIAN...`);
 
       window.setTimeout(() => {
         try {
           const parsed = parseDianExcel(buffer, file.name);
           setScanProgress(100);
-          setScanLabel('Diagnóstico completado con éxito.');
           setResult(parsed);
-          window.setTimeout(() => setStep('result'), 300);
+          setStep('confirm');
         } catch (err) {
           setStep('upload');
           setScanProgress(0);
-          setErrorMsg(
-            err instanceof Error
-              ? err.message
-              : 'No fue posible analizar el archivo de Exógena.'
-          );
+          setUploadFailed(true);
+          setErrorMsg(err instanceof Error ? err.message : 'No fue posible leer el archivo de Exógena.');
         }
-      }, 850);
-    };
-    reader.onerror = () => {
-      setErrorMsg('Error al abrir el archivo en tu dispositivo.');
-    };
-    reader.readAsArrayBuffer(file);
+      }, 450);
+    } catch {
+      setStep('upload');
+      setScanProgress(0);
+      setUploadFailed(true);
+      setErrorMsg('No se pudo abrir el archivo en tu dispositivo. Puedes digitar los valores manualmente.');
+    }
+  };
+
+  const handleManualSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const fullName = manualForm.fullName.trim();
+    const identification = manualForm.identification.trim();
+    if (!fullName || !identification) {
+      setErrorMsg('Ingresa el Nombre completo y el Número de Identificación.');
+      return;
+    }
+    const isThirdParty = checkIfDifferentTaxpayer(fullName, identification, userName, userDocumentId);
+    setResult({
+      taxYear: selectedYear,
+      fullName,
+      identification,
+      ingresos: parseNumericValue(manualForm.ingresos) ?? 0,
+      patrimonio: parseNumericValue(manualForm.patrimonio) ?? 0,
+      consumosTC: parseNumericValue(manualForm.consumosTC) ?? 0,
+      consignaciones: parseNumericValue(manualForm.consignaciones) ?? 0,
+      compras: parseNumericValue(manualForm.compras) ?? 0,
+      retenciones: parseNumericValue(manualForm.retenciones) ?? 0,
+      saldoAFavorExogena: parseNumericValue(manualForm.saldoAFavor) ?? 0,
+      facturacionElectronica: 0,
+      entitiesCount: 0,
+      topEntities: [],
+      fileName: 'Carga manual',
+      source: 'manual',
+      isThirdParty,
+    });
+    setThirdPartyAuthorized(false);
+    setShowManualForm(false);
+    setErrorMsg(null);
+    setStep('confirm');
+  };
+
+  const confirmAndViewResult = () => {
+    if (!result) return;
+    if (result.isThirdParty && !thirdPartyAuthorized) {
+      setErrorMsg('Debes autorizar expresamente continuar con la Exógena de otra persona.');
+      return;
+    }
+    if (isPaidPremium && !hasUsedFreeThisYear && !result.isThirdParty && !freeTestMode) {
+      const updated = Array.from(new Set([...premiumUsedYears, premiumYearKey]));
+      setPremiumUsedYears(updated);
+      try {
+        localStorage.setItem(PREMIUM_FREE_USED_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+    }
+    setErrorMsg(null);
+    setStep('result');
   };
 
   const evaluation = useMemo(() => {
     if (!result) return null;
     const rows = [
-      {
-        label: 'Ingresos brutos',
-        topeName: 'Tope 1',
-        value: result.ingresos,
-        limit: limit1400,
-        uvtCount: '1.400 UVT',
-      },
-      {
-        label: 'Patrimonio bruto',
-        topeName: 'Tope 2',
-        value: result.patrimonio,
-        limit: limitPatrimonio,
-        uvtCount: '4.500 UVT',
-      },
-      {
-        label: 'Consumos con tarjeta de crédito',
-        topeName: 'Tope 3',
-        value: result.consumosTC,
-        limit: limit1400,
-        uvtCount: '1.400 UVT',
-      },
-      {
-        label: 'Consignaciones / depósitos / inversiones',
-        topeName: 'Tope 4',
-        value: result.consignaciones,
-        limit: limit1400,
-        uvtCount: '1.400 UVT',
-      },
-      {
-        label: 'Compras y consumos totales',
-        topeName: 'Tope 5',
-        value: result.compras,
-        limit: limit1400,
-        uvtCount: '1.400 UVT',
-      },
-    ].map((item) => {
-      const pct = item.limit > 0 ? Math.min(100, (item.value / item.limit) * 100) : 0;
-      const exceeded = item.value >= item.limit;
-      return { ...item, pct, exceeded };
-    });
-
+      { label: 'Ingresos brutos', topeName: 'Tope 1', value: result.ingresos, limit: limit1400, uvtCount: '1.400 UVT' },
+      { label: 'Patrimonio bruto', topeName: 'Tope 2', value: result.patrimonio, limit: limitPatrimonio, uvtCount: '4.500 UVT' },
+      { label: 'Consumos con tarjeta', topeName: 'Tope 3', value: result.consumosTC, limit: limit1400, uvtCount: '1.400 UVT' },
+      { label: 'Consignaciones / movimientos', topeName: 'Tope 4', value: result.consignaciones, limit: limit1400, uvtCount: '1.400 UVT' },
+      { label: 'Compras y consumos totales', topeName: 'Tope 5', value: result.compras, limit: limit1400, uvtCount: '1.400 UVT' },
+    ].map((item) => ({
+      ...item,
+      pct: item.limit > 0 ? Math.min(100, (item.value / item.limit) * 100) : 0,
+      exceeded: item.value >= item.limit,
+    }));
     const mustDeclare = rows.some((r) => r.exceeded);
     const exceededCount = rows.filter((r) => r.exceeded).length;
-    const feDeduction = result.facturacionElectronica * 0.01;
-    return { rows, mustDeclare, exceededCount, feDeduction };
+    const hasPotentialSaldoFavor = result.saldoAFavorExogena > 0 || (result.retenciones > 0 && !mustDeclare);
+    return { rows, mustDeclare, exceededCount, hasPotentialSaldoFavor };
   }, [result, limit1400, limitPatrimonio]);
 
-  const handleDownloadExecutivePdf = () => {
-    if (!result || !evaluation) return;
-    if (isPdfAlreadyUsed) {
-      setErrorMsg(
-        'La descarga única del informe PDF para este pago ya fue utilizada.'
-      );
-      return;
-    }
-
-    const emissionDate = new Date().toLocaleDateString('es-CO', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-
-    const rowsHtml = evaluation.rows
-      .map(
-        (r) => `
-        <tr>
-          <td><strong>${r.topeName}</strong> · ${r.label}</td>
-          <td style="text-align:right;">${formatCOP(r.value)}</td>
-          <td style="text-align:right;">${formatCOP(r.limit)} (${r.uvtCount})</td>
-          <td style="text-align:center;font-weight:700;color:${r.exceeded ? '#991B1B' : '#065F46'};">
-            ${r.exceeded ? 'SUPERA TOPE' : 'DENTRO DEL LÍMITE'}
-          </td>
-        </tr>`
-      )
-      .join('');
-
-    const html = `<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8" />
-<title>Informe Técnico de Diagnóstico Fiscal AG ${result.taxYear} - TRIBUTCALEND</title>
-<style>
-  body { font-family: Georgia, "Times New Roman", serif; color: #0F172A; margin: 40px 48px; line-height: 1.62; font-size: 11pt; }
-  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #2E1065; padding-bottom: 14px; margin-bottom: 24px; }
-  .brand { font-family: Arial, sans-serif; font-size: 20pt; font-weight: 800; color: #2E1065; letter-spacing: 0.5px; }
-  .sub { font-family: Arial, sans-serif; font-size: 8.5pt; color: #64748B; text-transform: uppercase; letter-spacing: 1.2px; }
-  .badge { font-family: Arial, sans-serif; padding: 8px 16px; border-radius: 6px; font-weight: 800; font-size: 10pt; color: #FFFFFF; background: ${evaluation.mustDeclare ? '#991B1B' : '#065F46'}; }
-  h1 { font-size: 15pt; color: #2E1065; margin: 0 0 8px 0; }
-  h2 { font-family: Arial, sans-serif; font-size: 10.5pt; color: #2E1065; text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid #CBD5E1; padding-bottom: 4px; margin-top: 22px; }
-  p { text-align: justify; margin: 8px 0 12px 0; }
-  .meta { width: 100%; border-collapse: collapse; margin: 14px 0 18px 0; font-family: Arial, sans-serif; font-size: 9.5pt; }
-  .meta td { padding: 6px 10px; border: 1px solid #E2E8F0; }
-  .meta td.k { background: #F8FAFC; font-weight: 700; color: #334155; width: 24%; }
-  table.data { width: 100%; border-collapse: collapse; margin: 14px 0; font-family: Arial, sans-serif; font-size: 9pt; }
-  table.data th { background: #2E1065; color: #FFFFFF; padding: 8px 10px; text-align: left; }
-  table.data td { padding: 8px 10px; border-bottom: 1px solid #CBD5E1; }
-  .callout { background: #F5F3FF; border-left: 4px solid #6D28D9; padding: 12px 16px; margin: 16px 0; font-family: Arial, sans-serif; font-size: 9.5pt; text-align: justify; }
-  .footer { margin-top: 34px; border-top: 1px solid #CBD5E1; padding-top: 12px; font-family: Arial, sans-serif; font-size: 8pt; color: #64748B; text-align: justify; }
-  .seal { margin-top: 28px; text-align: right; font-family: Arial, sans-serif; font-size: 9pt; color: #2E1065; font-weight: 700; }
-  @media print { body { margin: 24px 30px; } }
-</style>
-</head>
-<body>
-  <div class="header">
-    <div>
-      <div class="brand">TRIBUTCALEND</div>
-      <div class="sub">Informe Ejecutivo de Revisión Fiscal · Diagnóstico de Exógena</div>
-    </div>
-    <div class="badge">${evaluation.mustDeclare ? 'OBLIGADO A DECLARAR' : 'NO SUPERA TOPES REPORTADOS'}</div>
-  </div>
-
-  <h1>Dictamen Preliminar de Obligación de Declarar Renta — AG ${result.taxYear}</h1>
-
-  <table class="meta">
-    <tr><td class="k">Contribuyente</td><td>${result.fullName}</td><td class="k">Identificación</td><td>${result.identification}</td></tr>
-    <tr><td class="k">Año Gravable</td><td>AG ${result.taxYear}</td><td class="k">Fecha de Emisión</td><td>${emissionDate}</td></tr>
-    <tr><td class="k">UVT Aplicable</td><td>${formatCOP(yearCfg.uvt)} (${yearCfg.resolution})</td><td class="k">Terceros Reportantes</td><td>${result.entitiesCount}</td></tr>
-  </table>
-
-  <h2>I. Objeto y Alcance del Análisis</h2>
-  <p>El presente informe ejecutivo ha sido emitido con base exclusivamente en el archivo oficial de Información Exógena (hoja <em>Reporte</em>) suministrado por el contribuyente para el Año Gravable ${result.taxYear}. El contraste normativo se realiza frente a los topes legales de patrimonio bruto (4.500 UVT) e ingresos, consumos mediante tarjeta de crédito, consignaciones bancarias y compras totales (1.400 UVT), de conformidad con el Estatuto Tributario colombiano y la resolución de UVT vigente para dicho periodo.</p>
-
-  <h2>II. Evaluación Cuantitativa de los Cinco Topes Legales</h2>
-  <table class="data">
-    <thead>
-      <tr>
-        <th>Concepto Evaluado</th>
-        <th style="text-align:right;">Valor Reportado</th>
-        <th style="text-align:right;">Límite Legal</th>
-        <th style="text-align:center;">Estado</th>
-      </tr>
-    </thead>
-    <tbody>${rowsHtml}</tbody>
-  </table>
-
-  <h2>III. Conclusión Ejecutiva y Hallazgos Adicionales</h2>
-  <p>${
-    evaluation.mustDeclare
-      ? `Con base en la información reportada por terceros a la DIAN, el contribuyente <strong>supera ${evaluation.exceededCount} de los cinco (5) topes legales</strong> evaluados, por lo cual se concluye que <strong>SÍ se encuentra obligado a presentar la Declaración del Impuesto sobre la Renta correspondiente al Año Gravable ${result.taxYear}</strong> dentro del plazo establecido por el calendario tributario.`
-      : `Con base en la información reportada por terceros a la DIAN, el contribuyente <strong>no supera ninguno de los cinco (5) topes legales</strong> evaluados en el archivo analizado. No obstante, esta conclusión depende de la integridad de los datos reportados por terceros; si existen ingresos, consignaciones o bienes no incluidos en la Exógena, deberá validarse su inclusión antes del vencimiento.`
-  }</p>
-
-  <div class="callout">
-    <strong>Retenciones en la Fuente (R132):</strong> ${formatCOP(result.retenciones)}<br/>
-    <strong>Facturación Electrónica susceptible de beneficio (1%):</strong> ${formatCOP(result.facturacionElectronica)} (deducción estimada hasta ${formatCOP(evaluation.feDeduction)} sujeto a requisitos del artículo 336 del Estatuto Tributario).<br/>
-    <strong>Beneficio Exclusivo Clientes Premium TRIBUTCALEND:</strong> 20% de descuento en la elaboración personalizada de tu declaración de renta.
-  </div>
-
-  <div class="seal">Emitido por Motor de Diagnóstico Fiscal · Sello Digital TRIBUTCALEND<br/>Descarga única autorizada — AG ${result.taxYear}</div>
-
-  <div class="footer">
-    <strong>Nota Legal y de Alcance:</strong> Este documento constituye un informe técnico de orientación preliminar construido a partir de los datos suministrados por el usuario en su archivo de Información Exógena. No reemplaza la revisión integral de un Contador Público ni la verificación de la totalidad de documentos soporte frente a la DIAN. Los valores normativos de años proyectados están sujetos a confirmación oficial [VERIFICAR CON DIAN / TEXTO OFICIAL].
-  </div>
-</body>
-</html>`;
-
-    const win = window.open('', '_blank', 'width=920,height=780');
-    if (!win) {
-      setErrorMsg(
-        'Tu navegador bloqueó la ventana del PDF. Permite ventanas emergentes e intenta nuevamente.'
-      );
-      return;
-    }
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
-    win.focus();
-    window.setTimeout(() => {
-      win.print();
-    }, 350);
-
-    // Registrar bloqueo de descarga única por pago
-    const updated = Array.from(new Set([...pdfUsedKeys, pdfLockKey]));
-    setPdfUsedKeys(updated);
-    try {
-      localStorage.setItem(PDF_LOCK_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
-    setTicketNotice(
-      'Informe PDF emitido exitosamente. Esta descarga única quedó registrada.'
-    );
+  const handleRequestOtherYearTicket = () => {
+    const ticket: AdminTicket = {
+      id: `TC-YR-${Date.now()}`,
+      type: 'otro_ano',
+      createdAt: new Date().toISOString(),
+      userName: userName || 'Cliente',
+      identification: userDocumentId || 'Por confirmar',
+      taxYear: 2024,
+      status: 'pendiente',
+      summary: 'Solicitud de consulta de Información Exógena de años anteriores a AG 2025 o no publicados por la DIAN.',
+    };
+    saveAdminTicket(ticket);
+    setTicketNotice(`Ticket ${ticket.id} enviado al Contador. Desde el módulo Administrador daremos solución.`);
   };
 
   const handleRequestElaboration = () => {
@@ -641,20 +586,14 @@ export function MustDeclarePage({
       id: `TC-${Date.now()}`,
       type: 'elaboracion',
       createdAt: new Date().toISOString(),
-      userName: result.fullName || userName || 'Cliente',
+      userName: result.fullName,
       identification: result.identification,
       taxYear: result.taxYear,
       status: 'pendiente',
-      summary: `Solicitud de elaboración de declaración de renta AG ${result.taxYear} (${
-        isPremium ? 'Aplica 20% OFF Premium' : 'Plan Gratuito'
-      }).`,
+      summary: `Solicitud de elaboración de declaración AG ${result.taxYear} (${result.isThirdParty ? 'Tercero autorizado' : 'Titular'}).`,
     };
     saveAdminTicket(ticket);
-    setTicketNotice(
-      `Solicitud enviada a nuestro equipo (Ticket ${ticket.id}). ${
-        isPremium ? 'Se aplicará tu 20% de descuento Premium.' : 'Te contactaremos pronto.'
-      }`
-    );
+    setTicketNotice(`Solicitud enviada (Ticket ${ticket.id}). Nuestro equipo te contactará pronto.`);
   };
 
   const handleSendProblem = (e: React.FormEvent) => {
@@ -665,7 +604,7 @@ export function MustDeclarePage({
       type: 'problema',
       createdAt: new Date().toISOString(),
       userName: result?.fullName || userName || 'Cliente',
-      identification: result?.identification || 'No informada',
+      identification: result?.identification || userDocumentId || 'No informada',
       taxYear: selectedYear,
       status: 'pendiente',
       summary: problemText.trim(),
@@ -673,111 +612,150 @@ export function MustDeclarePage({
     saveAdminTicket(ticket);
     setProblemText('');
     setShowProblemModal(false);
-    setTicketNotice(
-      `Reporte enviado al Administrador (Ticket ${ticket.id}). Gracias por ayudarnos a mejorar.`
-    );
+    setTicketNotice(`Reporte enviado al Administrador (Ticket ${ticket.id}).`);
+  };
+
+  const handleDownloadExecutivePdf = () => {
+    if (!result || !evaluation) return;
+    if (requiresPayment) {
+      setErrorMsg(`Esta consulta requiere pago de ${formatCOP(priceCOP)} COP (solo 1ra consulta por año en Premium pago es gratis).`);
+      return;
+    }
+    if (isPdfAlreadyUsed) {
+      setErrorMsg('La descarga única de este informe PDF ya fue utilizada.');
+      return;
+    }
+
+    const emissionDate = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
+    const rowsHtml = evaluation.rows
+      .map(
+        (r) => `<tr><td><strong>${r.topeName}</strong> · ${r.label}</td><td style="text-align:right;">${formatCOP(r.value)}</td><td style="text-align:right;">${formatCOP(r.limit)} (${r.uvtCount})</td><td style="text-align:center;font-weight:700;color:${r.exceeded ? '#991B1B' : '#065F46'};">${r.exceeded ? 'SUPERA TOPE' : 'DENTRO DEL LÍMITE'}</td></tr>`
+      )
+      .join('');
+
+    const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8" /><title>Dictamen Fiscal IA AG ${result.taxYear}</title><style>
+      body { font-family: Georgia, serif; color: #0F172A; margin: 40px 48px; line-height: 1.62; font-size: 11pt; }
+      .header { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #2E1065; padding-bottom:14px; margin-bottom:24px; }
+      .brand { font-family:Arial,sans-serif; font-size:19pt; font-weight:800; color:#2E1065; }
+      .badge { font-family:Arial,sans-serif; padding:8px 14px; border-radius:6px; font-weight:800; font-size:9.5pt; color:#fff; background:${evaluation.mustDeclare ? '#991B1B' : '#065F46'}; }
+      p { text-align:justify; } table { width:100%; border-collapse:collapse; margin:14px 0; font-family:Arial,sans-serif; font-size:9pt; }
+      th { background:#2E1065; color:#fff; padding:8px; text-align:left; } td { padding:8px; border-bottom:1px solid #CBD5E1; }
+      .callout { background:#F5F3FF; border-left:4px solid #6D28D9; padding:12px 16px; font-family:Arial,sans-serif; font-size:9.5pt; }
+      .footer { margin-top:30px; border-top:1px solid #CBD5E1; padding-top:10px; font-family:Arial,sans-serif; font-size:8pt; color:#64748B; text-align:justify; }
+    </style></head><body>
+      <div class="header"><div><div class="brand">TRIBUTCALEND · Dictamen Fiscal IA</div><div>Informe Ejecutivo de Diagnóstico Tributario</div></div><div class="badge">${evaluation.mustDeclare ? 'OBLIGADO A DECLARAR' : 'NO SUPERA TOPES'}</div></div>
+      <p><strong>Contribuyente:</strong> ${result.fullName} · <strong>Identificación:</strong> ${result.identification} · <strong>AG ${result.taxYear}</strong> · <strong>Emisión:</strong> ${emissionDate} · <strong>Fuente:</strong> ${result.source === 'manual' ? 'Carga manual' : 'Exógena DIAN'}.</p>
+      <table><thead><tr><th>Tope Evaluado</th><th style="text-align:right;">Reportado</th><th style="text-align:right;">Límite Legal</th><th style="text-align:center;">Estado</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      <div class="callout"><strong>Retenciones (R132):</strong> ${formatCOP(result.retenciones)}<br/><strong>Saldo a favor DIAN detectado:</strong> ${formatCOP(result.saldoAFavorExogena)}<br/><strong>Facturación Electrónica (1%):</strong> ${formatCOP(result.facturacionElectronica)}</div>
+      <div class="footer">Informe preliminar basado en la Información Exógena suministrada. No sustituye la revisión integral de un Contador Público ante la DIAN [VERIFICAR CON DIAN / TEXTO OFICIAL].</div>
+    </body></html>`;
+
+    const win = window.open('', '_blank', 'width=920,height=780');
+    if (!win) {
+      setErrorMsg('Permite ventanas emergentes para descargar el PDF.');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    window.setTimeout(() => win.print(), 350);
+
+    const updated = Array.from(new Set([...pdfUsedKeys, pdfLockKey]));
+    setPdfUsedKeys(updated);
+    try {
+      localStorage.setItem(PDF_LOCK_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+    setTicketNotice('Dictamen PDF emitido (descarga única registrada).');
   };
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Encabezado Ejecutivo */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E0A3C] via-[#2E1065] to-[#5B21B6] p-6 sm:p-8 text-white shadow-xl">
-        <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#D4AF37]/20 blur-3xl" />
+      {/* Hero con Aurora animada */}
+      <section className="tc-aurora-bg relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-2xl">
+        <div className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-[#D4AF37]/25 blur-3xl" />
         <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl space-y-2.5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/50 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/60 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
               <Sparkles className="h-3.5 w-3.5" />
-              Producto Estrella · ¿Debo declarar?
+              Dictamen Fiscal IA · Diagnóstico Inteligente DIAN
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Diagnóstico Inteligente de Exógena
+              Análisis Exacto de Información Exógena
             </h1>
             <p className="text-sm sm:text-base text-purple-100 leading-relaxed">
-              <strong>Solo necesitas tu archivo Excel de Exógena</strong> (sin editar)
-              para saber al instante si estás obligado a declarar renta. Disponible
-              únicamente desde el <strong>Año Gravable 2025 en adelante</strong>.
+              Lee automáticamente los <strong>5 topes legales</strong>,{' '}
+              <strong>Saldo a favor DIAN</strong> y <strong>retenciones R132</strong> sin
+              importar en qué fila vengan. Disponible desde <strong>AG 2025</strong>.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
-                {priceLabel}
+                {isEligibleFreeThisQuery ? (
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
+                ) : (
+                  <CreditCard className="h-3.5 w-3.5 text-amber-300" />
+                )}
+                {priceBadge}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37]/25 border border-[#D4AF37]/50 px-3 py-1 text-xs font-bold text-[#FEF3C7]">
                 <BadgePercent className="h-3.5 w-3.5" />
-                Clientes Premium: 20% OFF en tu declaración
+                Premium: 20% OFF en elaboración de renta
               </span>
             </div>
           </div>
 
           {isAdmin && (
-            <button
-              type="button"
-              onClick={toggleFreeMode}
-              className={`rounded-2xl border px-3.5 py-2 text-xs font-bold transition ${
-                freeTestMode
-                  ? 'border-emerald-300 bg-emerald-500/20 text-emerald-100'
-                  : 'border-amber-300 bg-amber-500/20 text-amber-100'
-              }`}
-            >
-              Admin · Modo Prueba Gratis: {freeTestMode ? 'ACTIVO' : 'INACTIVO'}
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={toggleFreeMode}
+                className={`rounded-2xl border px-3.5 py-2 text-xs font-bold ${
+                  freeTestMode ? 'border-emerald-300 bg-emerald-500/20 text-emerald-100' : 'border-amber-300 bg-amber-500/20 text-amber-100'
+                }`}
+              >
+                Admin · Modo Prueba: {freeTestMode ? 'GRATIS' : 'COBRO REAL'}
+              </button>
+              <button
+                type="button"
+                onClick={resetTestLocks}
+                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-white/25 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Resetear bloqueos Admin
+              </button>
+            </div>
           )}
         </div>
       </section>
 
-      {/* Avisos de ticket / error */}
       {ticketNotice && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+        <div className="tc-fade-up flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{ticketNotice}</span>
         </div>
       )}
       {errorMsg && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
+        <div className="tc-fade-up flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      {/* Barra de progreso */}
-      <div className="grid grid-cols-3 gap-2">
-        {[
-          { id: 'upload', label: '1. Subir Exógena' },
-          { id: 'scanning', label: '2. Validando Topes' },
-          { id: 'result', label: '3. Dictamen PDF' },
-        ].map((item, idx) => {
-          const active =
-            step === item.id ||
-            (step === 'scanning' && idx === 0) ||
-            step === 'result';
-          return (
-            <div
-              key={item.id}
-              className={`rounded-xl px-3 py-2 text-center text-xs font-bold transition ${
-                active
-                  ? 'bg-[#2E1065] text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              {item.label}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* PASO 1: Carga de Exógena */}
+      {/* Paso 1: Subir Exógena */}
       {step === 'upload' && (
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+        <section className="tc-card-float rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-extrabold text-[#0F172A]">
-                Selecciona el Año Gravable a consultar
+                Selecciona el Año Gravable (desde AG 2025)
               </h2>
               <p className="text-xs text-slate-500">
-                Solo se admiten archivos oficiales DIAN desde AG 2025 en adelante.
+                Para otros años aún no publicados o anteriores a 2025, crea un ticket con el contador.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {([2025, 2026] as TaxYear[]).map((yr) => (
                 <button
                   key={yr}
@@ -787,14 +765,20 @@ export function MustDeclarePage({
                     setErrorMsg(null);
                   }}
                   className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
-                    selectedYear === yr
-                      ? 'bg-[#2E1065] text-white shadow-md'
-                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    selectedYear === yr ? 'bg-[#2E1065] text-white shadow-md' : 'border border-slate-200 bg-slate-50 text-slate-700'
                   }`}
                 >
                   AG {yr}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={handleRequestOtherYearTicket}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100"
+              >
+                <CalendarClock className="h-3.5 w-3.5" />
+                Otros años (Ticket)
+              </button>
             </div>
           </div>
 
@@ -808,13 +792,11 @@ export function MustDeclarePage({
               e.preventDefault();
               setDragActive(false);
               const f = e.dataTransfer.files?.[0];
-              if (f) handleFileProcess(f);
+              if (f) void handleFileProcess(f);
             }}
             onClick={() => fileInputRef.current?.click()}
             className={`cursor-pointer rounded-3xl border-2 border-dashed p-8 text-center transition ${
-              dragActive
-                ? 'border-[#6D28D9] bg-purple-50'
-                : 'border-purple-200 bg-gradient-to-b from-purple-50/40 to-white hover:border-[#6D28D9]'
+              dragActive ? 'border-[#6D28D9] bg-purple-50' : 'border-purple-200 bg-gradient-to-b from-purple-50/40 to-white hover:border-[#6D28D9]'
             }`}
           >
             <input
@@ -824,318 +806,251 @@ export function MustDeclarePage({
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) handleFileProcess(f);
+                if (f) void handleFileProcess(f);
                 e.target.value = '';
               }}
             />
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2E1065] to-[#7C3AED] text-white shadow-lg">
+            <div className="tc-pulse-gold mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2E1065] to-[#7C3AED] text-white shadow-lg">
               <Upload className="h-7 w-7" />
             </div>
             <p className="text-base font-extrabold text-[#0F172A]">
-              Arrastra tu Excel de Exógena AG {selectedYear} aquí
+              Sube tu Exógena DIAN AG {selectedYear}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              O haz clic para seleccionarlo · Archivo oficial sin editar (.xlsx / .xls)
+              Lectura automática por conceptos oficiales (.xlsx / .xls)
             </p>
           </div>
 
+          {/* Botón de carga manual: SOLO visible si falló la lectura del archivo */}
+          {uploadFailed && !showManualForm && (
+            <div className="tc-fade-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              <p className="text-xs font-semibold text-amber-900">
+                ¿Problemas cargando el Excel? Puedes digitar manualmente los 5 topes de tu Exógena.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowManualForm(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E1065] px-4 py-2 text-xs font-extrabold text-white"
+              >
+                <Keyboard className="h-3.5 w-3.5" />
+                Digitar topes manualmente
+              </button>
+            </div>
+          )}
+
+          {showManualForm && (
+            <form onSubmit={handleManualSubmit} className="tc-fade-up rounded-2xl border border-purple-200 bg-purple-50/40 p-5 space-y-4">
+              <h3 className="text-sm font-extrabold text-[#2E1065]">
+                Ingreso manual de topes Exógena AG {selectedYear}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <input required placeholder="Nombre completo *" value={manualForm.fullName} onChange={(e) => setManualForm({ ...manualForm, fullName: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5" />
+                <input required placeholder="Número de cédula / NIT *" value={manualForm.identification} onChange={(e) => setManualForm({ ...manualForm, identification: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5" />
+                <input placeholder="Tope 1 - Ingresos" value={manualForm.ingresos} onChange={(e) => setManualForm({ ...manualForm, ingresos: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5" />
+                <input placeholder="Tope 2 - Patrimonio" value={manualForm.patrimonio} onChange={(e) => setManualForm({ ...manualForm, patrimonio: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5" />
+                <input placeholder="Tope 3 - Consumo TC" value={manualForm.consumosTC} onChange={(e) => setManualForm({ ...manualForm, consumosTC: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5" />
+                <input placeholder="Tope 4 - Movimiento / Consignaciones" value={manualForm.consignaciones} onChange={(e) => setManualForm({ ...manualForm, consignaciones: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5" />
+                <input placeholder="Tope 5 - Compras" value={manualForm.compras} onChange={(e) => setManualForm({ ...manualForm, compras: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5" />
+                <input placeholder="Retenciones R132 (opcional)" value={manualForm.retenciones} onChange={(e) => setManualForm({ ...manualForm, retenciones: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5" />
+                <input placeholder="Saldo a favor DIAN (opcional)" value={manualForm.saldoAFavor} onChange={(e) => setManualForm({ ...manualForm, saldoAFavor: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:col-span-2" />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setShowManualForm(false)} className="rounded-xl px-4 py-2 text-xs font-bold text-slate-600">
+                  Cancelar
+                </button>
+                <button type="submit" className="tc-glow-cta rounded-xl bg-[#2E1065] px-5 py-2 text-xs font-extrabold text-white">
+                  Continuar con estos valores
+                </button>
+              </div>
+            </form>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 p-3.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setShowGuide((v) => !v)}
-              className="inline-flex items-center gap-1.5 font-bold text-[#5B21B6] hover:underline"
-            >
+            <button type="button" onClick={() => setShowGuide((v) => !v)} className="inline-flex items-center gap-1.5 font-bold text-[#5B21B6] hover:underline">
               <FileText className="h-4 w-4" />
-              {showGuide
-                ? 'Ocultar guía para descargar Exógena'
-                : '¿Cómo descargar mi Exógena de la DIAN paso a paso?'}
+              {showGuide ? 'Ocultar guía DIAN' : '¿Cómo descargar mi Exógena de la DIAN?'}
             </button>
-            <button
-              type="button"
-              onClick={() => setShowProblemModal(true)}
-              className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-[#2E1065]"
-            >
+            <button type="button" onClick={() => setShowProblemModal(true)} className="inline-flex items-center gap-1.5 font-semibold text-slate-600">
               <Bug className="h-3.5 w-3.5" />
               Reportar un problema
             </button>
           </div>
 
           {showGuide && (
-            <div className="rounded-2xl border border-purple-100 bg-purple-50/50 p-4 text-xs text-slate-700 space-y-2">
-              <ol className="list-decimal pl-5 space-y-1.5 leading-relaxed">
+            <div className="rounded-2xl border border-purple-100 bg-purple-50/50 p-4 text-xs text-slate-700">
+              <ol className="list-decimal pl-5 space-y-1.5">
                 <li>
-                  Ingresa al portal oficial de la DIAN en{' '}
-                  <a
-                    href="https://muisca.dian.gov.co/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-bold text-[#5B21B6] underline"
-                  >
+                  Ingresa a{' '}
+                  <a href="https://muisca.dian.gov.co/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-[#5B21B6] underline">
                     muisca.dian.gov.co <ExternalLink className="h-3 w-3" />
-                  </a>{' '}
-                  con tu documento y contraseña.
+                  </a>
                 </li>
-                <li>
-                  En el tablero principal, selecciona{' '}
-                  <strong>Consultar Información Exógena (reportada por terceros)</strong>.
-                </li>
-                <li>
-                  Elige el <strong>Año Gravable {selectedYear}</strong> y pulsa{' '}
-                  <strong>Consultar / Descargar Excel</strong>.
-                </li>
-                <li>
-                  Sube el archivo exactamente como lo descargaste,{' '}
-                  <strong>sin editar filas ni columnas</strong>. Nunca guardamos tu
-                  contraseña ni enviamos tus archivos a terceros.
-                </li>
+                <li>Abre <strong>Consultar Información Exógena (reportada por terceros)</strong>.</li>
+                <li>Elige <strong>AG {selectedYear}</strong> y descarga el Excel oficial sin modificar.</li>
               </ol>
             </div>
           )}
         </section>
       )}
 
-      {/* PASO 2: Escáner automático */}
+      {/* Paso 2: Escaneo */}
       {step === 'scanning' && (
         <section className="rounded-3xl border border-purple-200 bg-white p-8 text-center shadow-sm space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-purple-100 text-[#5B21B6]">
-            <Clock className="h-7 w-7 animate-pulse" />
-          </div>
-          <h3 className="text-lg font-extrabold text-[#0F172A]">
-            Analizando tu Exógena AG {selectedYear}
-          </h3>
+          <Clock className="mx-auto h-10 w-10 animate-pulse text-[#5B21B6]" />
+          <h3 className="text-lg font-extrabold text-[#0F172A]">Analizando tu Exógena AG {selectedYear}</h3>
           <p className="text-sm text-slate-600">{scanLabel}</p>
           <div className="mx-auto h-3 max-w-md overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#2E1065] via-[#6D28D9] to-[#D4AF37] transition-all duration-500"
-              style={{ width: `${scanProgress}%` }}
-            />
+            <div className="h-full rounded-full bg-gradient-to-r from-[#2E1065] via-[#6D28D9] to-[#D4AF37] transition-all duration-500" style={{ width: `${scanProgress}%` }} />
           </div>
-          <p className="text-xs font-bold text-[#5B21B6]">{scanProgress}%</p>
         </section>
       )}
 
-      {/* PASO 3: Resultado Ejecutivo */}
+      {/* Paso 3: Confirmación de lectura + Seguridad de tercero */}
+      {step === 'confirm' && result && (
+        <section className="tc-fade-up rounded-3xl border border-purple-200 bg-white p-6 shadow-md space-y-4">
+          <div className="flex items-center gap-2.5 text-emerald-700">
+            <CheckCircle2 className="h-6 w-6" />
+            <h2 className="text-lg font-extrabold text-[#0F172A]">
+              Lectura confirmada — Verifica los datos antes de continuar
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="rounded-2xl bg-slate-50 p-3.5"><span className="text-slate-500">Titular detectado</span><p className="font-extrabold text-[#0F172A] mt-0.5">{result.fullName}</p></div>
+            <div className="rounded-2xl bg-slate-50 p-3.5"><span className="text-slate-500">Identificación</span><p className="font-extrabold text-[#0F172A] mt-0.5">{result.identification}</p></div>
+            <div className="rounded-2xl bg-slate-50 p-3.5"><span className="text-slate-500">Año / Fuente</span><p className="font-extrabold text-[#0F172A] mt-0.5">AG {result.taxYear} · {result.source === 'manual' ? 'Manual' : `${result.entitiesCount} entidades`}</p></div>
+          </div>
+
+          {result.isThirdParty && (
+            <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 space-y-2.5">
+              <div className="flex items-start gap-2.5">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                <div className="text-xs text-amber-950 space-y-1">
+                  <p className="font-extrabold">Alerta de Seguridad: Exógena de otra persona detectada</p>
+                  <p>Los datos del archivo no coinciden con tu perfil. Para continuar debes autorizarlo y tener en cuenta que <strong>esta consulta tiene costo de {formatCOP(priceCOP)} COP</strong>.</p>
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-xs font-bold text-amber-950 cursor-pointer">
+                <input type="checkbox" checked={thirdPartyAuthorized} onChange={(e) => setThirdPartyAuthorized(e.target.checked)} className="h-4 w-4 accent-[#2E1065]" />
+                Autorizo expresamente analizar esta Exógena de otra persona y acepto la tarifa de {formatCOP(priceCOP)} COP.
+              </label>
+            </div>
+          )}
+
+          <div className="flex flex-wrap justify-end gap-3 pt-2">
+            <button type="button" onClick={() => { setStep('upload'); setResult(null); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700">
+              Cancelar y volver
+            </button>
+            <button type="button" onClick={confirmAndViewResult} className="tc-glow-cta inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2E1065] to-[#6D28D9] px-5 py-2.5 text-xs font-extrabold text-white shadow-md">
+              Aceptar y ver mi Dictamen Fiscal
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Paso 4: Resultado completo */}
       {step === 'result' && result && evaluation && (
-        <section className="space-y-5">
-          <div
-            className={`rounded-3xl border p-6 shadow-md ${
-              evaluation.mustDeclare
-                ? 'border-rose-200 bg-gradient-to-br from-rose-50 to-white'
-                : 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white'
-            }`}
-          >
+        <section className="tc-fade-up space-y-5">
+          <div className={`rounded-3xl border p-6 shadow-md ${evaluation.mustDeclare ? 'border-rose-200 bg-gradient-to-br from-rose-50 to-white' : 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white'}`}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1.5">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${
-                    evaluation.mustDeclare
-                      ? 'bg-rose-600 text-white'
-                      : 'bg-emerald-600 text-white'
-                  }`}
-                >
-                  {evaluation.mustDeclare ? (
-                    <AlertTriangle className="h-3.5 w-3.5" />
-                  ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                  )}
-                  {evaluation.mustDeclare
-                    ? 'OBLIGADO A DECLARAR RENTA'
-                    : 'NO SUPERA TOPES EN EXÓGENA'}
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${evaluation.mustDeclare ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}`}>
+                  {evaluation.mustDeclare ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                  {evaluation.mustDeclare ? 'OBLIGADO A DECLARAR RENTA' : 'NO SUPERA TOPES EN EXÓGENA'}
                 </span>
-                <h2 className="text-xl font-extrabold text-[#0F172A]">
-                  {result.fullName}
-                </h2>
-                <p className="text-xs text-slate-600">
-                  ID: <strong>{result.identification}</strong> · AG{' '}
-                  <strong>{result.taxYear}</strong> · UVT:{' '}
-                  <strong>{formatCOP(yearCfg.uvt)}</strong> · Terceros:{' '}
-                  <strong>{result.entitiesCount}</strong>
-                </p>
+                <h2 className="text-xl font-extrabold text-[#0F172A]">{result.fullName}</h2>
+                <p className="text-xs text-slate-600">ID: <strong>{result.identification}</strong> · AG <strong>{result.taxYear}</strong> · UVT: <strong>{formatCOP(yearCfg.uvt)}</strong></p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('upload');
-                  setResult(null);
-                  setErrorMsg(null);
-                }}
-                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-              >
-                Analizar otro archivo
+              <button type="button" onClick={() => { setStep('upload'); setResult(null); setErrorMsg(null); setUploadFailed(false); }} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700">
+                Nueva consulta
               </button>
             </div>
           </div>
 
-          {/* 5 Topes con barras animadas */}
+          {evaluation.hasPotentialSaldoFavor && (
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-900">
+              <TrendingUp className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+              <div>
+                <p className="font-extrabold">Saldo a Favor DIAN / Retenciones detectadas</p>
+                <p>Saldo a favor reportado: <strong>{formatCOP(result.saldoAFavorExogena)}</strong> · Retenciones R132: <strong>{formatCOP(result.retenciones)}</strong>.</p>
+              </div>
+            </div>
+          )}
+
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-            <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#2E1065]">
-              Evaluación de los 5 Topes Legales (AG {result.taxYear})
-            </h3>
-            <div className="space-y-4">
-              {evaluation.rows.map((r) => (
-                <div key={r.topeName} className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[#0F172A]">
-                      {r.topeName} · {r.label}
-                    </span>
-                    <span
-                      className={`font-extrabold ${
-                        r.exceeded ? 'text-rose-700' : 'text-emerald-700'
-                      }`}
-                    >
-                      {formatCOP(r.value)} / {formatCOP(r.limit)} ({r.uvtCount})
-                    </span>
-                  </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full transition-all duration-700 ${
-                        r.exceeded
-                          ? 'bg-gradient-to-r from-rose-500 to-rose-700'
-                          : 'bg-gradient-to-r from-emerald-400 to-emerald-600'
-                      }`}
-                      style={{ width: `${Math.max(4, r.pct)}%` }}
-                    />
-                  </div>
+            <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#2E1065]">Los 5 Topes Legales — AG {result.taxYear}</h3>
+            {evaluation.rows.map((r) => (
+              <div key={r.topeName} className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#0F172A]">{r.topeName} · {r.label}</span>
+                  <span className={`font-extrabold ${r.exceeded ? 'text-rose-700' : 'text-emerald-700'}`}>
+                    {formatCOP(r.value)} / {formatCOP(r.limit)} ({r.uvtCount})
+                  </span>
                 </div>
-              ))}
-            </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                  <div className={`h-full rounded-full transition-all duration-700 ${r.exceeded ? 'bg-gradient-to-r from-rose-500 to-rose-700' : 'bg-gradient-to-r from-emerald-400 to-emerald-600'}`} style={{ width: `${Math.max(r.value > 0 ? 4 : 0, r.pct)}%` }} />
+                </div>
+              </div>
+            ))}
           </div>
 
-          {/* Hallazgos extra: R132 + FE 1% */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-purple-100 bg-purple-50/50 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B21B6]">
-                Retenciones Reportadas (R132)
-              </p>
-              <p className="mt-1 text-xl font-extrabold text-[#0F172A]">
-                {formatCOP(result.retenciones)}
-              </p>
+          {result.topEntities.length > 0 && (
+            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#2E1065]">
+                <FileSpreadsheet className="h-4 w-4" />
+                Principales entidades reportantes
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                {result.topEntities.map((ent) => (
+                  <div key={ent.name} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                    <span className="truncate font-semibold">{ent.name} ({ent.count})</span>
+                    <span className="shrink-0 font-extrabold text-[#5B21B6]">{formatCOP(ent.total)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                Facturación Electrónica (Beneficio 1%)
-              </p>
-              <p className="mt-1 text-xl font-extrabold text-[#0F172A]">
-                {formatCOP(result.facturacionElectronica)}
-              </p>
-              <p className="text-[11px] text-amber-900">
-                Deducción estimada hasta {formatCOP(evaluation.feDeduction)}.
-              </p>
-            </div>
-          </div>
+          )}
 
-                    <QuickTaxSimulator
+          <QuickTaxSimulator
             taxYear={result.taxYear}
             uvt={yearCfg.uvt}
             ingresos={result.ingresos}
             retenciones={result.retenciones}
             facturacionElectronica={result.facturacionElectronica}
-            isPremium={isPremium}
+            isPremium={isPaidPremium}
             onRequestElaboration={handleRequestElaboration}
           />
 
-          {/* Acciones finales: PDF único + Ticket declaración + Reportar problema */}
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled={isPdfAlreadyUsed}
-                onClick={handleDownloadExecutivePdf}
-                className={`inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold text-white shadow-md transition ${
-                  isPdfAlreadyUsed
-                    ? 'cursor-not-allowed bg-slate-400'
-                    : 'bg-gradient-to-r from-[#2E1065] to-[#6D28D9] hover:brightness-110'
-                }`}
-              >
-                {isPdfAlreadyUsed ? (
-                  <Lock className="h-4 w-4" />
-                ) : (
-                  <Download className="h-4 w-4" />
-                )}
-                {isPdfAlreadyUsed
-                  ? 'PDF único ya descargado'
-                  : 'Descargar Informe PDF Formal (1 descarga)'}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRequestElaboration}
-                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#B45309] to-[#D4AF37] px-5 py-3 text-xs font-extrabold text-white shadow-md transition hover:brightness-105"
-              >
-                <Send className="h-4 w-4" />
-                Elaborar mi declaración con TributCalend
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowProblemModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
-              >
-                <Bug className="h-4 w-4" />
-                Reportar un problema
-              </button>
-
-              {isAdmin && isPdfAlreadyUsed && (
-                <button
-                  type="button"
-                  onClick={resetPdfLock}
-                  className="inline-flex items-center gap-1.5 rounded-2xl border border-purple-200 bg-purple-50 px-3.5 py-2.5 text-xs font-bold text-[#5B21B6]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Resetear PDF (Admin)
-                </button>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Clientes <strong>TRIBUTCALEND Premium</strong> obtienen{' '}
-              <strong>20% de descuento</strong> en la elaboración de su declaración de
-              renta. Cada diagnóstico pagado incluye una (1) descarga oficial en PDF.
-            </p>
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm flex flex-wrap items-center gap-3">
+            <button type="button" disabled={isPdfAlreadyUsed || requiresPayment} onClick={handleDownloadExecutivePdf} className={`inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold text-white shadow-md ${isPdfAlreadyUsed || requiresPayment ? 'bg-slate-400 cursor-not-allowed' : 'tc-glow-cta bg-gradient-to-r from-[#2E1065] to-[#6D28D9]'}`}>
+              {isPdfAlreadyUsed || requiresPayment ? <Lock className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+              {requiresPayment ? `Pagar ${formatCOP(priceCOP)} COP para descargar PDF` : isPdfAlreadyUsed ? 'PDF ya descargado' : 'Descargar Dictamen PDF (1 descarga)'}
+            </button>
+            <button type="button" onClick={handleRequestElaboration} className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#B45309] to-[#D4AF37] px-5 py-3 text-xs font-extrabold text-white shadow-md">
+              <Send className="h-4 w-4" />
+              Elaborar mi declaración con TributCalend
+            </button>
+            <button type="button" onClick={() => setShowProblemModal(true)} className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-700">
+              <Bug className="h-4 w-4" />
+              Reportar problema
+            </button>
           </div>
         </section>
       )}
 
-      {/* Modal simple: Reportar un problema */}
       {showProblemModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-[#0F172A]">
-                Reportar un problema
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowProblemModal(false)}
-                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <h3 className="text-base font-extrabold">Reportar un problema</h3>
+              <button type="button" onClick={() => setShowProblemModal(false)}><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleSendProblem} className="space-y-3">
-              <textarea
-                rows={4}
-                required
-                value={problemText}
-                onChange={(e) => setProblemText(e.target.value)}
-                placeholder="Cuéntanos brevemente qué ocurrió con tu archivo o resultado..."
-                className="w-full rounded-2xl border border-slate-200 p-3 text-sm focus:border-[#6D28D9] focus:outline-none"
-              />
+              <textarea rows={4} required value={problemText} onChange={(e) => setProblemText(e.target.value)} placeholder="Describe brevemente lo ocurrido..." className="w-full rounded-2xl border border-slate-200 p-3 text-sm" />
               <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowProblemModal(false)}
-                  className="rounded-xl px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E1065] px-4 py-2 text-xs font-extrabold text-white"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  Enviar al Administrador
-                </button>
+                <button type="button" onClick={() => setShowProblemModal(false)} className="rounded-xl px-4 py-2 text-xs font-bold text-slate-600">Cancelar</button>
+                <button type="submit" className="rounded-xl bg-[#2E1065] px-4 py-2 text-xs font-extrabold text-white">Enviar Ticket</button>
               </div>
             </form>
           </div>
