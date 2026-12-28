@@ -206,3 +206,13 @@ main {
   animation: tcShimmerSweep 4.5s linear infinite;
   pointer-events: none;
 }
+/* Realce de color vibrante para Inicio y Planes (Web + Android) */
+.tc-dashboard-star-banner.tc-aurora-bg {
+  background: linear-gradient(125deg, #1E0A3C 0%, #4C1D95 35%, #7C3AED 68%, #B45309 100%) !important;
+  border: 1.5px solid rgba(253, 230, 138, 0.55) !important;
+  box-shadow: 0 22px 48px -18px rgba(76, 29, 149, 0.55) !important;
+}
+.tc-plan-exogena-normal {
+  background: linear-gradient(135deg, #ECFDF5 0%, #F5F3FF 55%, #FEF3C7 100%) !important;
+  border-color: #6D28D9 !important;
+}

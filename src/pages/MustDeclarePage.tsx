@@ -269,7 +269,7 @@ export function MustDeclarePage({
   };
 
   const parseDianExcel = (buffer: ArrayBuffer, fileName: string): ParsedExogena => {
-    const wb = XLSX.read(buffer, { type: 'array' });
+    const wb = XLSX.read(buffer, { type: 'array', cellText: true, cellDates: false });
     const sheetName =
       wb.SheetNames.find((n) => normalizeText(n).includes('reporte')) || wb.SheetNames[0];
     if (!sheetName) {
@@ -277,15 +277,25 @@ export function MustDeclarePage({
     }
 
     const ws = wb.Sheets[sheetName];
-    const rows: unknown[][] = XLSX.utils.sheet_to_json(ws, {
-      header: 1,
-      defval: '',
-      raw: true,
-    });
+    const rowMap = new Map<number, Map<number, unknown>>();
+    for (const addr of Object.keys(ws)) {
+      if (addr.startsWith('!')) continue;
+      const cellObj = ws[addr] as XLSX.CellObject | undefined;
+      if (!cellObj || (cellObj.v === undefined && cellObj.w === undefined)) continue;
+      const pos = XLSX.utils.decode_cell(addr);
+      let cols = rowMap.get(pos.r);
+      if (!cols) {
+        cols = new Map<number, unknown>();
+        rowMap.set(pos.r, cols);
+      }
+      cols.set(pos.c, cellObj.v !== undefined ? cellObj.v : cellObj.w);
+    }
 
-    if (!rows.length) {
+    if (rowMap.size === 0) {
       throw new Error(`La hoja "${sheetName}" está vacía.`);
     }
+
+    const sortedRowNums = Array.from(rowMap.keys()).sort((a, b) => a - b);
 
     let detectedYear = 0;
     let detectedName = '';
@@ -301,97 +311,109 @@ export function MustDeclarePage({
     let facturacionElectronica = 0;
     const entityMap = new Map<string, EntitySummary>();
 
-    const firstNonEmptyAfter = (row: unknown[], idx: number): string => {
-      for (let c = idx + 1; c < row.length; c++) {
-        const s = String(row[c] ?? '').trim();
-        if (s) return s;
+    const firstTextAfter = (cols: Map<number, unknown>, afterCol: number): string => {
+      const keys = Array.from(cols.keys()).sort((a, b) => a - b);
+      for (const k of keys) {
+        if (k <= afterCol) continue;
+        const txt = String(cols.get(k) ?? '').trim();
+        if (txt) return txt;
       }
       return '';
     };
 
-    const getRowAmount = (row: unknown[], labelIdx: number): number | null => {
-      const colF = parseNumericValue(row[5]);
-      if (colF !== null) return colF;
-      for (let c = labelIdx + 1; c < row.length; c++) {
-        const n = parseNumericValue(row[c]);
+    const rowNumeric = (cols: Map<number, unknown>, labelCol: number): number | null => {
+      const directF = parseNumericValue(cols.get(5));
+      if (directF !== null) return directF;
+      const keys = Array.from(cols.keys()).sort((a, b) => a - b);
+      for (const k of keys) {
+        if (k <= labelCol) continue;
+        const n = parseNumericValue(cols.get(k));
         if (n !== null) return n;
       }
       return null;
     };
 
-    // Búsqueda 100% dinámica por concepto — cada fila se evalúa UNA SOLA VEZ (cero doble conteo)
-    for (let r = 0; r < rows.length; r++) {
-      const row = rows[r] || [];
-      const rowNorm = row.map((cell) => normalizeText(cell));
+    for (const r of sortedRowNums) {
+      const cols = rowMap.get(r)!;
+      const colKeys = Array.from(cols.keys()).sort((a, b) => a - b);
 
-      // Metadatos del encabezado (primeras 14 filas, sin importar en qué columna estén)
       if (r < 14) {
-        for (let c = 0; c < rowNorm.length; c++) {
-          const cell = rowNorm[c];
-          if (!cell) continue;
-          if (!detectedYear && (cell.includes('refiere la consulta') || cell.includes('ano gravable'))) {
-            const adj = firstNonEmptyAfter(row, c);
-            const m = adj.match(/20\d{2}/) || cell.match(/20\d{2}/);
+        for (const c of colKeys) {
+          const norm = normalizeText(cols.get(c));
+          if (!norm) continue;
+          if (!detectedYear && (norm.includes('refiere la consulta') || norm.includes('ano gravable'))) {
+            const adj = firstTextAfter(cols, c);
+            const m = adj.match(/20\d{2}/) || norm.match(/20\d{2}/);
             if (m) detectedYear = Number(m[0]);
           }
-          if (!detectedId && cell.startsWith('identificacion')) {
-            const adj = firstNonEmptyAfter(row, c);
+          if (!detectedId && norm.startsWith('identificacion')) {
+            const adj = firstTextAfter(cols, c);
             if (adj && onlyDigits(adj).length >= 5) detectedId = adj;
           }
-          if (!detectedName && (cell.includes('nombres') || cell.includes('razon social'))) {
-            const adj = firstNonEmptyAfter(row, c);
+          if (!detectedName && (norm.includes('nombres') || norm.includes('razon social'))) {
+            const adj = firstTextAfter(cols, c);
             if (adj && adj.length >= 3 && !normalizeText(adj).includes('nit')) detectedName = adj;
           }
         }
       }
 
-      // Concepto y valor por fila: prioridad Col E (idx 4), Col F (idx 5), Col G (idx 6); si cambian, busca en toda la fila
-      const label = rowNorm[4] || rowNorm.find((x) => x.includes('tope ') || x.includes('saldo a favor') || x.includes('facturacion electronica')) || '';
-      const uso = rowNorm[6] || '';
-      const rowVal = parseNumericValue(row[5]) ?? getRowAmount(row, 4);
-
-      if (rowVal !== null) {
-        if (label.includes('tope 1') && ingresos === null) { ingresos = rowVal; continue; }
-        if (label.includes('tope 2') && patrimonio === null) { patrimonio = rowVal; continue; }
-        if (label.includes('tope 3') && consumosTC === null) { consumosTC = rowVal; continue; }
-        if (label.includes('tope 4') && consignaciones === null) { consignaciones = rowVal; continue; }
-        if (label.includes('tope 5') && compras === null) { compras = rowVal; continue; }
-
-        if (label.includes('total saldo a favor') || label.includes('saldo a favor') || uso.includes('r131') || uso.includes('r133')) {
-          saldoAFavorExogena += rowVal;
-        } else if (uso.includes('r132') || label.includes('retencion')) {
-          retenciones += rowVal;
-        } else if (label.includes('facturacion electronica susceptible de beneficio')) {
-          facturacionElectronica = Math.max(facturacionElectronica, rowVal);
+      let matchedLabel = '';
+      let matchedCol = 4;
+      const colENorm = normalizeText(cols.get(4));
+      if (colENorm) {
+        matchedLabel = colENorm;
+        matchedCol = 4;
+      } else {
+        for (const c of colKeys) {
+          const norm = normalizeText(cols.get(c));
+          if (norm.includes('tope ') || norm.includes('saldo a favor') || norm.includes('facturacion electronica')) {
+            matchedLabel = norm;
+            matchedCol = c;
+            break;
+          }
         }
       }
 
-      // Terceros reportantes únicos (NIT en Col A y Razón Social en Col B)
-      const colA = onlyDigits(row[0]);
-      const colB = String(row[1] ?? '').trim();
-      if (colA.length >= 5 && colB.length >= 2 && !normalizeText(colB).includes('nombre / razon social')) {
-        const val = parseNumericValue(row[5]) ?? 0;
-        const key = normalizeText(colB);
-        const prev = entityMap.get(key) || { name: colB, count: 0, total: 0 };
+      const usoNorm = normalizeText(cols.get(6));
+      const val = rowNumeric(cols, matchedCol);
+
+      if (val !== null) {
+        if (matchedLabel.includes('tope 1') && ingresos === null) { ingresos = val; continue; }
+        if (matchedLabel.includes('tope 2') && patrimonio === null) { patrimonio = val; continue; }
+        if (matchedLabel.includes('tope 3') && consumosTC === null) { consumosTC = val; continue; }
+        if (matchedLabel.includes('tope 4') && consignaciones === null) { consignaciones = val; continue; }
+        if (matchedLabel.includes('tope 5') && compras === null) { compras = val; continue; }
+
+        if (matchedLabel.includes('total saldo a favor') || matchedLabel.includes('saldo a favor') || usoNorm.includes('r131') || usoNorm.includes('r133')) {
+          saldoAFavorExogena += val;
+        } else if (usoNorm.includes('r132') || matchedLabel.includes('retencion')) {
+          retenciones += val;
+        } else if (matchedLabel.includes('facturacion electronica susceptible de beneficio')) {
+          facturacionElectronica = Math.max(facturacionElectronica, val);
+        }
+      }
+
+      const nitDigits = onlyDigits(cols.get(0));
+      const entName = String(cols.get(1) ?? '').trim();
+      if (nitDigits.length >= 5 && entName.length >= 2 && !normalizeText(entName).includes('nombre / razon social')) {
+        const key = normalizeText(entName);
+        const prev = entityMap.get(key) || { name: entName, count: 0, total: 0 };
         prev.count += 1;
-        prev.total += Math.abs(val);
+        prev.total += Math.abs(parseNumericValue(cols.get(5)) ?? 0);
         entityMap.set(key, prev);
       }
     }
+
     if (!detectedYear) {
       const m = fileName.match(/20(2[0-9])/);
       if (m) detectedYear = Number(m[0]);
     }
 
     if (!detectedYear) {
-      throw new Error(
-        `No fue posible detectar el Año Gravable en "${sheetName}". Puedes intentar de nuevo o digitar manualmente los 5 topes.`
-      );
+      throw new Error(`No fue posible detectar el Año Gravable en "${sheetName}". Puedes digitar los 5 topes manualmente.`);
     }
     if (detectedYear !== selectedYear) {
-      throw new Error(
-        `El archivo corresponde al Año Gravable ${detectedYear}, pero seleccionaste AG ${selectedYear}. Cambia el año o sube el archivo correcto.`
-      );
+      throw new Error(`El archivo corresponde a AG ${detectedYear}, pero seleccionaste AG ${selectedYear}. Cambia el año o sube el archivo correcto.`);
     }
 
     const missing: string[] = [];
@@ -404,7 +426,7 @@ export function MustDeclarePage({
 
     if (missing.length > 0) {
       throw new Error(
-        `No se encontraron todos los conceptos obligatorios en la hoja "${sheetName}": ${missing.join(', ')}. Puedes digitar los valores manualmente.`
+        `Faltaron conceptos en "${sheetName}" (${rowMap.size} filas leídas): ${missing.join(', ')}. Puedes digitar los valores manualmente.`
       );
     }
 
@@ -429,7 +451,6 @@ export function MustDeclarePage({
       isThirdParty,
     };
   };
-
   const handleFileProcess = async (file: File) => {
     setErrorMsg(null);
     setTicketNotice(null);
@@ -684,7 +705,7 @@ export function MustDeclarePage({
               Dictamen Fiscal IA · Diagnóstico Inteligente DIAN
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Análisis Exacto de Información Exógena
+              Diagnóstico de Declaración de Renta
             </h1>
             <p className="text-sm sm:text-base text-purple-100 leading-relaxed">
               Lee automáticamente los <strong>5 topes legales</strong>,{' '}
