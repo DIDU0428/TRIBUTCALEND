@@ -595,3 +595,25 @@ export const TRAINING_TOPICS: TrainingTopic[] = [
     quiz: { q: '¿Cuál es el porcentaje de sanción por corrección voluntaria antes de emplazamiento (Art. 644 ET)?', options: ['10% del mayor impuesto o menor saldo a favor', '200% del impuesto', '0% siempre'], answer: 0 },
   },
 ];
+
+// Norma oficial vigente: Ley 2646 de 2026 (Ley de Rescate Económico / Fiscal) — sancionada el 24 de diciembre de 2026
+export const LEY_2646_RESUMEN_OFICIAL = {
+  id: 'ley-2646-rescate-fiscal',
+  ley: 'Ley 2646 de 2026 (Ley de Rescate Económico / Fiscal)',
+  sancionada: '24 de diciembre de 2026',
+  uvt2026: 52374,
+  uvt2027: 55673,
+  resolucionUvt2027: 'Resolución DIAN 000045 del 23 de diciembre de 2026',
+  cambiosPersonasNaturales: [
+    'Tope de ingresos brutos para declarar renta (desde ingresos 2027, se declaran en 2028): baja de 1.400 a 1.040 UVT ($57.899.920 con UVT 2027).',
+    'Nueva condición de obligación: renta líquida gravable superior a 720 UVT ($40.084.560 con UVT 2027).',
+    'Patrimonio bruto: se mantiene en 4.500 UVT ($250.528.500 con UVT 2027).',
+    'Nuevo tramo del 9% en la tarifa progresiva de renta de personas naturales.',
+    'Deducción adicional por dependientes: se ajusta de 72 a 40 UVT por dependiente.',
+    'Retención en la fuente sobre salarios (2027): base inicial baja de 95 a 65 UVT ($3.618.745/mes).',
+    '4x1.000 (GMF): exención mensual 350 UVT sube a $19.485.550 y se elimina el cobro en traslados entre cuentas del mismo titular.',
+    'Dividendos: cédula propia con 0% hasta ~$16,7M y 10% sobre el exceso (sin descuento del 19%).',
+    'Impuesto al patrimonio: derogado a partir de 2027.',
+    'CDT: conservan el beneficio del componente inflacionario.',
+  ],
+};
