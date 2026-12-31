@@ -216,3 +216,96 @@ main {
   background: linear-gradient(135deg, #ECFDF5 0%, #F5F3FF 55%, #FEF3C7 100%) !important;
   border-color: #6D28D9 !important;
 }
+/* Barra Esmeralda Líquida */
+@keyframes tcEmeraldFlow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.tc-emerald-liquid {
+  background: linear-gradient(90deg, #047857 0%, #10B981 28%, #34D399 50%, #059669 72%, #047857 100%);
+  background-size: 200% 100%;
+  animation: tcEmeraldFlow 2.6s linear infinite;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.55);
+}
+
+/* Avatar DIDU IA: Partícula de Dios / Materia Oscura */
+@keyframes tcOrbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes tcOrbitReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes tcCoreBreathe {
+  0%, 100% { transform: scale(0.95); box-shadow: 0 0 16px rgba(139, 92, 246, 0.65), 0 0 32px rgba(212, 175, 55, 0.3); }
+  50% { transform: scale(1.06); box-shadow: 0 0 26px rgba(167, 139, 250, 0.9), 0 0 46px rgba(253, 230, 138, 0.55); }
+}
+@keyframes tcGodFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+.tc-god-orb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #3B0764 0%, #0F0524 62%, #030014 100%);
+  animation: tcGodFloat 4s ease-in-out infinite;
+  box-shadow: 0 10px 30px -8px rgba(46, 16, 101, 0.75);
+}
+.tc-god-core {
+  width: 38%;
+  height: 38%;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 30%, #FEF3C7 0%, #A78BFA 42%, #4C1D95 75%, #09031C 100%);
+  animation: tcCoreBreathe 2.8s ease-in-out infinite;
+}
+.tc-god-ring {
+  position: absolute;
+  inset: 8%;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(196, 181, 253, 0.65);
+  border-top-color: #FDE68A;
+  border-right-color: transparent;
+  animation: tcOrbitSpin 4.5s linear infinite;
+}
+.tc-god-ring-2 {
+  position: absolute;
+  inset: 19%;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(212, 175, 55, 0.72);
+  border-bottom-color: #60A5FA;
+  border-left-color: transparent;
+  animation: tcOrbitReverse 3.4s linear infinite;
+}
+.tc-god-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #FEF3C7;
+  box-shadow: 0 0 8px #FDE68A;
+  top: 12%;
+  right: 16%;
+}
+.tc-god-spark-2 {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: #A78BFA;
+  box-shadow: 0 0 8px #C4B5FD;
+  bottom: 14%;
+  left: 16%;
+}
+
+/* Botones sociales y topes ejecutivos */
+.tc-tope-pro {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.tc-tope-pro:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 18px 34px -14px rgba(46, 16, 101, 0.35);
+}
