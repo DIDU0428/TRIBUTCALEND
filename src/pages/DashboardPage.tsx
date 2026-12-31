@@ -839,7 +839,17 @@ export function DashboardPage({
                 </span>
               </div>
               <h2 className="text-base font-bold text-[#0F172A] mt-0.5">
-                Declaración Año Gravable {activeTopes.taxableYear} (UVT {formatCOP(activeTopes.uvtValue)} COP)
+                {(() => {
+                  const taxableUvt =
+                    activeTopes.taxableYear === 2026
+                      ? 52374
+                      : activeTopes.taxableYear === 2025
+                        ? 49799
+                        : activeTopes.uvtValue;
+                  return taxableUvt !== activeTopes.uvtValue
+                    ? `Declaración Año Gravable ${activeTopes.taxableYear} · Topes UVT ${activeTopes.taxableYear} (${formatCOP(taxableUvt)}) · Sanciones UVT ${activeTopes.filingCalendarYear} (${formatCOP(activeTopes.uvtValue)})`
+                    : `Declaración Año Gravable ${activeTopes.taxableYear} (UVT ${formatCOP(activeTopes.uvtValue)} COP)`;
+                })()}
               </h2>
             </div>
           </div>
