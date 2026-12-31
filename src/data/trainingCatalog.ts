@@ -373,7 +373,7 @@ export const TRAINING_TOPICS: TrainingTopic[] = [
     details: [
       'AG 2025 (UVT $49.799 · Res. DIAN 000193/2024): Patrimonio bruto > 4.500 UVT ($224.096.000); Ingresos brutos, consumos con TC, compras/consumos o consignaciones bancarias > 1.400 UVT ($69.719.000).',
       'AG 2026 (UVT $52.374 · Res. DIAN 000238/2025): Patrimonio bruto > 4.500 UVT ($235.683.000); Ingresos brutos, TC, compras o consignaciones > 1.400 UVT ($73.323.600).',
-      'AG 2027 (Proyecto UVT $55.673): la Ley de Rescate Fiscal aprobada en Congreso (21 dic 2026, pendiente sanción) proyecta bajar el umbral de ingresos brutos de 1.400 a 1.040 UVT (~$57.900.000) [VERIFICAR CON DIAN / TEXTO OFICIAL].',
+      'AG 2027 (UVT 2027 oficial $55.673 · Res. 000045/2026): la Ley de Rescate Fiscal aprobada en Congreso (21 dic 2026, pendiente sanción) proyecta bajar el umbral de ingresos brutos de 1.400 a 1.040 UVT (~$57.900.000) [VERIFICAR CON DIAN / TEXTO OFICIAL].',
     ],
     example: 'En 2026 ganaste solo $45.000.000 en salarios, pero moviste $75.000.000 en consignaciones por traslados y cuentas familiares. Como $75.000.000 supera 1.400 UVT ($73.323.600), SÍ debes declarar AG 2026 aunque no pagues impuesto.',
     mistakes: [

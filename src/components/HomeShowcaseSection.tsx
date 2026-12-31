@@ -13,7 +13,7 @@ const TOPES = [
     cls: 'from-[#4C1D95] to-[#7C3AED]',
   },
   {
-    year: 'AG 2027*', uvt: '$55.673*', patrimonio: '$250.528.500* (4.500 UVT)',
+    year: 'AG 2027', uvt: '$55.673 (Res. 000045/2026)', patrimonio: '$250.528.500 (4.500 UVT)',
     ingresos: '$57.900.000* (1.040 UVT*)', badge: 'Proyectado · Verificar',
     cls: 'from-[#78350F] to-[#B45309]',
   },

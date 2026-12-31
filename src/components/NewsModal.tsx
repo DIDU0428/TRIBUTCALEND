@@ -87,7 +87,7 @@ export function NewsModal({
             </div>
           ) : null}
 
-          <p className="text-sm font-medium text-[#17133F]/90 leading-relaxed">
+          <p className="text-sm font-medium text-[#17133F]/90 leading-relaxed text-justify">
             {article.summary}
           </p>
 
@@ -101,14 +101,14 @@ export function NewsModal({
                 <Wallet className="h-3.5 w-3.5" />
                 <span>¿Cómo afecta esta noticia a tu bolsillo?</span>
               </p>
-              <p className="text-xs font-medium text-[#065F46] leading-relaxed">
+              <p className="text-xs font-medium text-[#065F46] leading-relaxed text-justify">
                 {article.pocketImpact}
               </p>
             </div>
           )}
 
           <div
-            className={`space-y-3 text-sm text-[#17133F]/85 leading-relaxed ${
+            className={`space-y-3 text-sm text-[#17133F]/85 leading-relaxed text-justify ${
               isLocked ? 'blur-[4px] select-none pointer-events-none opacity-65' : ''
             }`}
           >

@@ -3248,7 +3248,7 @@ export function SuperAdminPanel({
           statusLabel: 'Año Gravable 2027 · Proyección Oficial (+6,30%)',
           isActive: true,
           uvtValue: uvt2027,
-          uvtNote: 'UVT 2027 proyectado (+6,30% IPC): $55.673 · Sanción mínima 10 UVT: $557.000 COP.',
+          uvtNote: 'UVT 2027 oficial (Res. DIAN 000045/2026): $55.673 · Sanción mínima 10 UVT: $557.000 COP.',
           patrimonioCop: uvt2027 * 4500,
           ingresosCop: uvt2027 * 1400,
           tarjetaCop: uvt2027 * 1400,
@@ -10267,20 +10267,7 @@ export function SuperAdminPanel({
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                         <div className="flex items-center gap-1.5">
-                          <input
-                            type="url"
-                            value={item.coverImageUrl || ''}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setAiNewsPreview((prev) =>
-                                prev.map((x, i) =>
-                                  i === idx ? { ...x, coverImageUrl: val } : x
-                                )
-                              );
-                            }}
-                            placeholder="URL imagen de portada (obligatorio si sin video)"
-                            className="w-full rounded-lg border border-[#17133F]/15 px-2.5 py-1.5 text-[11px]"
-                          />
+                          <div className="w-full rounded-lg border border-dashed border-[#5b21b6]/30 bg-[#F4EEFF]/50 px-2.5 py-1.5 text-[11px] font-medium text-[#5b21b6] truncate">{item.coverImageUrl ? '✓ Portada lista (IA / subida)' : 'Usa el botón Generar portada IA'}</div>
                           <button
                             type="button"
                             disabled={generatingBatchCoverIdx === idx}

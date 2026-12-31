@@ -487,7 +487,7 @@ const TOOLBOX_APPS_CATALOG: ToolboxAppCatalogEntry[] = [
   {
     id: 'verificador_renta',
     shortName: '¿Debo Declarar?',
-    title: 'Detector Inteligente de Obligación de Declarar',
+    title: 'Dictamen Fiscal IA · Diagnóstico de Renta',
     subtitle:
       'Evalúa paso a paso Patrimonio Bruto (>4.500 UVT), Ingresos, Tarjetas, Compras y Consignaciones (>1.400 UVT) usando la UVT vigente.',
     purposeAndHelp:
@@ -3198,11 +3198,11 @@ export function ShouldIDeclarePage({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3 py-1 text-[11px] font-extrabold tracking-wide text-white backdrop-blur-xs">
                   <Sparkles className="h-3.5 w-3.5 text-[#6EE7B7]" />
-                  <span>Detector Inteligente DIAN · Topes {currentYearConfig.year}</span>
+                  <span>Dictamen Fiscal IA · Topes {currentYearConfig.year}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-3 py-1 text-[11px] font-extrabold text-white shadow-xs">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Usuarios Premium: consultas ilimitadas 24/7</span>
+                  <span>Premium pago: 1ra gratis/año · Gratis/Prueba: $5.000 COP</span>
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-white tc-heading-balance tracking-tight">

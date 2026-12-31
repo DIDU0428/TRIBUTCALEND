@@ -2046,7 +2046,7 @@ export function AuthPage({
                       )}
 
                       {(enabledApple || enabledMicrosoft || enabledFacebook) && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div className={`grid gap-2.5 ${[enabledApple, enabledMicrosoft, enabledFacebook].filter(Boolean).length === 1 ? "grid-cols-1" : [enabledApple, enabledMicrosoft, enabledFacebook].filter(Boolean).length === 2 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-3"}`}>
                           {enabledApple && (
                             <button
                               type="button"
